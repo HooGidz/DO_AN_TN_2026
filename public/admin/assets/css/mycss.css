@@ -1,0 +1,102 @@
+:root {
+    --primary: #4e73df;
+    --success: #1cc88a;
+    --info: #36b9cc;
+    --warning: #f6c23e;
+    --danger: #e74a3b;
+    --dark-bg: #f8f9fc;
+}
+
+.dashboard-container {
+    background-color: var(--dark-bg);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+/* Card Stats */
+.card-stat {
+    border: none;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    border-left: 5px solid;
+}
+
+.card-stat:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Avatar & Icons */
+.icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+}
+
+.avatar-circle {
+    width: 40px;
+    height: 40px;
+    background: #eee;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* Table & Chart Container */
+.content-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+    margin-bottom: 24px;
+}
+
+.card-header-custom {
+    background: white;
+    border-bottom: 1px solid #e3e6f0;
+    padding: 15px 20px;
+    border-radius: 15px 15px 0 0 !important;
+}
+
+.chart-container {
+    position: relative;
+    height: 320px;
+    width: 100%;
+}
+
+.border-left-danger {
+    border-left: 4px solid #e74a3b !important;
+}
+
+.border-left-warning {
+    border-left: 4px solid #f6c23e !important;
+}
+
+.border-left-success {
+    border-left: 4px solid #1cc88a !important;
+}
+
+.inventory-legend .bg-light {
+    transition: 0.3s;
+    cursor: default;
+}
+
+.inventory-legend .bg-light:hover {
+    background: #eaecf4 !important;
+}
+
+.bg-soft-primary {
+    background-color: rgba(78, 115, 223, 0.1) !important;
+    border: 1px solid rgba(78, 115, 223, 0.2);
+}
+
+.card-header.bg-white {
+    border-bottom: 1px solid #f1f1f1;
+}
