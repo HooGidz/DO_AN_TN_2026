@@ -28,8 +28,20 @@
   @media (max-width: 1024px) {
     font-size: 16px;
   }
+  
 }
-
+/* Đổi màu chữ và nền khi trình duyệt tự động điền (Autofill) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  /* Giữ màu chữ luôn là màu xám tối */
+  -webkit-text-fill-color: #566a7f !important;
+  
+  /* Đổi màu nền về lại màu trắng (sử dụng box-shadow để đè màu xanh/vàng mặc định của browser) */
+  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --text: #9ca3af;
@@ -66,14 +78,14 @@ body {
   box-sizing: border-box;
 }
 
-h1,
+/* h1,
 h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
-}
+} */
 
-h1 {
+/* h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -81,7 +93,7 @@ h1 {
     font-size: 36px;
     margin: 20px 0;
   }
-}
+} */
 h2 {
   font-size: 24px;
   line-height: 118%;
