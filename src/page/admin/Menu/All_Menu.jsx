@@ -160,7 +160,7 @@ export default function MenuPage() {
 
       {/* Danh sách menu */}
       <div className="table-responsive text-nowrap">
-        <table className="table">
+        <table className="table text-center">
           <thead>
             <tr>
               <th>STT</th>

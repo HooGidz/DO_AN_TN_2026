@@ -1,4 +1,5 @@
 const pool = require('../db');
+const slugify = require('../utils/slugify');
 
 // Lấy danh sách Menu
 const getMenus = async (req, res) => {
@@ -27,9 +28,9 @@ const createMenu = async (req, res) => {
   try {
     const { name, description, position, parent_id, isactive } = req.body;
     const menuName = typeof name === 'string' ? name.trim() : '';
+    const menuAlias = slugify(menuName);
     const rawPosition = typeof position === 'string' ? position.trim() : position;
     const menuPosition = Number(rawPosition);
-
     if (!menuName) {
       return res.status(400).json({ message: 'Tên menu không được để trống' });
     }
@@ -39,8 +40,8 @@ const createMenu = async (req, res) => {
     }
 
     const newMenu = await pool.query(
-      'INSERT INTO tbl_menu (name, description, position, isactive) VALUES ($1, $2, $3, $4) RETURNING *',
-      [menuName, description?.trim() || null, menuPosition, Boolean(isactive)]
+      'INSERT INTO tbl_menu (name, alias, description, position, parent_id, isactive) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+      [menuName, menuAlias, description?.trim() || null, menuPosition, parent_id || null, Boolean(isactive)]
     );
     res.json(newMenu.rows[0]);
   } catch (err) {
@@ -53,6 +54,7 @@ const updateMenu = async (req, res) => {
   try {
     const { name, description, position, parent_id, isactive } = req.body;
     const menuName = typeof name === 'string' ? name.trim() : '';
+    const menuAlias = slugify(menuName);
     const rawPosition = typeof position === 'string' ? position.trim() : position;
     const menuPosition = Number(rawPosition);
 
@@ -65,8 +67,8 @@ const updateMenu = async (req, res) => {
     }
 
     const result = await pool.query(
-      'UPDATE tbl_menu SET name = $1, description = $2, position = $3, parent_id = $4, isactive = $5 WHERE menu_id = $6 RETURNING *',
-      [menuName, typeof description === 'string' && description.trim() ? description.trim() : null, menuPosition, parent_id || null, Boolean(isactive), req.params.id]
+      'UPDATE tbl_menu SET name = $1, alias = $2, description = $3, position = $4, parent_id = $5, isactive = $6 WHERE menu_id = $7 RETURNING *',
+      [menuName, menuAlias, typeof description === 'string' && description.trim() ? description.trim() : null, menuPosition, parent_id || null, Boolean(isactive), req.params.id]
     );
     if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy menu' });
     res.json(result.rows[0]);

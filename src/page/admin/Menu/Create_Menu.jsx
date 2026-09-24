@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -11,11 +11,31 @@ export default function CreateMenu() {
     name: '',
     description: '',
     position: '',
+    parent_id: '',
     isactive: true,
   });
 
+  const [allMenus, setAllMenus] = useState([]);
+  const [loadingMenus, setLoadingMenus] = useState(true);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const loadMenus = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/menu`);
+        const data = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(data?.message || 'Không thể tải danh sách menu cha');
+        setAllMenus(Array.isArray(data) ? data : []);
+      } catch (error) {
+        setMessage(error.message);
+      } finally {
+        setLoadingMenus(false);
+      }
+    };
+
+    loadMenus();
+  }, []);
 
   // Xử lý thay đổi dữ liệu trong ô input
   const handleChange = (e) => {
@@ -42,6 +62,7 @@ export default function CreateMenu() {
           name: formData.name,
           description: formData.description,
           position: formData.position,
+          parent_id: formData.parent_id || null,
           isactive: formData.isactive ? 1 : 0,
         }),
       });
@@ -122,6 +143,31 @@ export default function CreateMenu() {
               onChange={handleChange}
               required
             />
+          </div>
+
+          {/* Menu cha */}
+          <div className="pb-3">
+            <label htmlFor="parent_id" className="form-label">
+              Menu cha
+            </label>
+            <select
+              id="parent_id"
+              name="parent_id"
+              className="form-select"
+              value={formData.parent_id}
+              onChange={handleChange}
+              disabled={loadingMenus}
+            >
+              <option value="">-- Menu gốc --</option>
+              {allMenus.map((menu) => {
+                const menuId = menu.menu_id ?? menu.Menu_ID;
+                return (
+                  <option key={menuId} value={menuId}>
+                    {menu.name ?? menu.Name}
+                  </option>
+                );
+              })}
+            </select>
           </div>
 
           {/* Trạng thái hoạt động */}

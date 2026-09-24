@@ -1,15 +1,20 @@
   const express = require('express');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
 
 // Import và sử dụng Routes
 const menuRoutes = require('./routes/Menu_Route');
 app.use('/api/menu', menuRoutes);
+
+const bannerRoutes = require('./routes/Banner_Route');
+app.use('/api/banner', bannerRoutes);
 
 // Tương tự sau này bạn thêm các quản lý khác:
 // const productRoutes = require('./routes/productRoutes');

@@ -5,6 +5,9 @@ import UserManager from './page/admin/UserManager';
 import Menu from './page/admin/Menu/All_Menu';
 import CreateMenu from './page/admin/Menu/Create_Menu';
 import EditMenu from './page/admin/Menu/Edit_Menu';
+import AllBanner from './page/admin/Banner/All_Banner';
+import CreateBanner from './page/admin/Banner/Create_Banner';
+import EditBanner from './page/admin/Banner/Edit_Banner';
 import Login from './page/admin/Login';
 
 function App() {
@@ -21,6 +24,9 @@ function App() {
           <Route path="menu" element={<Menu />} />
           <Route path="create-menu" element={<CreateMenu />} />
           <Route path="edit-menu/:id" element={<EditMenu />} />
+          <Route path="banner" element={<AllBanner />} />
+          <Route path="create-banner" element={<CreateBanner />} />
+          <Route path="edit-banner/:id" element={<EditBanner />} />
           <Route path="/admin/users" element={<UserManager />} />
         </Route>
         
