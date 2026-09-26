@@ -13,6 +13,9 @@ app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
 const menuRoutes = require('./routes/Menu_Route');
 app.use('/api/menu', menuRoutes);
 
+const categoryRoutes = require('./routes/ProductCategory_Route');
+app.use('/api/product-category', categoryRoutes);
+
 const bannerRoutes = require('./routes/Banner_Route');
 app.use('/api/banner', bannerRoutes);
 

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AdminLayout from './page/admin/AdminLayout';
 import AdminDashboard from './page/admin/AdminDashboard';
 import UserManager from './page/admin/UserManager';
@@ -8,6 +8,9 @@ import EditMenu from './page/admin/Menu/Edit_Menu';
 import AllBanner from './page/admin/Banner/All_Banner';
 import CreateBanner from './page/admin/Banner/Create_Banner';
 import EditBanner from './page/admin/Banner/Edit_Banner';
+import AllProductCategory from './page/admin/ProductCategory/All_ProductCategory';
+import CreateProductCategory from './page/admin/ProductCategory/Create_ProductCategory';
+import EditProductCategory from './page/admin/ProductCategory/Edit_ProductCategory';
 import Login from './page/admin/Login';
 
 function App() {
@@ -27,6 +30,9 @@ function App() {
           <Route path="banner" element={<AllBanner />} />
           <Route path="create-banner" element={<CreateBanner />} />
           <Route path="edit-banner/:id" element={<EditBanner />} />
+          <Route path="product-category" element={<AllProductCategory />} />
+          <Route path="create-product-category" element={<CreateProductCategory />} />
+          <Route path="edit-product-category/:id" element={<EditProductCategory />} />
           <Route path="/admin/users" element={<UserManager />} />
         </Route>
         
