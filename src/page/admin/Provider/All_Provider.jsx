@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+export default function AllProvider() {
+    const [providers, setProviders] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [message, setMessage] = useState('');
+    const [messageType, setMessageType] = useState('danger');
+
+    useEffect(() => {
+        const loadProviders = async () => {
+            try {
+                const response = await fetch(`${API_URL}/api/provider`);
+                const data = await response.json().catch(() => null);
+                if (!response.ok) throw new Error(data?.message || 'Không thể tải danh sách nhà cung cấp');
+                setProviders(Array.isArray(data) ? data : []);
+            } catch (error) {
+                setMessage(error.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadProviders();
+    }, []);
+
+    const handleDelete = async (providerId) => {
+        if (!window.confirm('Bạn có chắc chắn muốn xóa nhà cung cấp này không?')) return;
+
+        try {
+            const response = await fetch(`${API_URL}/api/provider/${providerId}`, { method: 'DELETE' });
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.message || 'Không thể xóa nhà cung cấp');
+            setProviders((current) => current.filter((provider) =>
+                String(provider.provider_id ?? provider.Provider_ID) !== String(providerId)
+            ));
+            setMessageType('success');
+            setMessage(data?.message || 'Xóa nhà cung cấp thành công');
+        } catch (error) {
+            setMessageType('danger');
+            setMessage(error.message);
+        }
+    };
+
+    return (
+        <div className="p-3">
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <h1>Quản lý nhà cung cấp</h1>
+                <Link to="/admin/create-provider" className="btn btn-primary">Thêm mới</Link>
+            </div>
+
+            {message && <div className={`alert alert-${messageType}`} role="alert">{message}</div>}
+
+            <div className="table-responsive text-nowrap">
+                <table className="table text-center">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Tên nhà cung cấp</th>
+                            <th>Địa chỉ</th>
+                            <th>Số điện thoại</th>
+                            <th>Email</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody className="table-border-bottom-0">
+                        {loading ? (
+                            <tr><td colSpan="7" className="text-center">Đang tải dữ liệu...</td></tr>
+                        ) : providers.length === 0 ? (
+                            <tr><td colSpan="7" className="text-center">Chưa có nhà cung cấp.</td></tr>
+                        ) : providers.map((provider, index) => {
+                            const providerId = provider.provider_id ?? provider.Provider_ID;
+                            const name = provider.providername ?? provider.ProviderName;
+                            const isActive = provider.status ?? provider.Status;
+
+                            return (
+                                <tr key={providerId}>
+                                    <td>{index + 1}</td>
+                                    <td><strong>{name}</strong></td>
+                                    <td>{provider.address ?? provider.Address ?? <span className="text-muted">Chưa có</span>}</td>
+                                    <td>{provider.phone ?? provider.Phone ?? <span className="text-muted">Chưa có</span>}</td>
+                                    <td>{provider.email ?? provider.Email ?? <span className="text-muted">Chưa có</span>}</td>
+                                    <td>
+                                        {isActive === true || isActive == 1 ? (
+                                            <span className="badge bg-label-primary">Hợp tác</span>
+                                        ) : (
+                                            <span className="badge bg-label-danger">Ngừng hợp tác</span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        <div className="dropdown">
+                                            <button type="button" className="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-label={`Thao tác với ${name}`}>
+                                                <i className="bx bx-dots-vertical-rounded"></i>
+                                            </button>
+                                            <div className="dropdown-menu">
+                                                <Link to={`/admin/edit-provider/${providerId}`} className="dropdown-item">
+                                                    <i className="bx bx-edit-alt me-1"></i>Sửa
+                                                </Link>
+                                                <button type="button" className="dropdown-item" onClick={() => handleDelete(providerId)}>
+                                                    <i className="bx bx-trash me-1"></i>Xóa
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}

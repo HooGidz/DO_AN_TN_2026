@@ -16,6 +16,9 @@ app.use('/api/menu', menuRoutes);
 const categoryRoutes = require('./routes/ProductCategory_Route');
 app.use('/api/product-category', categoryRoutes);
 
+const providerRoutes = require('./routes/Provider_Route');
+app.use('/api/provider', providerRoutes);
+
 const bannerRoutes = require('./routes/Banner_Route');
 app.use('/api/banner', bannerRoutes);
 
