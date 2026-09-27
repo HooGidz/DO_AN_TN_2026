@@ -7,6 +7,9 @@ export default function AdminLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // State quản lý đóng/mở submenu "Quản lý sản phẩm"
   const [isProductMenuOpen, setIsProductMenuOpen] = useState(false);
+  const [isOrderMenuOpen, setIsOrderMenuOpen] = useState(false);
+  const [isBlogMenuOpen, setIsBlogMenuOpen] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
 
   const toggleMenu = (e) => {
     e.preventDefault();
@@ -18,11 +21,32 @@ export default function AdminLayout() {
     setIsProductMenuOpen(!isProductMenuOpen);
   };
 
+  const toggleOrderMenu = (e) => {
+    e.preventDefault();
+    setIsOrderMenuOpen(!isOrderMenuOpen);
+  };
+
+  const toggleBlogMenu = (e) => {
+    e.preventDefault();
+    setIsBlogMenuOpen(!isBlogMenuOpen);
+  };
+
+  const toggleAccountMenu = (e) => {
+    e.preventDefault();
+    setIsAccountMenuOpen(!isAccountMenuOpen);
+  };
+
   // Kiểm tra xem trang hiện tại có thuộc mục Quản lý sản phẩm không
   const isProductActive = location.pathname.startsWith('/admin/product') || 
                           location.pathname.startsWith('/admin/import') || 
                           location.pathname.startsWith('/admin/export') || 
                           location.pathname.startsWith('/admin/provider');
+  const isOrderActive = location.pathname.startsWith('/admin/order');
+  const isBlogActive = location.pathname.startsWith('/admin/blog') ||
+                       location.pathname.startsWith('/admin/create-blog') ||
+                       location.pathname.startsWith('/admin/edit-blog');
+  const isAccountActive = location.pathname.startsWith('/admin/users') ||
+                          location.pathname.startsWith('/admin/role');
 
   return (
     <div className={`layout-wrapper layout-content-navbar ${isMenuOpen ? 'layout-menu-expanded' : ''}`}>
@@ -161,8 +185,8 @@ export default function AdminLayout() {
               </ul>
             </li>
             {/* Quản lý Đơn hàng */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/order') ? 'active open' : ''}`}>
-              <a href="#!" onClick={(e) => { e.preventDefault(); e.currentTarget.parentElement.classList.toggle('open'); }} className="menu-link menu-toggle">
+            <li className={`menu-item ${isOrderActive || isOrderMenuOpen ? 'active open' : ''}`}>
+              <a href="#!" onClick={toggleOrderMenu} className="menu-link menu-toggle">
                 <i className="menu-icon tf-icons bx bx-shopping-bag"></i>
                 <div>Quản lý đơn hàng</div>
               </a>
@@ -175,8 +199,8 @@ export default function AdminLayout() {
                 </li>
               </ul>
             </li>
-            <li className={`menu-item ${location.pathname.startsWith('/admin/blog') || location.pathname.startsWith('/admin/create-blog') || location.pathname.startsWith('/admin/edit-blog') ? 'active' : ''}`}>
-              <a href="#!" onClick={(e) => { e.preventDefault(); e.currentTarget.parentElement.classList.toggle('open'); }} className="menu-link menu-toggle">
+            <li className={`menu-item ${isBlogActive || isBlogMenuOpen ? 'active open' : ''}`}>
+              <a href="#!" onClick={toggleBlogMenu} className="menu-link menu-toggle">
                 <i className="menu-icon tf-icons bx bx-news"></i>
                 <div>Quản lý bài viết</div>
               </a>
@@ -201,8 +225,8 @@ export default function AdminLayout() {
               </Link>
             </li>
             {/* Quản lý Người dùng */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/users') ? 'active' : ''}`}>
-              <a href="#!" onClick={(e) => { e.preventDefault(); e.currentTarget.parentElement.classList.toggle('open'); }} className="menu-link menu-toggle">
+            <li className={`menu-item ${isAccountActive || isAccountMenuOpen ? 'active open' : ''}`}>
+              <a href="#!" onClick={toggleAccountMenu} className="menu-link menu-toggle">
                 <i className="menu-icon tf-icons bx bx-user"></i>
                 <div>Quản lý Tài khoản</div>
               </a>
@@ -213,11 +237,9 @@ export default function AdminLayout() {
                     <div>Người Dùng</div>
                   </Link>
                 </li>
-              </ul>
-              <ul className="menu-sub">
                 <li className={`menu-item ${location.pathname === '/admin/role' ? 'active' : ''}`}>
                   <Link to="/admin/role" className="menu-link">
-                    <div>Phân quyền </div>
+                    <div>Phân quyền</div>
                   </Link>
                 </li>
               </ul>

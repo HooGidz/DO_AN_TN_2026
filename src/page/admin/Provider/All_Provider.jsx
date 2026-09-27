@@ -91,18 +91,9 @@ export default function AllProvider() {
                                         )}
                                     </td>
                                     <td>
-                                        <div className="dropdown">
-                                            <button type="button" className="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown" aria-label={`Thao tác với ${name}`}>
-                                                <i className="bx bx-dots-vertical-rounded"></i>
-                                            </button>
-                                            <div className="dropdown-menu">
-                                                <Link to={`/admin/edit-provider/${providerId}`} className="dropdown-item">
-                                                    <i className="bx bx-edit-alt me-1"></i>Sửa
-                                                </Link>
-                                                <button type="button" className="dropdown-item" onClick={() => handleDelete(providerId)}>
-                                                    <i className="bx bx-trash me-1"></i>Xóa
-                                                </button>
-                                            </div>
+                                        <div className="d-flex justify-content-center gap-2">
+                                            <Link to={`/admin/edit-provider/${providerId}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
+                                            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(providerId)}>Xóa</button>
                                         </div>
                                     </td>
                                 </tr>

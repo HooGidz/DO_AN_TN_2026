@@ -24,6 +24,9 @@ import EditProvider from './page/admin/Provider/Edit_Provider';
 import AllBlog from './page/admin/Blog/All_Blog';
 import CreateBlog from './page/admin/Blog/Create_Blog';
 import EditBlog from './page/admin/Blog/Edit_Blog';
+import AllBlogComment from './page/admin/BlogComment/All_BlogComment';
+import CreateBlogComment from './page/admin/BlogComment/Create_BlogComment';
+import EditBlogComment from './page/admin/BlogComment/Edit_BlogComment';
 import Login from './page/admin/Login';
 
 function App() {
@@ -46,6 +49,9 @@ function App() {
           <Route path="blog" element={<AllBlog />} />
           <Route path="create-blog" element={<CreateBlog />} />
           <Route path="edit-blog/:id" element={<EditBlog />} />
+          <Route path="blog-comment" element={<AllBlogComment />} />
+          <Route path="create-blog-comment" element={<CreateBlogComment />} />
+          <Route path="edit-blog-comment/:id" element={<EditBlogComment />} />
           <Route path="product-category" element={<AllProductCategory />} />
           <Route path="create-product-category" element={<CreateProductCategory />} />
           <Route path="edit-product-category/:id" element={<EditProductCategory />} />

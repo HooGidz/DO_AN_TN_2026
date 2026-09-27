@@ -128,28 +128,11 @@ export default function AllBanner() {
                       )}
                     </td>
                     <td>
-                      <div className="dropdown">
-                        <button
-                          type="button"
-                          className="btn p-0 dropdown-toggle hide-arrow"
-                          data-bs-toggle="dropdown"
-                        >
-                          <i className="bx bx-dots-vertical-rounded"></i>
-                        </button>
-                        <div className="dropdown-menu">
-                          <Link to={`/admin/edit-banner/${bannerId}`} className="dropdown-item">
-                            <i className="bx bx-edit-alt me-1"></i> Sửa
-                          </Link>
-                          <button
-                            type="button"
-                            className="dropdown-item"
-                            onClick={() => handleDelete(bannerId)}
-                          >
-                            <i className="bx bx-trash me-1"></i> Xoá
-                          </button>
-                        </div>
-                      </div>
-                    </td>
+                  <div className="d-flex justify-content-center gap-2">
+                    <Link to={`/admin/edit-banner/${bannerId}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
+                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(bannerId)}>Xóa</button>
+                  </div>
+                </td>
                   </tr>
                 );
               })
