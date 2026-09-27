@@ -31,6 +31,9 @@ app.use('/api/role', roleRoutes);
 const contactRoutes = require('./routes/Contact_Route');
 app.use('/api/contact', contactRoutes);
 
+const blogRoutes = require('./routes/Blog_Route');
+app.use('/api/blog', blogRoutes);
+
 // Tương tự sau này bạn thêm các quản lý khác:
 // const productRoutes = require('./routes/productRoutes');
 // app.use('/api/product', productRoutes);

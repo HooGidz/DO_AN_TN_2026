@@ -119,6 +119,7 @@ export default function AdminLayout() {
                 <div>Quản lý banner</div>
               </Link>
             </li>
+            
             {/* Quản lý Sản phẩm */}
             <li className={`menu-item ${isProductActive || isProductMenuOpen ? 'active open' : ''}`}>
               <a href="#!" onClick={toggleProductMenu} className="menu-link menu-toggle">
@@ -170,6 +171,24 @@ export default function AdminLayout() {
                 <li className={`menu-item ${location.pathname === '/admin/order' ? 'active' : ''}`}>
                   <Link to="/admin/order" className="menu-link">
                     <div>Đơn hàng</div>
+                  </Link>
+                </li>
+              </ul>
+            </li>
+            <li className={`menu-item ${location.pathname.startsWith('/admin/blog') || location.pathname.startsWith('/admin/create-blog') || location.pathname.startsWith('/admin/edit-blog') ? 'active' : ''}`}>
+              <a href="#!" onClick={(e) => { e.preventDefault(); e.currentTarget.parentElement.classList.toggle('open'); }} className="menu-link menu-toggle">
+                <i className="menu-icon tf-icons bx bx-news"></i>
+                <div>Quản lý bài viết</div>
+              </a>
+              <ul className="menu-sub">
+                <li className={`menu-item ${location.pathname === '/admin/blog' ? 'active' : ''}`}>
+                  <Link to="/admin/blog" className="menu-link">
+                    <div>Bài viết</div>
+                  </Link>
+                </li>
+                <li className={`menu-item ${location.pathname === '/admin/blog-comment' ? 'active' : ''}`}>
+                  <Link to="/admin/blog-comment" className="menu-link">
+                    <div>Bình luận</div>
                   </Link>
                 </li>
               </ul>
