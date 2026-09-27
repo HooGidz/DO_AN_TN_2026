@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
 export default function AdminLayout() {
@@ -173,6 +173,13 @@ export default function AdminLayout() {
                   </Link>
                 </li>
               </ul>
+            </li>
+            {/* Quản lý Liên hệ */}
+            <li className={`menu-item ${location.pathname.startsWith('/admin/contact') ? 'active' : ''}`}>
+              <Link to="/admin/contact" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-envelope"></i>
+                <div>Quản lý liên hệ</div>
+              </Link>
             </li>
             {/* Quản lý Người dùng */}
             <li className={`menu-item ${location.pathname.startsWith('/admin/users') ? 'active' : ''}`}>

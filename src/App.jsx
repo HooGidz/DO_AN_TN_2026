@@ -7,6 +7,8 @@ import EditUser from './page/admin/User/Edit_User';
 import AllRole from './page/admin/Role/All_Role';
 import CreateRole from './page/admin/Role/Create_Role';
 import EditRole from './page/admin/Role/Edit_Role';
+import AllContact from './page/admin/Contact/All_Contact';
+import EditContact from './page/admin/Contact/Edit_Contact';
 import Menu from './page/admin/Menu/All_Menu';
 import CreateMenu from './page/admin/Menu/Create_Menu';
 import EditMenu from './page/admin/Menu/Edit_Menu';
@@ -50,6 +52,8 @@ function App() {
           <Route path="role" element={<AllRole />} />
           <Route path="create-role" element={<CreateRole />} />
           <Route path="edit-role/:id" element={<EditRole />} />
+          <Route path="contact" element={<AllContact />} />
+          <Route path="edit-contact/:id" element={<EditContact />} />
         </Route>
         
 
