@@ -37,7 +37,7 @@ const modules = {
   },
 };
 
-export default function RichTextEditor({ id, value, onChange }) {
+export default function RichTextEditor({ id, value, onChange, placeholder = 'Nhập nội dung bài viết...' }) {
   return (
     <div className="blog-rich-editor">
       <ReactQuill
@@ -46,7 +46,7 @@ export default function RichTextEditor({ id, value, onChange }) {
         value={value}
         onChange={onChange}
         modules={modules}
-        placeholder="Nhập nội dung bài viết..."
+        placeholder={placeholder}
       />
     </div>
   );
