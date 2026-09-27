@@ -22,6 +22,12 @@ app.use('/api/provider', providerRoutes);
 const bannerRoutes = require('./routes/Banner_Route');
 app.use('/api/banner', bannerRoutes);
 
+const userRoutes = require('./routes/User_Route');
+app.use('/api/user', userRoutes);
+
+const roleRoutes = require('./routes/Role_Route');
+app.use('/api/role', roleRoutes);
+
 // Tương tự sau này bạn thêm các quản lý khác:
 // const productRoutes = require('./routes/productRoutes');
 // app.use('/api/product', productRoutes);

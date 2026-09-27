@@ -176,10 +176,26 @@ export default function AdminLayout() {
             </li>
             {/* Quản lý Người dùng */}
             <li className={`menu-item ${location.pathname.startsWith('/admin/users') ? 'active' : ''}`}>
-              <Link to="/admin/users" className="menu-link">
+              <a href="#!" onClick={(e) => { e.preventDefault(); e.currentTarget.parentElement.classList.toggle('open'); }} className="menu-link menu-toggle">
                 <i className="menu-icon tf-icons bx bx-user"></i>
-                <div>Quản lý Người Dùng</div>
-              </Link>
+                <div>Quản lý Tài khoản</div>
+              </a>
+
+              <ul className="menu-sub">
+                <li className={`menu-item ${location.pathname === '/admin/users' ? 'active' : ''}`}>
+                  <Link to="/admin/users" className="menu-link">
+                    <div>Người Dùng</div>
+                  </Link>
+                </li>
+              </ul>
+              <ul className="menu-sub">
+                <li className={`menu-item ${location.pathname === '/admin/role' ? 'active' : ''}`}>
+                  <Link to="/admin/role" className="menu-link">
+                    <div>Phân quyền </div>
+                  </Link>
+                </li>
+              </ul>
+
             </li>
           </ul>
         </aside>

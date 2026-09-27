@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const today = new Date();
+const MAX_BIRTHDAY = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+const initialForm = { username: '', password: '', fullname: '', phone: '', email: '', birthday: '', role_id: '', isactive: true };
+
+export default function CreateUser() {
+    const navigate = useNavigate();
+    const [form, setForm] = useState(initialForm);
+    const [roles, setRoles] = useState([]);
+    const [image, setImage] = useState(null);
+    const [preview, setPreview] = useState('');
+    const [message, setMessage] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        fetch(`${API_URL}/api/user/roles`).then(async (response) => {
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.message || 'Không thể tải danh sách vai trò');
+            if (active) setRoles(Array.isArray(data) ? data : []);
+        }).catch((error) => { if (active) setMessage(error.message); });
+        return () => { active = false; };
+    }, []);
+
+    const handleChange = (event) => {
+        const { name, value, type, checked } = event.target;
+        setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
+    };
+    const handleImageChange = (event) => {
+        const file = event.target.files?.[0] ?? null;
+        setImage(file);
+        setPreview(file ? URL.createObjectURL(file) : '');
+    };
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setIsSubmitting(true);
+        setMessage('');
+        try {
+            const body = new FormData();
+            Object.entries(form).forEach(([key, value]) => body.append(key, key === 'isactive' ? (value ? '1' : '0') : value));
+            if (image) body.append('image', image);
+            const response = await fetch(`${API_URL}/api/user`, { method: 'POST', body });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(result?.message || 'Không thể thêm tài khoản');
+            navigate('/admin/users');
+        } catch (error) {
+            setMessage(error.message);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="p-3">
+            <h1 className="mb-3">Thêm tài khoản mới</h1>
+            {message && <div className="alert alert-danger" role="alert">{message}</div>}
+            <form onSubmit={handleSubmit}>
+                <div className="row">
+                    <div className="col-md-6 pb-3"><label htmlFor="username" className="form-label">Tên tài khoản</label><input id="username" name="username" className="form-control" value={form.username} onChange={handleChange} autoComplete="username" required /></div>
+                    <div className="col-md-6 pb-3"><label htmlFor="password" className="form-label">Mật khẩu</label><input id="password" name="password" type="password" className="form-control" value={form.password} onChange={handleChange} autoComplete="new-password" required /></div>
+                    <div className="col-md-6 pb-3"><label htmlFor="fullname" className="form-label">Tên đầy đủ</label><input id="fullname" name="fullname" className="form-control" value={form.fullname} onChange={handleChange} required /></div>
+                    <div className="col-md-6 pb-3"><label htmlFor="phone" className="form-label">Số điện thoại</label><input id="phone" name="phone" type="tel" className="form-control" value={form.phone} onChange={handleChange} /></div>
+                    <div className="col-md-6 pb-3"><label htmlFor="email" className="form-label">Email</label><input id="email" name="email" type="email" className="form-control" value={form.email} onChange={handleChange} /></div>
+                    <div className="col-md-6 pb-3"><label htmlFor="birthday" className="form-label">Ngày sinh</label><input id="birthday" name="birthday" type="date" lang="vi" max={MAX_BIRTHDAY} aria-describedby="birthday-help" className="form-control" value={form.birthday} onChange={handleChange} /><div id="birthday-help" className="form-text">Chọn ngày trên lịch hoặc nhập ngày sinh; không chọn ngày trong tương lai.</div></div>
+                    <div className="col-md-6 pb-3"><label htmlFor="image" className="form-label">Ảnh đại diện</label><input id="image" name="image" type="file" accept="image/*" className="form-control" onChange={handleImageChange} />{preview && <img src={preview} alt="Xem trước ảnh đại diện" className="mt-2 rounded" width="100" height="100" style={{ objectFit: 'cover' }} />}</div>
+                    <div className="col-md-6 pb-3"><label htmlFor="role_id" className="form-label">Vai trò</label><select id="role_id" name="role_id" className="form-select" value={form.role_id} onChange={handleChange} required><option value="">Chọn vai trò</option>{roles.map((role) => <option key={role.role_id} value={role.role_id}>{role.rolename ?? role.RoleName}</option>)}</select></div>
+                    <div className="col-12 pb-3"><div className="form-check"><input id="isactive" name="isactive" type="checkbox" className="form-check-input" checked={form.isactive} onChange={handleChange} /><label htmlFor="isactive" className="form-check-label">Hoạt động</label></div></div>
+                </div>
+                <div className="d-flex gap-2 mt-2"><button type="submit" className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Đang thêm...' : 'Thêm'}</button><button type="button" className="btn btn-secondary" onClick={() => navigate('/admin/users')}>Quay lại</button></div>
+            </form>
+        </div>
+    );
+}

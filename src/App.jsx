@@ -1,7 +1,12 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AdminLayout from './page/admin/AdminLayout';
 import AdminDashboard from './page/admin/AdminDashboard';
-import UserManager from './page/admin/UserManager';
+import AllUser from './page/admin/User/All_User';
+import CreateUser from './page/admin/User/Create_User';
+import EditUser from './page/admin/User/Edit_User';
+import AllRole from './page/admin/Role/All_Role';
+import CreateRole from './page/admin/Role/Create_Role';
+import EditRole from './page/admin/Role/Edit_Role';
 import Menu from './page/admin/Menu/All_Menu';
 import CreateMenu from './page/admin/Menu/Create_Menu';
 import EditMenu from './page/admin/Menu/Edit_Menu';
@@ -39,7 +44,12 @@ function App() {
           <Route path="provider" element={<AllProvider />} />
           <Route path="create-provider" element={<CreateProvider />} />
           <Route path="edit-provider/:id" element={<EditProvider />} />
-          <Route path="/admin/users" element={<UserManager />} />
+          <Route path="users" element={<AllUser />} />
+          <Route path="users/create" element={<CreateUser />} />
+          <Route path="users/:id/edit" element={<EditUser />} />
+          <Route path="role" element={<AllRole />} />
+          <Route path="create-role" element={<CreateRole />} />
+          <Route path="edit-role/:id" element={<EditRole />} />
         </Route>
         
 
