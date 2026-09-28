@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return '';
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  return `${API_URL}${imagePath.startsWith('/') ? imagePath : `/${imagePath}`}`;
+};
 
 export default function AllProductReview() {
   const [reviews, setReviews] = useState([]);
@@ -28,7 +33,7 @@ export default function AllProductReview() {
       const response = await fetch(`${API_URL}/api/product-review/${reviewId}`, { method: 'DELETE' });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.message || 'Xóa đánh giá thất bại');
-      setReviews((current) => current.filter((item) => String(item.review_id) !== String(reviewId)));
+      setReviews((current) => current.filter((item) => String(item.productreview_id) !== String(reviewId)));
     } catch (error) {
       window.alert(error.message);
     }
@@ -47,34 +52,42 @@ export default function AllProductReview() {
             <tr>
               <th>STT</th>
               <th>Sản phẩm</th>
-              <th>Người đánh giá</th>
+              <th>Tài khoản</th>
+              <th>Mã đơn hàng</th>
+              {/* <th>Người đánh giá</th> */}
+              <th>Ngày tạo</th>
               <th>Nội dung</th>
+              <th>Ảnh</th>
+              <th>Đã mua</th>
               <th>Phản hồi</th>
               <th>Điểm</th>
-              <th>Ngày tạo</th>
               <th>Trạng thái</th>
               <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="9" className="text-center">Đang tải dữ liệu...</td></tr>
+              <tr><td colSpan="16" className="text-center">Đang tải dữ liệu...</td></tr>
             ) : reviews.length === 0 ? (
-              <tr><td colSpan="9" className="text-center">Chưa có đánh giá.</td></tr>
+              <tr><td colSpan="16" className="text-center">Chưa có đánh giá.</td></tr>
             ) : reviews.map((review, index) => (
-              <tr key={review.review_id}>
+              <tr key={review.productreview_id}>
                 <td>{index + 1}</td>
-                <td>{review.product_name || `Sản phẩm #${review.product_id}`}</td>
-                <td>{review.name}</td>
-                <td className="text-wrap" style={{ minWidth: '220px', maxWidth: '360px' }}>{review.detail}</td>
-                <td className="text-wrap" style={{ minWidth: '180px', maxWidth: '300px' }}>{review.reply || '—'}</td>
-                <td>{Number(review.star).toFixed(1)}</td>
+                <td>{review.product_name || (review.product_id ? `Sản phẩm #${review.product_id}` : '—')}</td>
+                <td>{review.account_fullname || review.account_username || (review.account_id ? `Tài khoản #${review.account_id}` : '—')}</td>
+                <td>{review.order_id ? ` ${review.order_id}` : '—'}</td>
+                {/* <td>{review.reviewername || '—'}</td> */}
                 <td>{review.createddate ? new Date(review.createddate).toLocaleString('vi-VN') : '—'}</td>
+                <td className="text-wrap" style={{ minWidth: '220px', maxWidth: '360px' }}>{review.reviewcontent || '—'}</td>
+                <td>{review.images ? <img src={getImageUrl(review.images)} alt={`Ảnh đánh giá ${review.productreview_id}`} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : '—'}</td>
+                <td>{review.isverifiedpurchase ? 'Có' : 'Không'}</td>
+                <td className="text-wrap" style={{ minWidth: '180px', maxWidth: '300px' }}>{review.reply || '—'}</td>
+                <td>{review.star ?? '—'}</td>
                 <td>{review.isactive ? <span className="badge bg-label-primary">Hiển thị</span> : <span className="badge bg-label-secondary">Ẩn</span>}</td>
                 <td>
                   <div className="d-flex justify-content-center gap-2">
-                    <Link to={`/admin/edit-product-review/${review.review_id}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
-                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(review.review_id)}>Xóa</button>
+                    <Link to={`/admin/edit-product-review/${review.productreview_id}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
+                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(review.productreview_id)}>Xóa</button>
                   </div>
                 </td>
               </tr>
