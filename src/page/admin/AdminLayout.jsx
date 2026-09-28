@@ -160,16 +160,6 @@ export default function AdminLayout() {
                     <div>Sản phẩm</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/import' ? 'active' : ''}`}>
-                  <Link to="/admin/import" className="menu-link">
-                    <div>Phiếu nhập hàng</div>
-                  </Link>
-                </li>
-                <li className={`menu-item ${location.pathname === '/admin/export' ? 'active' : ''}`}>
-                  <Link to="/admin/export" className="menu-link">
-                    <div>Phiếu xuất hàng</div>
-                  </Link>
-                </li>
                 <li className={`menu-item ${location.pathname === '/admin/provider' ? 'active' : ''}`}>
                   <Link to="/admin/provider" className="menu-link">
                     <div>Nhà cung cấp</div>
@@ -214,6 +204,13 @@ export default function AdminLayout() {
                   </Link>
                 </li>
               </ul>
+            </li>
+            {/* Quản lý tồn kho */}
+            <li className={`menu-item ${location.pathname.startsWith('/admin/inventory') ? 'active' : ''}`}>
+              <Link to="/admin/inventory" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-package"></i>
+                <div>Quản lý tồn kho</div>
+              </Link>
             </li>
             {/* Quản lý Liên hệ */}
             <li className={`menu-item ${location.pathname.startsWith('/admin/contact') ? 'active' : ''}`}>
