@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { authFetch as fetch } from '../apiFetch';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const getCategoryId = (category) => category.category_id ?? category.Category_ID;
 const getParentId = (category) => category.parent_id ?? category.parentid ?? category.Parent_ID ?? category.ParentID;

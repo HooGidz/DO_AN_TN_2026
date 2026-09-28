@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const pool = require('../db');
+const { hashPassword } = require('../utils/auth');
 const avatarDirectory = path.join(__dirname, '..', 'public', 'media', 'account');
 
 const getUsers = async (req, res) => {
@@ -63,10 +64,11 @@ const createUser = async (req, res) => {
 		const data = parseUserData(req.body);
 		const validationError = validateUserData(data);
 		if (validationError) return res.status(400).json({ message: validationError });
+		const passwordHash = await hashPassword(data.password);
 
 		const result = await pool.query(
 			'INSERT INTO tbl_account (username, password, fullname, phone, email, birthday, role_id, isactive, avatar) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING account_id, username, fullname, phone, email, birthday, role_id, isactive, avatar',
-			[data.username, data.password, data.fullname, data.phone, data.email, data.birthday, Number(data.roleId), data.isActive, req.file ? `/media/account/${req.file.filename}` : null]
+			[data.username, passwordHash, data.fullname, data.phone, data.email, data.birthday, Number(data.roleId), data.isActive, req.file ? `/media/account/${req.file.filename}` : null]
 		);
 		res.status(201).json(result.rows[0]);
 	} catch (err) {
@@ -82,12 +84,13 @@ const updateUser = async (req, res) => {
 		const data = parseUserData(req.body);
 		const validationError = validateUserData(data, true);
 		if (validationError) return res.status(400).json({ message: validationError });
+		const passwordHash = data.password ? await hashPassword(data.password) : '';
 		const current = await pool.query('SELECT avatar FROM tbl_account WHERE account_id = $1', [req.params.id]);
 		if (current.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy user' });
 
 		const result = await pool.query(
 			'UPDATE tbl_account SET username = $1, password = CASE WHEN $2 = \'\' THEN password ELSE $2 END, fullname = $3, phone = $4, email = $5, birthday = $6, role_id = $7, isactive = $8, avatar = COALESCE($9, avatar) WHERE account_id = $10 RETURNING account_id, username, fullname, phone, email, birthday, role_id, isactive, avatar',
-			[data.username, data.password, data.fullname, data.phone, data.email, data.birthday, Number(data.roleId), data.isActive, req.file ? `/media/account/${req.file.filename}` : null, req.params.id]
+			[data.username, passwordHash, data.fullname, data.phone, data.email, data.birthday, Number(data.roleId), data.isActive, req.file ? `/media/account/${req.file.filename}` : null, req.params.id]
 		);
 		if (req.file && current.rows[0].avatar) {
 			const oldAvatarPath = path.join(avatarDirectory, path.basename(current.rows[0].avatar));

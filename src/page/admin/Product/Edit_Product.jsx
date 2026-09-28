@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import RichTextEditor from '../../../component/RichTextEditor';
 
+import { authFetch as fetch } from '../apiFetch';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const categoryId = (item) => item.category_id ?? item.Category_ID;
 const providerId = (item) => item.provider_id ?? item.Provider_ID;

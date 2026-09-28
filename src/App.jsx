@@ -36,6 +36,7 @@ import EditProductReview from './page/admin/ProductReview/Edit_ProductReview';
 import AllInventory from './page/admin/Inventory/All_Inventory';
 import CreateInventory from './page/admin/Inventory/Create_Inventory';
 import EditInventory from './page/admin/Inventory/Edit_Inventory';
+import RequireAdmin from './page/admin/RequireAdmin';
 import Login from './page/admin/Login';
 
 function App() {
@@ -46,7 +47,7 @@ function App() {
         <Route path="/admin/login" element={<Login />} />
 
         {/* 2. Cụm trang Admin dùng chung khung AdminLayout */}
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
           <Route index element={<AdminDashboard />} />
           {/* Thêm các trang quản lý khác ở đây */}
           <Route path="menu" element={<Menu />} />

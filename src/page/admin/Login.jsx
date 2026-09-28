@@ -1,24 +1,37 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { saveAdminToken } from './apiFetch';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default function Login() {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [remember, setRemember] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Xử lý gửi form đăng nhập
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
-
-    // Giả lập kiểm tra đăng nhập thành công
-    if (email === 'admin@gmail.com' && password === '123456') {
-      // Chuyển hướng vào trang Admin Dashboard
-      navigate('/admin');
-    } else {
-      setErrorMessage('Tài khoản hoặc mật khẩu không chính xác!');
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.message || 'Đăng nhập không thành công');
+      saveAdminToken(result.token, remember);
+      navigate(location.state?.from?.pathname || '/admin', { replace: true });
+    } catch (error) {
+      setErrorMessage(error.message || 'Không thể kết nối máy chủ');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -67,8 +80,8 @@ export default function Login() {
                     type="text"
                     className="form-control"
                     id="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="Email hoặc tên tài khoản"
                     autoFocus
                     required
@@ -106,7 +119,7 @@ export default function Login() {
 
                 <div className="mb-3">
                   <div className="form-check">
-                    <input className="form-check-input" type="checkbox" id="remember-me" />
+                    <input className="form-check-input" type="checkbox" id="remember-me" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
                     <label className="form-check-label" htmlFor="remember-me">
                       Nhớ mật khẩu
                     </label>
@@ -114,8 +127,8 @@ export default function Login() {
                 </div>
 
                 <div className="mb-3">
-                  <button className="btn btn-primary d-grid w-100" type="submit">
-                    Đăng nhập
+                  <button className="btn btn-primary d-grid w-100" type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Đang xác minh...' : 'Đăng nhập'}
                   </button>
                 </div>
               </form>

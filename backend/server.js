@@ -9,6 +9,11 @@ app.use(cors());
 app.use(express.json());
 app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
 
+const authRoutes = require('./routes/Auth_Route');
+const requireAdmin = require('./middleware/requireAdmin');
+app.use('/api/auth', authRoutes);
+app.use('/api', requireAdmin);
+
 // Import và sử dụng Routes
 const menuRoutes = require('./routes/Menu_Route');
 app.use('/api/menu', menuRoutes);

@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { authFetch, clearAdminToken } from './apiFetch';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default function AdminLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const isProductActive = location.pathname.startsWith('/admin/product') ||
                           location.pathname.startsWith('/admin/import') ||
                           location.pathname.startsWith('/admin/export') ||
@@ -20,6 +24,39 @@ export default function AdminLayout() {
   const [isOrderMenuOpen, setIsOrderMenuOpen] = useState(isOrderActive);
   const [isBlogMenuOpen, setIsBlogMenuOpen] = useState(isBlogActive);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(isAccountActive);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [currentAdmin, setCurrentAdmin] = useState(null);
+  const userMenuRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    authFetch(`${API_URL}/api/auth/me`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Không thể tải thông tin tài khoản');
+        return response.json();
+      })
+      .then((result) => { if (active) setCurrentAdmin(result.user || null); })
+      .catch(() => { if (active) setCurrentAdmin(null); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!isUserMenuOpen) return undefined;
+
+    const handleOutsideClick = (event) => {
+      if (!userMenuRef.current?.contains(event.target)) setIsUserMenuOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsUserMenuOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isUserMenuOpen]);
 
   const toggleMenu = (e) => {
     e.preventDefault();
@@ -44,6 +81,12 @@ export default function AdminLayout() {
   const toggleAccountMenu = (e) => {
     e.preventDefault();
     setIsAccountMenuOpen((open) => !open);
+  };
+
+  const handleLogout = (event) => {
+    event.preventDefault();
+    clearAdminToken();
+    navigate('/admin/login', { replace: true });
   };
 
   return (
@@ -267,15 +310,15 @@ export default function AdminLayout() {
               </div>
 
               <ul className="navbar-nav flex-row align-items-center ms-auto">
-                <li className="nav-item navbar-dropdown dropdown-user dropdown">
-                  <a className="nav-link dropdown-toggle hide-arrow" href="#!" data-bs-toggle="dropdown">
+                <li ref={userMenuRef} className={`nav-item navbar-dropdown dropdown-user dropdown ${isUserMenuOpen ? 'show' : ''}`}>
+                  <button type="button" className="nav-link dropdown-toggle hide-arrow border-0 bg-transparent p-0" aria-expanded={isUserMenuOpen} onClick={() => setIsUserMenuOpen((open) => !open)}>
                     <div className="avatar avatar-online">
                       <img src="/admin/assets/img/avatars/1.png" alt="Avatar" className="w-px-40 h-auto rounded-circle" />
                     </div>
-                  </a>
-                  <ul className="dropdown-menu dropdown-menu-end">
+                  </button>
+                  <ul className={`dropdown-menu dropdown-menu-end ${isUserMenuOpen ? 'show' : ''}`}>
                     <li>
-                      <a className="dropdown-item" href="#!">
+                      <div className="dropdown-item">
                         <div className="d-flex">
                           <div className="shrink me-3">
                             <div className="avatar avatar-online">
@@ -283,18 +326,19 @@ export default function AdminLayout() {
                             </div>
                           </div>
                           <div className="grow">
-                            <span className="fw-semibold d-block">John Doe</span>
-                            <small className="text-muted">Admin</small>
+                            <span className="fw-semibold d-block text-truncate">{currentAdmin?.fullname || currentAdmin?.username || 'Quản trị viên'}</span>
+                            <small className="text-muted d-block text-truncate">{currentAdmin?.email || currentAdmin?.username || 'Admin'}</small>
+                            <small className="badge bg-label-primary mt-1">{currentAdmin?.role || 'Admin'}</small>
                           </div>
                         </div>
-                      </a>
+                      </div>
                     </li>
                     <li><div className="dropdown-divider"></div></li>
                     <li>
-                      <a className="dropdown-item" href="#!">
+                      <button type="button" className="dropdown-item" onClick={handleLogout}>
                         <i className="bx bx-power-off me-2"></i>
-                        <span className="align-middle">Log Out</span>
-                      </a>
+                        <span className="align-middle">Đăng xuất</span>
+                      </button>
                     </li>
                   </ul>
                 </li>

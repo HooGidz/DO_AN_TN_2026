@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { authFetch as fetch } from '../apiFetch';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const tabs = [
   { value: 'ALL', label: 'Tất cả' },
