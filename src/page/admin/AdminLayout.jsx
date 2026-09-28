@@ -3,13 +3,23 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 
 export default function AdminLayout() {
   const location = useLocation();
+  const isProductActive = location.pathname.startsWith('/admin/product') ||
+                          location.pathname.startsWith('/admin/import') ||
+                          location.pathname.startsWith('/admin/export') ||
+                          location.pathname.startsWith('/admin/provider');
+  const isOrderActive = location.pathname.startsWith('/admin/order');
+  const isBlogActive = location.pathname.startsWith('/admin/blog') ||
+                       location.pathname.startsWith('/admin/create-blog') ||
+                       location.pathname.startsWith('/admin/edit-blog');
+  const isAccountActive = location.pathname.startsWith('/admin/users') ||
+                          location.pathname.startsWith('/admin/role');
   // State quản lý đóng/mở sidebar trên mobile
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // State quản lý đóng/mở submenu "Quản lý sản phẩm"
-  const [isProductMenuOpen, setIsProductMenuOpen] = useState(false);
-  const [isOrderMenuOpen, setIsOrderMenuOpen] = useState(false);
-  const [isBlogMenuOpen, setIsBlogMenuOpen] = useState(false);
-  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isProductMenuOpen, setIsProductMenuOpen] = useState(isProductActive);
+  const [isOrderMenuOpen, setIsOrderMenuOpen] = useState(isOrderActive);
+  const [isBlogMenuOpen, setIsBlogMenuOpen] = useState(isBlogActive);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(isAccountActive);
 
   const toggleMenu = (e) => {
     e.preventDefault();
@@ -18,35 +28,23 @@ export default function AdminLayout() {
 
   const toggleProductMenu = (e) => {
     e.preventDefault();
-    setIsProductMenuOpen(!isProductMenuOpen);
+    setIsProductMenuOpen((open) => !open);
   };
 
   const toggleOrderMenu = (e) => {
     e.preventDefault();
-    setIsOrderMenuOpen(!isOrderMenuOpen);
+    setIsOrderMenuOpen((open) => !open);
   };
 
   const toggleBlogMenu = (e) => {
     e.preventDefault();
-    setIsBlogMenuOpen(!isBlogMenuOpen);
+    setIsBlogMenuOpen((open) => !open);
   };
 
   const toggleAccountMenu = (e) => {
     e.preventDefault();
-    setIsAccountMenuOpen(!isAccountMenuOpen);
+    setIsAccountMenuOpen((open) => !open);
   };
-
-  // Kiểm tra xem trang hiện tại có thuộc mục Quản lý sản phẩm không
-  const isProductActive = location.pathname.startsWith('/admin/product') || 
-                          location.pathname.startsWith('/admin/import') || 
-                          location.pathname.startsWith('/admin/export') || 
-                          location.pathname.startsWith('/admin/provider');
-  const isOrderActive = location.pathname.startsWith('/admin/order');
-  const isBlogActive = location.pathname.startsWith('/admin/blog') ||
-                       location.pathname.startsWith('/admin/create-blog') ||
-                       location.pathname.startsWith('/admin/edit-blog');
-  const isAccountActive = location.pathname.startsWith('/admin/users') ||
-                          location.pathname.startsWith('/admin/role');
 
   return (
     <div className={`layout-wrapper layout-content-navbar ${isMenuOpen ? 'layout-menu-expanded' : ''}`}>
@@ -145,13 +143,13 @@ export default function AdminLayout() {
             </li>
             
             {/* Quản lý Sản phẩm */}
-            <li className={`menu-item ${isProductActive || isProductMenuOpen ? 'active open' : ''}`}>
-              <a href="#!" onClick={toggleProductMenu} className="menu-link menu-toggle">
+            <li className={`menu-item admin-menu-group ${isProductActive ? 'active ' : ''}${isProductMenuOpen ? 'open' : ''}`}>
+              <a href="#!" onClick={toggleProductMenu} className="menu-link menu-toggle" aria-expanded={isProductMenuOpen} aria-controls="admin-product-submenu">
                 <i className="menu-icon tf-icons bx bx-box"></i>
                 <div>Quản lý sản phẩm</div>
               </a>
 
-              <ul className="menu-sub">
+              <ul id="admin-product-submenu" className="menu-sub">
                 <li className={`menu-item ${location.pathname === '/admin/product-category' ? 'active' : ''}`}>
                   <Link to="/admin/product-category" className="menu-link">
                     <div>Danh mục sản phẩm</div>
@@ -185,13 +183,13 @@ export default function AdminLayout() {
               </ul>
             </li>
             {/* Quản lý Đơn hàng */}
-            <li className={`menu-item ${isOrderActive || isOrderMenuOpen ? 'active open' : ''}`}>
-              <a href="#!" onClick={toggleOrderMenu} className="menu-link menu-toggle">
+            <li className={`menu-item admin-menu-group ${isOrderActive ? 'active ' : ''}${isOrderMenuOpen ? 'open' : ''}`}>
+              <a href="#!" onClick={toggleOrderMenu} className="menu-link menu-toggle" aria-expanded={isOrderMenuOpen} aria-controls="admin-order-submenu">
                 <i className="menu-icon tf-icons bx bx-shopping-bag"></i>
                 <div>Quản lý đơn hàng</div>
               </a>
 
-              <ul className="menu-sub">
+              <ul id="admin-order-submenu" className="menu-sub">
                 <li className={`menu-item ${location.pathname === '/admin/order' ? 'active' : ''}`}>
                   <Link to="/admin/order" className="menu-link">
                     <div>Đơn hàng</div>
@@ -199,12 +197,12 @@ export default function AdminLayout() {
                 </li>
               </ul>
             </li>
-            <li className={`menu-item ${isBlogActive || isBlogMenuOpen ? 'active open' : ''}`}>
-              <a href="#!" onClick={toggleBlogMenu} className="menu-link menu-toggle">
+            <li className={`menu-item admin-menu-group ${isBlogActive ? 'active ' : ''}${isBlogMenuOpen ? 'open' : ''}`}>
+              <a href="#!" onClick={toggleBlogMenu} className="menu-link menu-toggle" aria-expanded={isBlogMenuOpen} aria-controls="admin-blog-submenu">
                 <i className="menu-icon tf-icons bx bx-news"></i>
                 <div>Quản lý bài viết</div>
               </a>
-              <ul className="menu-sub">
+              <ul id="admin-blog-submenu" className="menu-sub">
                 <li className={`menu-item ${location.pathname === '/admin/blog' ? 'active' : ''}`}>
                   <Link to="/admin/blog" className="menu-link">
                     <div>Bài viết</div>
@@ -225,13 +223,13 @@ export default function AdminLayout() {
               </Link>
             </li>
             {/* Quản lý Người dùng */}
-            <li className={`menu-item ${isAccountActive || isAccountMenuOpen ? 'active open' : ''}`}>
-              <a href="#!" onClick={toggleAccountMenu} className="menu-link menu-toggle">
+            <li className={`menu-item admin-menu-group ${isAccountActive ? 'active ' : ''}${isAccountMenuOpen ? 'open' : ''}`}>
+              <a href="#!" onClick={toggleAccountMenu} className="menu-link menu-toggle" aria-expanded={isAccountMenuOpen} aria-controls="admin-account-submenu">
                 <i className="menu-icon tf-icons bx bx-user"></i>
                 <div>Quản lý Tài khoản</div>
               </a>
 
-              <ul className="menu-sub">
+              <ul id="admin-account-submenu" className="menu-sub">
                 <li className={`menu-item ${location.pathname === '/admin/users' ? 'active' : ''}`}>
                   <Link to="/admin/users" className="menu-link">
                     <div>Người Dùng</div>

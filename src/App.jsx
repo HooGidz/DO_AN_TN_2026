@@ -30,6 +30,9 @@ import EditBlog from './page/admin/Blog/Edit_Blog';
 import AllBlogComment from './page/admin/BlogComment/All_BlogComment';
 import CreateBlogComment from './page/admin/BlogComment/Create_BlogComment';
 import EditBlogComment from './page/admin/BlogComment/Edit_BlogComment';
+import AllProductReview from './page/admin/ProductReview/All_ProductReview';
+import CreateProductReview from './page/admin/ProductReview/Create_ProductReview';
+import EditProductReview from './page/admin/ProductReview/Edit_ProductReview';
 import Login from './page/admin/Login';
 
 function App() {
@@ -55,6 +58,9 @@ function App() {
           <Route path="blog-comment" element={<AllBlogComment />} />
           <Route path="create-blog-comment" element={<CreateBlogComment />} />
           <Route path="edit-blog-comment/:id" element={<EditBlogComment />} />
+          <Route path="product-review" element={<AllProductReview />} />
+          <Route path="create-product-review" element={<CreateProductReview />} />
+          <Route path="edit-product-review/:id" element={<EditProductReview />} />
           <Route path="product-category" element={<AllProductCategory />} />
           <Route path="create-product-category" element={<CreateProductCategory />} />
           <Route path="edit-product-category/:id" element={<EditProductCategory />} />

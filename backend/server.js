@@ -40,6 +40,9 @@ app.use('/api/blog', blogRoutes);
 const blogCommentRoutes = require('./routes/BlogComment_Route');
 app.use('/api/blog-comment', blogCommentRoutes);
 
+const productReviewRoutes = require('./routes/ProductReview_Route');
+app.use('/api/product-review', productReviewRoutes);
+
 // Tương tự sau này bạn thêm các quản lý khác:
 // const productRoutes = require('./routes/productRoutes');
 // app.use('/api/product', productRoutes);
