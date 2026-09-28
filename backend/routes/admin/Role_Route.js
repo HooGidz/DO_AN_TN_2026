@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getRoles, getRoleById, createRole, updateRole, deleteRole } = require('../controllers/Role_Controller');
+const { getRoles, getRoleById, createRole, updateRole, deleteRole } = require('../../controllers/admin/Role_Controller');
 
 router.get('/', getRoles);
 router.get('/:id', getRoleById);

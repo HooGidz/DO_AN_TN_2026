@@ -9,47 +9,50 @@ app.use(cors());
 app.use(express.json());
 app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
 
-const authRoutes = require('./routes/Auth_Route');
+const authRoutes = require('./routes/admin/Auth_Route');
 const requireAdmin = require('./middleware/requireAdmin');
 app.use('/api/auth', authRoutes);
 app.use('/api', requireAdmin);
 
 // Import và sử dụng Routes
-const menuRoutes = require('./routes/Menu_Route');
+const menuRoutes = require('./routes/admin/Menu_Route');
 app.use('/api/menu', menuRoutes);
 
-const categoryRoutes = require('./routes/ProductCategory_Route');
+const categoryRoutes = require('./routes/admin/ProductCategory_Route');
 app.use('/api/product-category', categoryRoutes);
 
-const productRoutes = require('./routes/Product_Route');
+const productRoutes = require('./routes/admin/Product_Route');
 app.use('/api/product', productRoutes);
 
-const providerRoutes = require('./routes/Provider_Route');
+const providerRoutes = require('./routes/admin/Provider_Route');
 app.use('/api/provider', providerRoutes);
 
-const bannerRoutes = require('./routes/Banner_Route');
+const bannerRoutes = require('./routes/admin/Banner_Route');
 app.use('/api/banner', bannerRoutes);
 
-const userRoutes = require('./routes/User_Route');
+const userRoutes = require('./routes/admin/User_Route');
 app.use('/api/user', userRoutes);
 
-const roleRoutes = require('./routes/Role_Route');
+const roleRoutes = require('./routes/admin/Role_Route');
 app.use('/api/role', roleRoutes);
 
-const contactRoutes = require('./routes/Contact_Route');
+const contactRoutes = require('./routes/admin/Contact_Route');
 app.use('/api/contact', contactRoutes);
 
-const blogRoutes = require('./routes/Blog_Route');
+const blogRoutes = require('./routes/admin/Blog_Route');
 app.use('/api/blog', blogRoutes);
 
-const blogCommentRoutes = require('./routes/BlogComment_Route');
+const blogCommentRoutes = require('./routes/admin/BlogComment_Route');
 app.use('/api/blog-comment', blogCommentRoutes);
 
-const productReviewRoutes = require('./routes/ProductReview_Route');
+const productReviewRoutes = require('./routes/admin/ProductReview_Route');
 app.use('/api/product-review', productReviewRoutes);
 
-const inventoryRoutes = require('./routes/Inventory_Route');
+const inventoryRoutes = require('./routes/admin/Inventory_Route');
 app.use('/api/inventory', inventoryRoutes);
+
+const dashboardRoutes = require('./routes/admin/Dashboard_Route');
+app.use('/api/dashboard', dashboardRoutes);
 
 // Tương tự sau này bạn thêm các quản lý khác:
 // const productRoutes = require('./routes/productRoutes');

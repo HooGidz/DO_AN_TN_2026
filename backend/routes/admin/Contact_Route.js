@@ -5,7 +5,7 @@ const {
 	getContactById,
 	updateContact,
 	deleteContact,
-} = require('../controllers/Contact_Controller');
+} = require('../../controllers/admin/Contact_Controller');
 
 router.get('/', getContacts);
 router.get('/:id', getContactById);

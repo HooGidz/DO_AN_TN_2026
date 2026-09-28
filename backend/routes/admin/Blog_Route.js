@@ -3,7 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
-const { getBlogs, getBlogById, createBlog, updateBlog, deleteBlog } = require('../controllers/Blog_Controller');
+const { getBlogs, getBlogById, createBlog, updateBlog, deleteBlog } = require('../../controllers/admin/Blog_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'blog');
 fs.mkdirSync(uploadDirectory, { recursive: true });

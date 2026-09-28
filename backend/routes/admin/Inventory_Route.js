@@ -7,7 +7,7 @@ const {
 	createInventoryTransaction,
 	updateInventoryTransaction,
 	deleteInventoryTransaction,
-} = require('../controllers/Inventory_Controller');
+} = require('../../controllers/admin/Inventory_Controller');
 
 router.get('/options', getInventoryOptions);
 router.get('/', getInventoryTransactions);

@@ -9,7 +9,7 @@ const {
 	createProduct,
 	updateProduct,
 	deleteProduct,
-} = require('../controllers/Product_Controller');
+} = require('../../controllers/admin/Product_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'products');
 fs.mkdirSync(uploadDirectory, { recursive: true });

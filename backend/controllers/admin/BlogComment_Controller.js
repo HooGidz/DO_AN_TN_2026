@@ -1,4 +1,4 @@
-const pool = require('../db');
+const pool = require('../../db');
 
 const getBlogComments = async (req, res) => {
 	try {

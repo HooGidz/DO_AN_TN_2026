@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -11,6 +11,44 @@ import {
   ArcElement,
 } from 'chart.js';
 import { Line, Doughnut, Pie } from 'react-chartjs-2';
+import { authFetch } from './apiFetch';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const formatMoney = (value) => Number(value || 0).toLocaleString('vi-VN');
+const formatDateInput = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const defaultDateTo = formatDateInput(new Date());
+const defaultDateFrom = formatDateInput(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+const formatDateTime = (value) => {
+  if (!value) return 'Không có thời gian';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('vi-VN');
+};
+
+const emptyDashboardData = {
+  revenue: 0,
+  new_order_count: 0,
+  new_customers: 0,
+  low_stock_count: 0,
+  total_inventory_value: 0,
+  stagnant_products: [],
+  top_products: [],
+  latest_orders: [],
+  top_customers: [],
+  revenue_by_day: [],
+  category_stats: [],
+  inventory_stats: { out_of_stock: 0, low_stock: 0, in_stock: 0 },
+};
+const requestDashboard = async (from, to) => {
+  const response = await authFetch(`${API_URL}/api/dashboard?date_from=${encodeURIComponent(from)}&date_to=${encodeURIComponent(to)}`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || 'Unable to load dashboard data');
+  return result;
+};
+const normalizeDashboardData = (result) => ({
+  ...emptyDashboardData,
+  ...result,
+  inventory_stats: { ...emptyDashboardData.inventory_stats, ...result.inventory_stats },
+});
 
 // Đăng ký các thành phần cần thiết cho Chart.js
 ChartJS.register(
@@ -26,43 +64,37 @@ ChartJS.register(
 
 export default function AdminDashboard() {
   // State quản lý ngày lọc
-  const [dateFrom, setDateFrom] = useState('2026-09-01');
-  const [dateTo, setDateTo] = useState('2026-09-19');
+  const [dateFrom, setDateFrom] = useState(defaultDateFrom);
+  const [dateTo, setDateTo] = useState(defaultDateTo);
+  const [dashboardData, setDashboardData] = useState(emptyDashboardData);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Dữ liệu giả lập (Sau này bạn chỉ cần thay bằng dữ liệu lấy từ API)
-  const dashboardData = {
-    revenue: 158500000,
-    new_order_count: 42,
-    new_customers: 18,
-    low_stock_count: 5,
-    total_inventory_value: 450000000,
-    stagnant_products: [
-      { id: 1, Name: 'Son Romand Velvet Tint', ImageMain: 'romand.jpg', Quantity: 150, Price: 180000 },
-      { id: 2, Name: 'Kem chống nắng La Roche-Posay', ImageMain: 'lrp.jpg', Quantity: 120, Price: 390000 },
-      { id: 3, Name: 'Tẩy trang Bioderma 500ml', ImageMain: 'bioderma.jpg', Quantity: 95, Price: 420000 },
-    ],
-    top_products: [
-      { id: 1, Name: 'Son Romand Velvet Tint', ImageMain: 'romand.jpg', total_sold: 210, total_revenue: 37800000 },
-      { id: 2, Name: 'Tẩy trang Bioderma', ImageMain: 'bioderma.jpg', total_sold: 145, total_revenue: 60900000 },
-    ],
-    latest_orders: [
-      { Order_ID: 1024, CustomerName: 'Nguyễn Văn A', CreatedDate: '10 phút trước', status_name: 'Chờ xử lý' },
-      { Order_ID: 1023, CustomerName: 'Trần Thị B', CreatedDate: '1 giờ trước', status_name: 'Đã xác nhận' },
-    ],
-    top_customers: [
-      { FullName: 'Lê Hoàng C', Phone: '0987654321', order_count: 12, total_spend: 15400000 },
-      { FullName: 'Phạm Minh D', Phone: '0912345678', order_count: 9, total_spend: 11200000 },
-    ],
-    inventory_stats: { out_of_stock: 3, low_stock: 5, in_stock: 120 }
-  };
+  const loadDashboard = useCallback(async (from, to) => {
+    try {
+      const result = await requestDashboard(from, to);
+      setDashboardData(normalizeDashboardData(result));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    requestDashboard(defaultDateFrom, defaultDateTo)
+      .then((result) => setDashboardData(normalizeDashboardData(result)))
+      .catch((requestError) => setError(requestError.message))
+      .finally(() => setLoading(false));
+  }, []);
 
   // Cấu hình Biểu đồ đường (Doanh thu)
   const lineChartData = {
-    labels: ['01/09', '05/09', '10/09', '15/09', '19/09'],
+    labels: (dashboardData.revenue_by_day || []).map((item) => new Date(item.date).toLocaleDateString('vi-VN')),
     datasets: [
       {
         label: 'Doanh thu (VNĐ)',
-        data: [12000000, 19000000, 15000000, 25000000, 30000000],
+        data: (dashboardData.revenue_by_day || []).map((item) => Number(item.revenue || 0)),
         borderColor: '#4e73df',
         backgroundColor: 'rgba(78, 115, 223, 0.1)',
         fill: true,
@@ -73,10 +105,10 @@ export default function AdminDashboard() {
 
   // Cấu hình Biểu đồ danh mục (Doughnut)
   const doughnutChartData = {
-    labels: ['Son môi', 'Chăm sóc da', 'Trang điểm', 'Nước hoa'],
+    labels: (dashboardData.category_stats || []).map((item) => item.name),
     datasets: [
       {
-        data: [40, 30, 20, 10],
+        data: (dashboardData.category_stats || []).map((item) => Number(item.quantity || 0)),
         backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e'],
       },
     ],
@@ -99,6 +131,8 @@ export default function AdminDashboard() {
 
   // Hàm xử lý khi bấm nút Lọc Nhanh
   const handleFilterQuick = (type) => {
+    setLoading(true);
+    setError('');
     const to = new Date();
     let from = new Date();
 
@@ -110,9 +144,10 @@ export default function AdminDashboard() {
       from = new Date(to.getFullYear(), to.getMonth(), 1);
     }
 
-    const formatDate = (d) => d.toISOString().split('T')[0];
+    const formatDate = formatDateInput;
     setDateFrom(formatDate(from));
     setDateTo(formatDate(to));
+    loadDashboard(formatDate(from), formatDate(to));
   };
 
   return (
@@ -121,7 +156,7 @@ export default function AdminDashboard() {
       <div className="row align-items-center mb-4">
         <div className="col-md-5">
           <h3 className="fw-bold text-dark mb-1">Tổng quan kinh doanh</h3>
-          <p className="text-muted small mb-0">Chào mừng trở lại! Đây là tình hình cửa hàng của bạn.</p>
+          <p className="text-muted small mb-0">{error || (loading ? 'Đang tải dữ liệu...' : 'Chào mừng trở lại! Đây là tình hình cửa hàng của bạn.')}</p>
         </div>
         <div className="col-md-7">
           <div className="d-flex flex-wrap gap-2 justify-content-md-end">
@@ -130,7 +165,7 @@ export default function AdminDashboard() {
               <button onClick={() => handleFilterQuick('7days')} className="btn btn-white btn-sm border">7 ngày qua</button>
               <button onClick={() => handleFilterQuick('thisMonth')} className="btn btn-white btn-sm border">Tháng này</button>
             </div>
-            <form onSubmit={(e) => e.preventDefault()}>
+            <form onSubmit={(e) => { e.preventDefault(); setLoading(true); setError(''); loadDashboard(dateFrom, dateTo); }}>
               <div className="d-flex gap-1 align-items-center shadow-sm bg-white p-1 border rounded">
                 <input
                   type="date"
@@ -163,7 +198,7 @@ export default function AdminDashboard() {
               <div className="d-flex justify-content-between align-items-center">
                 <div>
                   <div className="text-xs fw-bold text-primary text-uppercase mb-1">Doanh thu</div>
-                  <div className="h4 mb-0 fw-bold text-dark">{dashboardData.revenue.toLocaleString()} VNĐ</div>
+                  <div className="h4 mb-0 fw-bold text-dark">{formatMoney(dashboardData.revenue)} VNĐ</div>
                 </div>
                 <div className="icon-box bg-primary text-white p-3 rounded-circle"><i className="bx bx-dollar-circle fs-3"></i></div>
               </div>
@@ -261,7 +296,7 @@ export default function AdminDashboard() {
               <div className="text-end">
                 <small className="text-muted d-block fs-7">TỔNG GIÁ TRỊ KHO</small>
                 <span className="badge bg-primary text-white fw-bold fs-6">
-                  {dashboardData.total_inventory_value.toLocaleString()} VNĐ
+                  {formatMoney(dashboardData.total_inventory_value)} VNĐ
                 </span>
               </div>
             </div>
@@ -276,16 +311,16 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {dashboardData.stagnant_products.map((p) => (
+                    {(dashboardData.stagnant_products || []).map((p) => (
                       <tr key={p.id}>
                         <td className="ps-4">
                           <div className="d-flex align-items-center">
-                            <span className="small fw-bold">{p.Name}</span>
+                            <span className="small fw-bold">{p.name}</span>
                           </div>
                         </td>
-                        <td className="text-center fw-bold">{p.Quantity}</td>
+                        <td className="text-center fw-bold">{p.quantity}</td>
                         <td className="text-end pe-4 fw-bold text-dark">
-                          {(p.Quantity * p.Price).toLocaleString()} VNĐ
+                          {formatMoney(Number(p.quantity) * Number(p.price))} VNĐ
                         </td>
                       </tr>
                     ))}
@@ -315,11 +350,11 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {dashboardData.top_products.map((prod) => (
+                    {(dashboardData.top_products || []).map((prod) => (
                       <tr key={prod.id}>
-                        <td className="ps-4">{prod.Name}</td>
+                        <td className="ps-4">{prod.name}</td>
                         <td className="text-center">{prod.total_sold}</td>
-                        <td className="text-end pe-4 fw-bold">{prod.total_revenue.toLocaleString()} VNĐ</td>
+                        <td className="text-end pe-4 fw-bold">{formatMoney(prod.total_revenue)} VNĐ</td>
                       </tr>
                     ))}
                   </tbody>
@@ -336,11 +371,11 @@ export default function AdminDashboard() {
             </div>
             <div className="card-body p-0">
               <div className="list-group list-group-flush">
-                {dashboardData.latest_orders.map((order) => (
-                  <div key={order.Order_ID} className="list-group-item d-flex justify-content-between align-items-center py-3">
+                {(dashboardData.latest_orders || []).map((order) => (
+                  <div key={order.order_id} className="list-group-item d-flex justify-content-between align-items-center py-3">
                     <div>
-                      <h6 className="mb-0 fw-bold">#DH{order.Order_ID} - {order.CustomerName}</h6>
-                      <small className="text-muted">{order.CreatedDate}</small>
+                      <h6 className="mb-0 fw-bold">#DH{order.order_id} - {order.customername}</h6>
+                      <small className="text-muted">{formatDateTime(order.createddate)}</small>
                     </div>
                     <span className="badge bg-warning text-dark rounded-pill">{order.status_name}</span>
                   </div>
@@ -372,21 +407,21 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {dashboardData.top_customers.map((customer, idx) => (
+                    {(dashboardData.top_customers || []).map((customer, idx) => (
                       <tr key={idx}>
                         <td className="ps-4">
                           <div className="d-flex align-items-center">
                             <div className="avatar-circle bg-light text-primary fw-bold p-2 me-3 rounded-circle">
-                              {customer.FullName.charAt(0)}
+                              {(customer.fullname || '?').charAt(0)}
                             </div>
                             <div>
-                              <div className="fw-bold">{customer.FullName}</div>
-                              <div className="small text-muted">{customer.Phone}</div>
+                              <div className="fw-bold">{customer.fullname}</div>
+                              <div className="small text-muted">{customer.phone}</div>
                             </div>
                           </div>
                         </td>
                         <td>{customer.order_count} đơn</td>
-                        <td className="fw-bold text-success">{customer.total_spend.toLocaleString()}đ</td>
+                        <td className="fw-bold text-success">{formatMoney(customer.total_spend)}đ</td>
                         <td><span className="badge bg-warning text-dark">VIP</span></td>
                         <td className="text-end pe-4">
                           <button className="btn btn-sm btn-outline-secondary border-0"><i className="bx bx-dots-vertical-rounded"></i></button>

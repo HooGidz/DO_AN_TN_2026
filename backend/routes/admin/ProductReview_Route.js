@@ -10,7 +10,7 @@ const {
 	createProductReview,
 	updateProductReview,
 	deleteProductReview,
-} = require('../controllers/ProductReview_Controller');
+} = require('../../controllers/admin/ProductReview_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'product-reviews');
 fs.mkdirSync(uploadDirectory, { recursive: true });

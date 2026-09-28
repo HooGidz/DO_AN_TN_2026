@@ -3,7 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
-const { getBanners, getBannerById, createBanner, updateBanner, deleteBanner } = require('../controllers/Banner_Controller');    
+const { getBanners, getBannerById, createBanner, updateBanner, deleteBanner } = require('../../controllers/admin/Banner_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'banners');
 fs.mkdirSync(uploadDirectory, { recursive: true });

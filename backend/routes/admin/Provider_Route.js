@@ -6,7 +6,7 @@ const {
 	createProvider,
 	updateProvider,
 	deleteProvider,
-} = require('../controllers/Provider_Controller');
+} = require('../../controllers/admin/Provider_Controller');
 
 router.get('/', getProviders);
 router.get('/:id', getProviderById);

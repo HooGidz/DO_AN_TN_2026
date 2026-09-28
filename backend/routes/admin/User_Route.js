@@ -23,7 +23,7 @@ const {
 	createUser,
 	updateUser,
 	deleteUser,
-} = require('../controllers/User_Controller');
+} = require('../../controllers/admin/User_Controller');
 
 router.get('/', getUsers);
 router.get('/roles', getRoles);

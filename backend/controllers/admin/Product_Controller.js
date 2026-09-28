@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const pool = require('../db');
-const slugify = require('../utils/slugify');
+const pool = require('../../db');
+const slugify = require('../../utils/slugify');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'products');
 const isEnabled = (value) => value === true || ['1', 'true'].includes(String(value).toLowerCase());

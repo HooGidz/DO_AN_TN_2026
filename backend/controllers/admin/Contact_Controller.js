@@ -1,4 +1,4 @@
-const pool = require('../db');
+const pool = require('../../db');
 
 const getContacts = async (req, res) => {
 	try {

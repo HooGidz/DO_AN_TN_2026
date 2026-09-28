@@ -1,5 +1,5 @@
-const pool = require('../db');
-const { hashPassword, signToken, verifyPassword } = require('../utils/auth');
+const pool = require('../../db');
+const { hashPassword, signToken, verifyPassword } = require('../../utils/auth');
 
 const login = async (req, res) => {
   const identifier = typeof req.body.identifier === 'string' ? req.body.identifier.trim() : '';

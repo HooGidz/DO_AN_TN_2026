@@ -6,7 +6,7 @@ const {
 	createCategory,
 	updateCategory,
 	deleteCategory,
-} = require('../controllers/ProductCategory_Controller');
+} = require('../../controllers/admin/ProductCategory_Controller');
 
 router.get('/', getCategories);
 router.get('/:id', getCategoryById);

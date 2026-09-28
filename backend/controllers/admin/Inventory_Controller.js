@@ -1,4 +1,4 @@
-const pool = require('../db');
+const pool = require('../../db');
 
 const transactionTypes = ['IMPORT', 'EXPORT'];
 const transactionStatuses = ['PENDING', 'COMPLETED', 'CANCELLED'];

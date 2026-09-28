@@ -6,7 +6,7 @@ const {
 	createBlogComment,
 	updateBlogComment,
 	deleteBlogComment,
-} = require('../controllers/BlogComment_Controller');
+} = require('../../controllers/admin/BlogComment_Controller');
 
 router.get('/', getBlogComments);
 router.get('/:id', getBlogCommentById);

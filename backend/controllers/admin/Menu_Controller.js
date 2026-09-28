@@ -1,5 +1,5 @@
-const pool = require('../db');
-const slugify = require('../utils/slugify');
+const pool = require('../../db');
+const slugify = require('../../utils/slugify');
 
 // Lấy danh sách Menu
 const getMenus = async (req, res) => {

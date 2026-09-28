@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const pool = require('../db');
-const { hashPassword } = require('../utils/auth');
+const pool = require('../../db');
+const { hashPassword } = require('../../utils/auth');
 const avatarDirectory = path.join(__dirname, '..', 'public', 'media', 'account');
 
 const getUsers = async (req, res) => {

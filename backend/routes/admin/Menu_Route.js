@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getMenus, getMenuById, createMenu, updateMenu, deleteMenu } = require('../controllers/Menu_Controller');
+const { getMenus, getMenuById, createMenu, updateMenu, deleteMenu } = require('../../controllers/admin/Menu_Controller');
 
 // Lấy danh sách menu (GET /api/menu)
 router.get('/', getMenus);
