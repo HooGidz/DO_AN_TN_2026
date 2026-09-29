@@ -170,21 +170,13 @@ export default function AdminLayout() {
                 <div>Dashboard</div>
               </Link>
             </li>
-            {/* Quản lý Menu */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/menu') ? 'active' : ''}`}>
-              <Link to="/admin/menu" className="menu-link">
-                <i className="menu-icon tf-icons bx bx-list-ul"></i>
-                <div>Quản lý thanh menu</div>
+            {/* Quản lý Đơn hàng */}
+            <li className={`menu-item admin-menu-group ${isOrderActive ? 'active ' : ''}${isOrderMenuOpen ? 'open' : ''}`}>
+              <Link to="/admin/order" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-cart"></i>
+                <div>Quản lý đơn hàng</div>
               </Link>
             </li>
-            {/* Quản lý Banner */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/banner') ? 'active' : ''}`}>
-              <Link to="/admin/banner" className="menu-link">
-                <i className="menu-icon tf-icons bx bx-crown"></i>
-                <div>Quản lý banner</div>
-              </Link>
-            </li>
-            
             {/* Quản lý Sản phẩm */}
             <li className={`menu-item admin-menu-group ${isProductActive ? 'active ' : ''}${isProductMenuOpen ? 'open' : ''}`}>
               <a href="#!" onClick={toggleProductMenu} className="menu-link menu-toggle" aria-expanded={isProductMenuOpen} aria-controls="admin-product-submenu">
@@ -215,21 +207,23 @@ export default function AdminLayout() {
                 </li>
               </ul>
             </li>
-            {/* Quản lý Đơn hàng */}
-            <li className={`menu-item admin-menu-group ${isOrderActive ? 'active ' : ''}${isOrderMenuOpen ? 'open' : ''}`}>
-              <a href="#!" onClick={toggleOrderMenu} className="menu-link menu-toggle" aria-expanded={isOrderMenuOpen} aria-controls="admin-order-submenu">
-                <i className="menu-icon tf-icons bx bx-shopping-bag"></i>
-                <div>Quản lý đơn hàng</div>
-              </a>
-
-              <ul id="admin-order-submenu" className="menu-sub">
-                <li className={`menu-item ${location.pathname === '/admin/order' ? 'active' : ''}`}>
-                  <Link to="/admin/order" className="menu-link">
-                    <div>Đơn hàng</div>
-                  </Link>
-                </li>
-              </ul>
+            {/* Quản lý tồn kho */}
+            <li className={`menu-item ${location.pathname.startsWith('/admin/inventory') ? 'active' : ''}`}>
+              <Link to="/admin/inventory" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-package"></i>
+                <div>Quản lý tồn kho</div>
+              </Link>
             </li>
+            
+            {/* Quản lý Liên hệ */}
+            <li className={`menu-item ${location.pathname.startsWith('/admin/contact') ? 'active' : ''}`}>
+              <Link to="/admin/contact" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-envelope"></i>
+                <div>Quản lý liên hệ</div>
+              </Link>
+            </li>
+
+            {/* Quản lý bài viết */}
             <li className={`menu-item admin-menu-group ${isBlogActive ? 'active ' : ''}${isBlogMenuOpen ? 'open' : ''}`}>
               <a href="#!" onClick={toggleBlogMenu} className="menu-link menu-toggle" aria-expanded={isBlogMenuOpen} aria-controls="admin-blog-submenu">
                 <i className="menu-icon tf-icons bx bx-news"></i>
@@ -248,18 +242,19 @@ export default function AdminLayout() {
                 </li>
               </ul>
             </li>
-            {/* Quản lý tồn kho */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/inventory') ? 'active' : ''}`}>
-              <Link to="/admin/inventory" className="menu-link">
-                <i className="menu-icon tf-icons bx bx-package"></i>
-                <div>Quản lý tồn kho</div>
+            
+            {/* Quản lý Menu */}
+            <li className={`menu-item ${location.pathname.startsWith('/admin/menu') ? 'active' : ''}`}>
+              <Link to="/admin/menu" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-list-ul"></i>
+                <div>Quản lý thanh menu</div>
               </Link>
             </li>
-            {/* Quản lý Liên hệ */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/contact') ? 'active' : ''}`}>
-              <Link to="/admin/contact" className="menu-link">
-                <i className="menu-icon tf-icons bx bx-envelope"></i>
-                <div>Quản lý liên hệ</div>
+            {/* Quản lý Banner */}
+            <li className={`menu-item ${location.pathname.startsWith('/admin/banner') ? 'active' : ''}`}>
+              <Link to="/admin/banner" className="menu-link">
+                <i className="menu-icon tf-icons bx bx-crown"></i>
+                <div>Quản lý banner</div>
               </Link>
             </li>
             {/* Quản lý Người dùng */}
