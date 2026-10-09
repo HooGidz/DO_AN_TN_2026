@@ -4,6 +4,11 @@ import { Link } from 'react-router-dom';
 import { authFetch as fetch } from '../apiFetch';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const getImageUrl = (image) => {
+  if (/^https?:\/\//i.test(image)) return image;
+  const baseUrl = API_URL.replace(/\/+$/, '');
+  return image.startsWith('/') ? `${baseUrl}${image}` : `${baseUrl}/media/products/${image}`;
+};
 
 export default function AllProduct() {
   const [products, setProducts] = useState([]);
@@ -72,7 +77,7 @@ export default function AllProduct() {
               return (
                 <tr key={productId}>
                   <td>{index + 1}</td>
-                  <td>{image ? <img src={image.startsWith('/') ? `${API_URL}${image}` : `${API_URL}/media/products/${image}`} alt={name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : <span className="text-muted">Chưa có ảnh</span>}</td>
+                  <td>{image ? <img src={getImageUrl(image)} alt={name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : <span className="text-muted">Chưa có ảnh</span>}</td>
                   <td className="text-start"><strong>{name}</strong></td>
                   <td>{product.categoryname ?? product.CategoryName ?? '—'}</td>
                   <td>{product.providername ?? product.ProviderName ?? '—'}</td>

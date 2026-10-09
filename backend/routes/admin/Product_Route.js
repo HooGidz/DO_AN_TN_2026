@@ -11,7 +11,7 @@ const {
 	deleteProduct,
 } = require('../../controllers/admin/Product_Controller');
 
-const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'products');
+const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media');
 fs.mkdirSync(uploadDirectory, { recursive: true });
 const upload = multer({
 	storage: multer.diskStorage({
