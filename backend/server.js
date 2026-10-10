@@ -8,6 +8,10 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
+app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media')));
+
+const homeRoutes = require('./routes/users/Home_Route');
+app.use('/api/home', homeRoutes);
 
 const authRoutes = require('./routes/admin/Auth_Route');
 const requireAdmin = require('./middleware/requireAdmin');

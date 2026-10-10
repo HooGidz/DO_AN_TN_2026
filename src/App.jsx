@@ -39,11 +39,22 @@ import EditInventory from './page/admin/Inventory/Edit_Inventory';
 import OrderManagement from './page/admin/Order/OrderManagement';
 import RequireAdmin from './page/admin/RequireAdmin';
 import Login from './page/admin/Login';
+import UserLayout from './page/users/UserLayout';
+import Home from './page/users/Home.jsx';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route element={<UserLayout />}>
+          <Route index element={<Home />} />
+          <Route path="user" element={<Home />} />
+          <Route path="user/home" element={<Home />} />
+        </Route>
+
+        {/* Các route khác của người dùng có thể được thêm vào đây */}
+        
+
         {/* 1. Trang Đăng nhập tách biệt hoàn toàn */}
         <Route path="/admin/login" element={<Login />} />
 

@@ -1,0 +1,74 @@
+const pool = require('../../db');
+
+const getHomeData = async (req, res) => {
+	try {
+		const [
+			categories,
+			allCategories,
+			banners,
+			hotProducts,
+			products,
+			latestProducts,
+			topRatedProducts,
+			reviewProducts,
+			blogs,
+		] = await Promise.all([
+			pool.query(
+				'SELECT category_id AS "Category_ID", categoryname AS "CategoryName" FROM tbl_productcategory WHERE isactive = TRUE AND parent_id IS NULL ORDER BY category_id'
+			),
+			pool.query(
+				'SELECT category_id AS "Category_ID", categoryname AS "CategoryName", parent_id AS "Parent_ID" FROM tbl_productcategory WHERE isactive = TRUE ORDER BY category_id'
+			),
+			pool.query(
+				'SELECT banner_id AS "Banner_ID", title AS "Name", image AS "Image" FROM tbl_banner WHERE isactive = TRUE ORDER BY position, banner_id'
+			),
+			pool.query(
+				'SELECT product_id AS "Product_ID", name AS "Name", imagemain AS "ImageMain", price AS "Price", pricesale AS "PriceSale", brands AS "Brands" FROM tbl_product WHERE isactive = TRUE AND isbestseller = TRUE ORDER BY product_id DESC LIMIT 8'
+			),
+			pool.query(
+				'SELECT product_id AS "Product_ID", name AS "Name", imagemain AS "ImageMain", price AS "Price", pricesale AS "PriceSale", brands AS "Brands" FROM tbl_product WHERE isactive = TRUE ORDER BY product_id DESC LIMIT 12'
+			),
+			pool.query(
+				'SELECT product_id AS "Product_ID", name AS "Name", imagemain AS "ImageMain", price AS "Price", pricesale AS "PriceSale", brands AS "Brands" FROM tbl_product WHERE isactive = TRUE AND isnew = TRUE ORDER BY product_id DESC LIMIT 9'
+			),
+			pool.query(
+				'SELECT product_id AS "Product_ID", name AS "Name", imagemain AS "ImageMain", price AS "Price", pricesale AS "PriceSale", brands AS "Brands" FROM tbl_product WHERE isactive = TRUE ORDER BY star DESC NULLS LAST, product_id DESC LIMIT 9'
+			),
+			pool.query(
+				'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", product.brands AS "Brands" FROM tbl_product product INNER JOIN tbl_productreview review ON review.product_id = product.product_id AND review.isactive = TRUE WHERE product.isactive = TRUE GROUP BY product.product_id ORDER BY AVG(review.star) DESC NULLS LAST, product.product_id DESC LIMIT 9'
+			),
+			pool.query(
+				'SELECT blog_id AS "Blog_ID", title AS "Title", image AS "Image", createddate AS "CreatedDate" FROM tbl_blog WHERE isactive = TRUE ORDER BY createddate DESC NULLS LAST, blog_id DESC LIMIT 3'
+			),
+		]);
+
+		res.json({
+			categories: categories.rows,
+			allCategories: allCategories.rows,
+			banners: banners.rows,
+			hotProducts: hotProducts.rows,
+			products: products.rows,
+			latestProducts: latestProducts.rows,
+			topRatedProducts: topRatedProducts.rows,
+			reviewProducts: reviewProducts.rows,
+			blogs: blogs.rows,
+		});
+	} catch (err) {
+		console.error('Lỗi khi tải dữ liệu trang chủ:', err.message);
+		res.status(500).json({ message: 'Lỗi Server khi tải dữ liệu trang chủ' });
+	}
+};
+
+const getHomeCategories = async (req, res) => {
+	try {
+		const categories = await pool.query(
+			'SELECT category_id AS "Category_ID", categoryname AS "CategoryName", parent_id AS "Parent_ID" FROM tbl_productcategory WHERE isactive = TRUE ORDER BY category_id'
+		);
+		res.json(categories.rows);
+	} catch (err) {
+		console.error('Lỗi khi tải danh mục trang chủ:', err.message);
+		res.status(500).json({ message: 'Lỗi Server khi tải danh mục' });
+	}
+};
+
+module.exports = { getHomeCategories, getHomeData };
