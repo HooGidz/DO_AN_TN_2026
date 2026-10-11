@@ -21,6 +21,9 @@ import EditProductCategory from './page/admin/ProductCategory/Edit_ProductCatego
 import AllProduct from './page/admin/Product/All_Product';
 import CreateProduct from './page/admin/Product/Create_Product';
 import EditProduct from './page/admin/Product/Edit_Product';
+import AllBrand from './page/admin/Brand/All_Brand';
+import CreateBrand from './page/admin/Brand/Create_Brand';
+import EditBrand from './page/admin/Brand/Edit_Brand';
 import AllProvider from './page/admin/Provider/All_Provider';
 import CreateProvider from './page/admin/Provider/Create_Provider';
 import EditProvider from './page/admin/Provider/Edit_Provider';
@@ -87,6 +90,9 @@ function App() {
           <Route path="product" element={<AllProduct />} />
           <Route path="create-product" element={<CreateProduct />} />
           <Route path="edit-product/:id" element={<EditProduct />} />
+          <Route path="brand" element={<AllBrand />} />
+          <Route path="create-brand" element={<CreateBrand />} />
+          <Route path="edit-brand/:id" element={<EditBrand />} />
           <Route path="provider" element={<AllProvider />} />
           <Route path="create-provider" element={<CreateProvider />} />
           <Route path="edit-provider/:id" element={<EditProvider />} />

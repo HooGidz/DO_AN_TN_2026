@@ -60,6 +60,7 @@ export default function AllProduct() {
               <th>Ảnh</th>
               <th>Sản phẩm</th>
               <th>Danh mục</th>
+              <th>Thương hiệu</th>
               <th>Nhà cung cấp</th>
               <th>Giá</th>
               <th>Số lượng</th>
@@ -69,7 +70,7 @@ export default function AllProduct() {
             </tr>
           </thead>
           <tbody className="table-border-bottom-0">
-            {loading ? <tr><td colSpan="10">Đang tải dữ liệu...</td></tr> : products.length === 0 ? <tr><td colSpan="10">Chưa có sản phẩm.</td></tr> : products.map((product, index) => {
+            {loading ? <tr><td colSpan="11">Đang tải dữ liệu...</td></tr> : products.length === 0 ? <tr><td colSpan="11">Chưa có sản phẩm.</td></tr> : products.map((product, index) => {
               const productId = product.product_id ?? product.Product_ID;
               const name = product.name ?? product.Name ?? product.productname ?? product.ProductName;
               const image = product.imagemain ?? product.ImageMain ?? product.image ?? product.Image;
@@ -80,6 +81,7 @@ export default function AllProduct() {
                   <td>{image ? <img src={getImageUrl(image)} alt={name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : <span className="text-muted">Chưa có ảnh</span>}</td>
                   <td className="text-start"><strong>{name}</strong></td>
                   <td>{product.categoryname ?? product.CategoryName ?? '—'}</td>
+                  <td>{product.brandname ?? product.BrandName ?? '—'}</td>
                   <td>{product.providername ?? product.ProviderName ?? '—'}</td>
                   <td>{Number(product.pricesale ?? product.PriceSale ?? product.price ?? product.Price ?? 0).toLocaleString('vi-VN')} đ</td>
                   <td>{product.quantity ?? product.Quantity ?? 0}</td>

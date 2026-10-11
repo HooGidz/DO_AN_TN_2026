@@ -10,7 +10,8 @@ export default function AdminLayout() {
   const isProductActive = location.pathname.startsWith('/admin/product') ||
                           location.pathname.startsWith('/admin/import') ||
                           location.pathname.startsWith('/admin/export') ||
-                          location.pathname.startsWith('/admin/provider');
+                          location.pathname.startsWith('/admin/provider') ||
+                          location.pathname.startsWith('/admin/brand');
   const isOrderActive = location.pathname.startsWith('/admin/order');
   const isBlogActive = location.pathname.startsWith('/admin/blog') ||
                        location.pathname.startsWith('/admin/create-blog') ||
@@ -193,6 +194,11 @@ export default function AdminLayout() {
                 <li className={`menu-item ${location.pathname === '/admin/product' ? 'active' : ''}`}>
                   <Link to="/admin/product" className="menu-link">
                     <div>Sản phẩm</div>
+                  </Link>
+                </li>
+                <li className={`menu-item ${location.pathname === '/admin/brand' ? 'active' : ''}`}>
+                  <Link to="/admin/brand" className="menu-link">
+                    <div>Thương hiệu</div>
                   </Link>
                 </li>
                 <li className={`menu-item ${location.pathname === '/admin/provider' ? 'active' : ''}`}>

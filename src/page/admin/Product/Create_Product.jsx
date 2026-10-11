@@ -7,25 +7,29 @@ import { authFetch as fetch } from '../apiFetch';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const categoryId = (item) => item.category_id ?? item.Category_ID;
 const providerId = (item) => item.provider_id ?? item.Provider_ID;
+const brandId = (item) => item.brand_id ?? item.Brand_ID;
 
 export default function CreateProduct() {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ name: '', brands: '', sku: '', barcode: '', size: '', skintype: '', ingredients: '', origin: '', expirydate: '', productfunction: '', usageguide: '', description: '', detail: '', price: '', pricesale: '', quantity: '0', unit: '', category_id: '', provider_id: '', star: '0', isnew: false, isbestseller: false, isactive: true });
+  const [formData, setFormData] = useState({ name: '', brand_id: '', sku: '', barcode: '', size: '', skintype: '', ingredients: '', origin: '', expirydate: '', productfunction: '', usageguide: '', description: '', detail: '', price: '', pricesale: '', quantity: '0', unit: '', category_id: '', provider_id: '', star: '0', isnew: false, isbestseller: false, isactive: true });
   const [categories, setCategories] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [image, setImage] = useState(null);
   const [previewImage, setPreviewImage] = useState('');
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    Promise.all([fetch(`${API_URL}/api/product-category`), fetch(`${API_URL}/api/provider`)])
-      .then(async ([categoryResponse, providerResponse]) => {
-        const [categoryData, providerData] = await Promise.all([categoryResponse.json(), providerResponse.json()]);
+    Promise.all([fetch(`${API_URL}/api/product-category`), fetch(`${API_URL}/api/provider`), fetch(`${API_URL}/api/brand`)])
+      .then(async ([categoryResponse, providerResponse, brandResponse]) => {
+        const [categoryData, providerData, brandData] = await Promise.all([categoryResponse.json(), providerResponse.json(), brandResponse.json()]);
         if (!categoryResponse.ok) throw new Error(categoryData?.message || 'Không thể tải danh mục');
         if (!providerResponse.ok) throw new Error(providerData?.message || 'Không thể tải nhà cung cấp');
+        if (!brandResponse.ok) throw new Error(brandData?.message || 'Không thể tải thương hiệu');
         setCategories(Array.isArray(categoryData) ? categoryData : []);
         setProviders(Array.isArray(providerData) ? providerData : []);
+        setBrands(Array.isArray(brandData) ? brandData : []);
       })
       .catch((error) => setMessage(error.message));
   }, []);
@@ -68,7 +72,7 @@ export default function CreateProduct() {
         <form onSubmit={handleSubmit} encType="multipart/form-data">
           <div className="pb-3"><label htmlFor="name" className="form-label">Tên sản phẩm</label><input id="name" name="name" className="form-control" value={formData.name} onChange={handleChange} required /></div>
           <div className="row">
-            <div className="col-md-6 pb-3"><label htmlFor="brands" className="form-label">Thương hiệu</label><input id="brands" name="brands" className="form-control" value={formData.brands} onChange={handleChange} /></div>
+            <div className="col-md-6 pb-3"><label htmlFor="brand_id" className="form-label">Thương hiệu</label><select id="brand_id" name="brand_id" className="form-select" value={formData.brand_id} onChange={handleChange}><option value="">-- Không chọn --</option>{brands.map((item) => <option key={brandId(item)} value={brandId(item)}>{item.brandname ?? item.BrandName}</option>)}</select></div>
             <div className="col-md-3 pb-3"><label htmlFor="sku" className="form-label">SKU</label><input id="sku" name="sku" className="form-control" value={formData.sku} onChange={handleChange} /></div>
             <div className="col-md-3 pb-3"><label htmlFor="barcode" className="form-label">Mã vạch</label><input id="barcode" name="barcode" className="form-control" value={formData.barcode} onChange={handleChange} /></div>
           </div>
