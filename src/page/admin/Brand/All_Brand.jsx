@@ -1,26 +1,31 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { authFetch as fetch } from '../apiFetch';
+import { authFetch as fetch } from "../apiFetch";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getImageUrl = (image) => {
-  if (!image) return '';
+  if (!image) return "";
   if (/^https?:\/\//i.test(image)) return image;
-  return image.startsWith('/') ? `${API_URL}${image}` : `${API_URL}/media/brands/${image}`;
+  return image.startsWith("/")
+    ? `${API_URL}${image}`
+    : `${API_URL}/media/brands/${image}`;
 };
 
 export default function AllBrand() {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState('danger');
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("danger");
 
   useEffect(() => {
     fetch(`${API_URL}/api/brand`)
       .then(async (response) => {
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(data?.message || 'Không thể tải danh sách thương hiệu');
+        if (!response.ok)
+          throw new Error(
+            data?.message || "Không thể tải danh sách thương hiệu",
+          );
         setBrands(Array.isArray(data) ? data : []);
       })
       .catch((error) => setMessage(error.message))
@@ -28,16 +33,25 @@ export default function AllBrand() {
   }, []);
 
   const handleDelete = async (brandId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa thương hiệu này không?')) return;
+    if (!window.confirm("Bạn có chắc chắn muốn xóa thương hiệu này không?"))
+      return;
     try {
-      const response = await fetch(`${API_URL}/api/brand/${brandId}`, { method: 'DELETE' });
+      const response = await fetch(`${API_URL}/api/brand/${brandId}`, {
+        method: "DELETE",
+      });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.message || 'Không thể xóa thương hiệu');
-      setBrands((current) => current.filter((brand) => String(brand.brand_id ?? brand.Brand_ID) !== String(brandId)));
-      setMessageType('success');
-      setMessage(data?.message || 'Xóa thương hiệu thành công');
+      if (!response.ok)
+        throw new Error(data?.message || "Không thể xóa thương hiệu");
+      setBrands((current) =>
+        current.filter(
+          (brand) =>
+            String(brand.brand_id ?? brand.Brand_ID) !== String(brandId),
+        ),
+      );
+      setMessageType("success");
+      setMessage(data?.message || "Xóa thương hiệu thành công");
     } catch (error) {
-      setMessageType('danger');
+      setMessageType("danger");
       setMessage(error.message);
     }
   };
@@ -46,40 +60,108 @@ export default function AllBrand() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý thương hiệu</h1>
-        <Link to="/admin/create-brand" className="btn btn-primary">Thêm thương hiệu</Link>
+        <Link to="/admin/create-brand" className="btn btn-primary">
+          Thêm thương hiệu
+        </Link>
       </div>
-      {message && <div className={`alert alert-${messageType}`} role="alert">{message}</div>}
+      {message && (
+        <div className={`alert alert-${messageType}`} role="alert">
+          {message}
+        </div>
+      )}
       <div className="table-responsive">
         <table className="table text-center align-middle">
-          <thead><tr><th>STT</th><th>Logo</th><th>Tên thương hiệu</th><th>Alias</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Logo</th>
+              <th>Tên thương hiệu</th>
+              {/* <th>Alias</th> */}
+              <th>Trạng thái</th>
+              {/* <th>Ngày tạo</th> */}
+              <th>Thao tác</th>
+            </tr>
+          </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="7">Đang tải dữ liệu...</td></tr>
+              <tr>
+                <td colSpan="7">Đang tải dữ liệu...</td>
+              </tr>
             ) : brands.length === 0 ? (
-              <tr><td colSpan="7">Chưa có thương hiệu.</td></tr>
-            ) : brands.map((brand, index) => {
-              const brandId = brand.brand_id ?? brand.Brand_ID;
-              const brandName = brand.brandname ?? brand.BrandName;
-              const logo = brand.logo ?? brand.Logo;
-              const isActive = brand.isactive ?? brand.IsActive;
-              const createdAt = brand.createdat ?? brand.CreatedAt;
-              return (
-                <tr key={brandId}>
-                  <td>{index + 1}</td>
-                  <td>{logo ? <img src={getImageUrl(logo)} alt={`Logo ${brandName}`} style={{ width: 56, height: 56, objectFit: 'contain' }} /> : <span className="text-muted">—</span>}</td>
-                  <td className="text-start"><strong>{brandName}</strong>{brand.description && <div className="small text-muted">{brand.description}</div>}</td>
-                  <td>{brand.alias ?? brand.Alias ?? '—'}</td>
-                  <td>{isActive ? <span className="badge bg-label-primary">Hoạt động</span> : <span className="badge bg-label-danger">Ngừng hoạt động</span>}</td>
-                  <td>{createdAt ? new Date(createdAt).toLocaleDateString('vi-VN') : '—'}</td>
-                  <td>
-                    <div className="d-flex justify-content-center gap-2">
-                      <Link to={`/admin/edit-brand/${brandId}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
-                      <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(brandId)}>Xóa</button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+              <tr>
+                <td colSpan="7">Chưa có thương hiệu.</td>
+              </tr>
+            ) : (
+              brands.map((brand, index) => {
+                const brandId = brand.brand_id ?? brand.Brand_ID;
+                const brandName = brand.brandname ?? brand.BrandName;
+                const logo = brand.logo ?? brand.Logo;
+                const isActive = brand.isactive ?? brand.IsActive;
+                // const createdAt = brand.createdat ?? brand.CreatedAt;
+                return (
+                  <tr key={brandId}>
+                    <td>{index + 1}</td>
+                    <td>
+                      {logo ? (
+                        <img
+                          src={getImageUrl(logo)}
+                          alt={`Logo ${brandName}`}
+                          style={{
+                            width: 56,
+                            height: 56,
+                            objectFit: "contain",
+                          }}
+                        />
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td className="text-start">
+                      <strong>{brandName}</strong>
+                      {brand.description && (
+                        <div className="small text-muted">
+                          {brand.description}
+                        </div>
+                      )}
+                    </td>
+                    {/* <td>{brand.alias ?? brand.Alias ?? "—"}</td> */}
+                    <td>
+                      {isActive ? (
+                        <span className="badge bg-label-primary">
+                          Hoạt động
+                        </span>
+                      ) : (
+                        <span className="badge bg-label-danger">
+                          Ngừng hoạt động
+                        </span>
+                      )}
+                    </td>
+                    {/* <td>
+                      {createdAt
+                        ? new Date(createdAt).toLocaleDateString("vi-VN")
+                        : "—"}
+                    </td> */}
+                    <td>
+                      <div className="d-flex justify-content-center gap-2">
+                        <Link
+                          to={`/admin/edit-brand/${brandId}`}
+                          className="btn btn-sm btn-outline-primary"
+                        >
+                          Sửa
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger"
+                          onClick={() => handleDelete(brandId)}
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

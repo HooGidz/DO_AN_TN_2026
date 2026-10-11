@@ -80,7 +80,7 @@ export default function AllProduct() {
                   <td>{index + 1}</td>
                   <td>{image ? <img src={getImageUrl(image)} alt={name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : <span className="text-muted">Chưa có ảnh</span>}</td>
                   <td className="text-start"><strong>{name}</strong></td>
-                  <td>{product.categoryname ?? product.CategoryName ?? '—'}</td>
+                  <td>{product.categorynames ?? product.CategoryNames ?? product.categoryname ?? product.CategoryName ?? '—'}</td>
                   <td>{product.brandname ?? product.BrandName ?? '—'}</td>
                   <td>{product.providername ?? product.ProviderName ?? '—'}</td>
                   <td>{Number(product.pricesale ?? product.PriceSale ?? product.price ?? product.Price ?? 0).toLocaleString('vi-VN')} đ</td>

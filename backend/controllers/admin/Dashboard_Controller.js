@@ -58,9 +58,11 @@ const getDashboard = async (req, res) => {
 				[dateFrom, dateTo]
 			),
 			pool.query(
-				`SELECT COALESCE(category.categoryname, 'Chưa phân loại') AS name, COUNT(product.product_id)::integer AS quantity
-				 FROM tbl_product product LEFT JOIN tbl_productcategory category ON category.category_id = product.category_id
-				 GROUP BY category.categoryname ORDER BY quantity DESC, name`
+				`SELECT COALESCE(category.categoryname, 'Chưa phân loại') AS name, COUNT(DISTINCT product.product_id)::integer AS quantity
+				 FROM tbl_product product
+				 LEFT JOIN tbl_product_category_mapping mapping ON mapping.product_id = product.product_id
+				 LEFT JOIN tbl_productcategory category ON category.category_id = mapping.category_id
+				 GROUP BY category.category_id, category.categoryname ORDER BY quantity DESC, name`
 			),
 			pool.query("SELECT COUNT(*) FILTER (WHERE COALESCE(quantity, 0) = 0)::integer AS out_of_stock, COUNT(*) FILTER (WHERE quantity > 0 AND quantity <= 10)::integer AS low_stock, COUNT(*) FILTER (WHERE quantity > 10)::integer AS in_stock, COUNT(*) FILTER (WHERE quantity > 0 AND quantity <= 10)::integer AS low_stock_count FROM tbl_product"),
 			pool.query('SELECT COALESCE(SUM(COALESCE(quantity, 0) * COALESCE(pricesale, price, 0)), 0) AS total FROM tbl_product'),

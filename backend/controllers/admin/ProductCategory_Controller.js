@@ -106,7 +106,7 @@ const updateCategory = async (req, res) => {
 const deleteCategory = async (req, res) => {
 	try {
 		const products = await pool.query(
-			'SELECT 1 FROM tbl_product WHERE category_id = $1 LIMIT 1',
+			'SELECT 1 FROM tbl_product_category_mapping WHERE category_id = $1 LIMIT 1',
 			[req.params.id]
 		);
 		if (products.rows.length > 0) {

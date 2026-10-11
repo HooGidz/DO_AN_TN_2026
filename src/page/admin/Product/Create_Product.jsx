@@ -11,8 +11,9 @@ const brandId = (item) => item.brand_id ?? item.Brand_ID;
 
 export default function CreateProduct() {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ name: '', brand_id: '', sku: '', barcode: '', size: '', skintype: '', ingredients: '', origin: '', expirydate: '', productfunction: '', usageguide: '', description: '', detail: '', price: '', pricesale: '', quantity: '0', unit: '', category_id: '', provider_id: '', star: '0', isnew: false, isbestseller: false, isactive: true });
+  const [formData, setFormData] = useState({ name: '', brand_id: '', sku: '', barcode: '', size: '', skintype: '', ingredients: '', origin: '', expirydate: '', productfunction: '', usageguide: '', description: '', detail: '', price: '', pricesale: '', quantity: '0', unit: '', category_ids: [], provider_id: '', star: '0', isnew: false, isbestseller: false, isactive: true });
   const [categories, setCategories] = useState([]);
+  const [categoryToAdd, setCategoryToAdd] = useState('');
   const [providers, setProviders] = useState([]);
   const [brands, setBrands] = useState([]);
   const [image, setImage] = useState(null);
@@ -39,6 +40,22 @@ export default function CreateProduct() {
     setFormData((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
   };
 
+  const handleCategoryChange = (event) => {
+    const selectedId = event.target.value;
+    if (!selectedId) return;
+    setFormData((current) => current.category_ids.includes(selectedId)
+      ? current
+      : { ...current, category_ids: [...current.category_ids, selectedId] });
+    setCategoryToAdd('');
+  };
+
+  const handleRemoveCategory = (selectedId) => {
+    setFormData((current) => ({
+      ...current,
+      category_ids: current.category_ids.filter((id) => id !== selectedId),
+    }));
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setIsSubmitting(true);
@@ -51,7 +68,10 @@ export default function CreateProduct() {
         isbestseller: formData.isbestseller ? '1' : '0',
         isactive: formData.isactive ? '1' : '0',
       };
-      Object.entries(productData).forEach(([key, value]) => data.append(key, value));
+      Object.entries(productData).forEach(([key, value]) => {
+        if (key !== 'category_ids') data.append(key, value);
+      });
+      data.append('category_ids', JSON.stringify(formData.category_ids));
       if (image) data.append('image', image);
       const response = await fetch(`${API_URL}/api/product`, { method: 'POST', body: data });
       const result = await response.json().catch(() => null);
@@ -85,8 +105,29 @@ export default function CreateProduct() {
             <div className="col-md-3 pb-3"><label htmlFor="star" className="form-label">Điểm đánh giá (0–5)</label><input id="star" name="star" type="number" min="0" max="5" step="0.01" className="form-control" value={formData.star} onChange={handleChange} required /></div>
           </div>
           <div className="row">
-            <div className="col-md-6 pb-3"><label htmlFor="category_id" className="form-label">Danh mục</label><select id="category_id" name="category_id" className="form-select" value={formData.category_id} onChange={handleChange} required><option value="">-- Chọn danh mục --</option>{categories.map((item) => <option key={categoryId(item)} value={categoryId(item)}>{item.categoryname ?? item.CategoryName}</option>)}</select></div>
-            <div className="col-md-6 pb-3"><label htmlFor="provider_id" className="form-label">Nhà cung cấp</label><select id="provider_id" name="provider_id" className="form-select" value={formData.provider_id} onChange={handleChange}><option value="">-- Không chọn --</option>{providers.map((item) => <option key={providerId(item)} value={providerId(item)}>{item.providername ?? item.ProviderName}</option>)}</select></div>
+            <div className="col-md-6 pb-3">
+              <label htmlFor="category_ids" className="form-label">Danh mục sản phẩm</label>
+              <select id="category_ids" name="category_ids" className="form-select" value={categoryToAdd} onChange={handleCategoryChange}>
+                <option value="">-- Chọn danh mục để thêm --</option>
+                {categories.filter((item) => !formData.category_ids.includes(String(categoryId(item)))).map((item) => <option key={categoryId(item)} value={categoryId(item)}>{item.categoryname ?? item.CategoryName}</option>)}
+              </select>
+              {formData.category_ids.length === 0 ? (
+                <div className="form-text text-danger">Vui lòng thêm ít nhất một danh mục.</div>
+              ) : (
+                <ul className="list-group mt-2">
+                  {formData.category_ids.map((selectedId) => {
+                    const category = categories.find((item) => String(categoryId(item)) === selectedId);
+                    return (
+                      <li key={selectedId} className="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{category?.categoryname ?? category?.CategoryName ?? selectedId}</span>
+                        <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleRemoveCategory(selectedId)} aria-label={`Bỏ danh mục ${category?.categoryname ?? category?.CategoryName ?? selectedId}`}>Bỏ chọn</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            <div className="col-md-6 pb-3"><label htmlFor="provider_id" className="form-label">Nhà cung cấp</label><select id="provider_id" name="provider_id" className="form-select" value={formData.provider_id} onChange={handleChange} required><option value="">-- Chọn nhà cung cấp --</option>{providers.map((item) => <option key={providerId(item)} value={providerId(item)}>{item.providername ?? item.ProviderName}</option>)}</select></div>
           </div>
           <div className="row">
             <div className="col-md-6 pb-3"><label htmlFor="skintype" className="form-label">Loại da</label><input id="skintype" name="skintype" className="form-control" value={formData.skintype} onChange={handleChange} /></div>
@@ -100,7 +141,7 @@ export default function CreateProduct() {
           <div className="pb-3"><label htmlFor="productfunction" className="form-label">Công dụng</label><textarea id="productfunction" name="productfunction" className="form-control" rows="2" value={formData.productfunction} onChange={handleChange} /></div>
           <div className="pb-3"><label htmlFor="usageguide" className="form-label">Hướng dẫn sử dụng</label><textarea id="usageguide" name="usageguide" className="form-control" rows="2" value={formData.usageguide} onChange={handleChange} /></div>
           <div className="d-flex flex-wrap gap-4 pb-3"><label><input name="isnew" className="form-check-input me-2" type="checkbox" checked={formData.isnew} onChange={handleChange} />Sản phẩm mới</label><label><input name="isbestseller" className="form-check-input me-2" type="checkbox" checked={formData.isbestseller} onChange={handleChange} />Bán chạy</label><label><input name="isactive" className="form-check-input me-2" type="checkbox" checked={formData.isactive} onChange={handleChange} />Đang kinh doanh</label></div>
-          <div className="d-flex gap-2 mt-3"><button type="submit" className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Đang thêm...' : 'Thêm sản phẩm'}</button><button type="button" className="btn btn-secondary" onClick={() => navigate(-1)}>Quay lại</button></div>
+          <div className="d-flex gap-2 mt-3"><button type="submit" className="btn btn-primary" disabled={isSubmitting || formData.category_ids.length === 0}>{isSubmitting ? 'Đang thêm...' : 'Thêm sản phẩm'}</button><button type="button" className="btn btn-secondary" onClick={() => navigate(-1)}>Quay lại</button></div>
         </form>
       </div>
     </div>

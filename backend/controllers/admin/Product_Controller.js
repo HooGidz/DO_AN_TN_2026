@@ -20,10 +20,31 @@ const removeProductImage = (imagePath) => {
 	});
 };
 
+const removeUploadedFile = (file) => {
+	if (!file) return;
+	fs.unlink(file.path, (err) => {
+		if (err && err.code !== 'ENOENT') console.error(`Không thể dọn ảnh sản phẩm: ${err.message}`);
+	});
+};
+
+const productSelect = `SELECT product.*, provider.providername, brand.brandname,
+	COALESCE(category_data.category_ids, ARRAY[]::integer[]) AS category_ids,
+	COALESCE(category_data.categorynames, '') AS categorynames
+	FROM tbl_product product
+	LEFT JOIN tbl_provider provider ON provider.provider_id = product.provider_id
+	LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id
+	LEFT JOIN LATERAL (
+		SELECT ARRAY_AGG(mapping.category_id ORDER BY category.categoryname, mapping.category_id) AS category_ids,
+			STRING_AGG(category.categoryname, ', ' ORDER BY category.categoryname, mapping.category_id) AS categorynames
+		FROM tbl_product_category_mapping mapping
+		JOIN tbl_productcategory category ON category.category_id = mapping.category_id
+		WHERE mapping.product_id = product.product_id
+	) category_data ON TRUE`;
+
 const getProducts = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT product.*, category.categoryname, provider.providername, brand.brandname FROM tbl_product product LEFT JOIN tbl_productcategory category ON category.category_id = product.category_id LEFT JOIN tbl_provider provider ON provider.provider_id = product.provider_id LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id ORDER BY product.product_id DESC'
+			`${productSelect} ORDER BY product.product_id DESC`
 		);
 		res.json(result.rows);
 	} catch (err) {
@@ -35,7 +56,7 @@ const getProducts = async (req, res) => {
 const getProductById = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT product.*, brand.brandname FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.product_id = $1',
+			`${productSelect} WHERE product.product_id = $1`,
 			[req.params.id]
 		);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
@@ -44,6 +65,19 @@ const getProductById = async (req, res) => {
 		console.error(err.message);
 		res.status(500).json({ message: 'Lỗi Server khi lấy sản phẩm' });
 	}
+};
+
+const parseCategoryIds = (value) => {
+	if (value === undefined || value === null || value === '') return [];
+	if (Array.isArray(value)) return value.map(Number);
+	if (typeof value !== 'string') return [NaN];
+	try {
+		const parsed = JSON.parse(value);
+		if (Array.isArray(parsed)) return parsed.map(Number);
+	} catch {
+		return value.split(',').map((id) => Number(id.trim()));
+	}
+	return [NaN];
 };
 
 const parseProductData = (body) => ({
@@ -65,7 +99,7 @@ const parseProductData = (body) => ({
 	quantity: body.quantity === '' || body.quantity === undefined ? NaN : Number(body.quantity),
 	star: body.star === '' || body.star === undefined ? 0 : Number(body.star),
 	unit: body.unit?.trim() || null,
-	categoryId: Number(body.category_id),
+	categoryIds: [...new Set(parseCategoryIds(body.category_ids ?? body.category_id))],
 	providerId: body.provider_id === '' || body.provider_id === undefined ? null : Number(body.provider_id),
 	isNew: isEnabled(body.isnew),
 	isBestSeller: isEnabled(body.isbestseller),
@@ -78,54 +112,90 @@ const validateProductData = (data) => {
 	if (data.priceSale !== null && (!Number.isFinite(data.priceSale) || data.priceSale < 0)) return 'Giá khuyến mãi không hợp lệ';
 	if (!Number.isInteger(data.quantity) || data.quantity < 0) return 'Số lượng phải là số nguyên không âm';
 	if (!Number.isFinite(data.star) || data.star < 0 || data.star > 5) return 'Điểm đánh giá phải từ 0 đến 5';
-	if (!Number.isInteger(data.categoryId) || data.categoryId < 1) return 'Vui lòng chọn danh mục sản phẩm';
-	if (data.providerId !== null && (!Number.isInteger(data.providerId) || data.providerId < 1)) return 'Nhà cung cấp không hợp lệ';
+	if (data.categoryIds.length === 0 || data.categoryIds.some((id) => !Number.isInteger(id) || id < 1)) return 'Vui lòng chọn ít nhất một danh mục sản phẩm hợp lệ';
+	if (!Number.isInteger(data.providerId) || data.providerId < 1) return 'Vui lòng chọn nhà cung cấp hợp lệ';
 	if (data.brandId !== null && (!Number.isInteger(data.brandId) || data.brandId < 1)) return 'Thương hiệu không hợp lệ';
 	return null;
 };
 
 const createProduct = async (req, res) => {
+	let client;
 	try {
 		const data = parseProductData(req.body);
 		const validationError = validateProductData(data);
-		if (validationError) return res.status(400).json({ message: validationError });
+		if (validationError) {
+			removeUploadedFile(req.file);
+			return res.status(400).json({ message: validationError });
+		}
 		if (!req.file) return res.status(400).json({ message: 'Vui lòng chọn ảnh sản phẩm' });
 
-		const result = await pool.query(
-			'INSERT INTO tbl_product (name, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, category_id, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25) RETURNING *',
-			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.categoryId, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
+		client = await pool.connect();
+		await client.query('BEGIN');
+		const result = await client.query(
+			'INSERT INTO tbl_product (name, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING product_id',
+			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
 		);
-		res.status(201).json(result.rows[0]);
+		const productId = result.rows[0].product_id;
+		await client.query(
+			'INSERT INTO tbl_product_category_mapping (product_id, category_id) SELECT $1, selected.category_id FROM UNNEST($2::integer[]) AS selected(category_id)',
+			[productId, data.categoryIds]
+		);
+		const product = await client.query(`${productSelect} WHERE product.product_id = $1`, [productId]);
+		await client.query('COMMIT');
+		res.status(201).json(product.rows[0]);
 	} catch (err) {
-		if (req.file) fs.unlink(path.join(uploadDirectory, req.file.filename), () => {});
+		if (client) await client.query('ROLLBACK').catch((rollbackError) => console.error(rollbackError.message));
+		removeUploadedFile(req.file);
 		console.error(err.message);
 		if (err.code === '23503') return res.status(400).json({ message: 'Danh mục, nhà cung cấp hoặc thương hiệu không tồn tại' });
 		res.status(500).json({ message: 'Lỗi Server khi thêm sản phẩm' });
+	} finally {
+		if (client) client.release();
 	}
 };
 
 const updateProduct = async (req, res) => {
+	let client;
 	try {
 		const data = parseProductData(req.body);
 		const validationError = validateProductData(data);
-		if (validationError) return res.status(400).json({ message: validationError });
+		if (validationError) {
+			removeUploadedFile(req.file);
+			return res.status(400).json({ message: validationError });
+		}
 
-		const current = await pool.query('SELECT imagemain FROM tbl_product WHERE product_id = $1', [req.params.id]);
-		if (current.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
+		client = await pool.connect();
+		await client.query('BEGIN');
+		const current = await client.query('SELECT imagemain FROM tbl_product WHERE product_id = $1', [req.params.id]);
+		if (current.rows.length === 0) {
+			await client.query('ROLLBACK');
+			removeUploadedFile(req.file);
+			return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
+		}
 
 		const image = req.file ? `/media/${req.file.filename}` : current.rows[0].imagemain;
-		const result = await pool.query(
-			'UPDATE tbl_product SET name = $1, alias = $2, sku = $3, barcode = $4, size = $5, skintype = $6, ingredients = $7, origin = $8, expirydate = $9, productfunction = $10, usageguide = $11, description = $12, detail = $13, imagemain = $14, price = $15, pricesale = $16, quantity = $17, unit = $18, category_id = $19, provider_id = $20, isnew = $21, isbestseller = $22, isactive = $23, star = $24, brand_id = $25, updatedat = CURRENT_TIMESTAMP WHERE product_id = $26 RETURNING *',
-			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, image, data.price, data.priceSale, data.quantity, data.unit, data.categoryId, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId, req.params.id]
+		await client.query(
+			'UPDATE tbl_product SET name = $1, alias = $2, sku = $3, barcode = $4, size = $5, skintype = $6, ingredients = $7, origin = $8, expirydate = $9, productfunction = $10, usageguide = $11, description = $12, detail = $13, imagemain = $14, price = $15, pricesale = $16, quantity = $17, unit = $18, provider_id = $19, isnew = $20, isbestseller = $21, isactive = $22, star = $23, brand_id = $24, updatedat = CURRENT_TIMESTAMP WHERE product_id = $25',
+			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, image, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId, req.params.id]
 		);
+		await client.query('DELETE FROM tbl_product_category_mapping WHERE product_id = $1', [req.params.id]);
+		await client.query(
+			'INSERT INTO tbl_product_category_mapping (product_id, category_id) SELECT $1, selected.category_id FROM UNNEST($2::integer[]) AS selected(category_id)',
+			[req.params.id, data.categoryIds]
+		);
+		const product = await client.query(`${productSelect} WHERE product.product_id = $1`, [req.params.id]);
+		await client.query('COMMIT');
 
 		if (req.file && current.rows[0].imagemain) removeProductImage(current.rows[0].imagemain);
-		res.json(result.rows[0]);
+		res.json(product.rows[0]);
 	} catch (err) {
-		if (req.file) fs.unlink(path.join(uploadDirectory, req.file.filename), () => {});
+		if (client) await client.query('ROLLBACK').catch((rollbackError) => console.error(rollbackError.message));
+		removeUploadedFile(req.file);
 		console.error(err.message);
 		if (err.code === '23503') return res.status(400).json({ message: 'Danh mục, nhà cung cấp hoặc thương hiệu không tồn tại' });
 		res.status(500).json({ message: 'Lỗi Server khi cập nhật sản phẩm' });
+	} finally {
+		if (client) client.release();
 	}
 };
 
