@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import RichTextEditor from '../../../component/RichTextEditor';
+import { appendEmbeddedImages } from '../../../utils/productDetailImages';
 
 import { authFetch as fetch } from '../apiFetch';
 
@@ -102,6 +103,7 @@ export default function EditProduct() {
       Object.entries(productData).forEach(([key, value]) => {
         if (key !== 'category_ids') data.append(key, value);
       });
+      data.set('detail', await appendEmbeddedImages(data, formData.detail));
       data.append('category_ids', JSON.stringify(formData.category_ids));
       if (image) data.append('image', image);
       const response = await fetch(`${API_URL}/api/product/${id}`, { method: 'PUT', body: data });

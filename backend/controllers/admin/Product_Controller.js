@@ -27,6 +27,48 @@ const removeUploadedFile = (file) => {
 	});
 };
 
+const uploadedFiles = (req) => [
+	req.file,
+	...(req.files?.detail_images || []),
+].filter(Boolean);
+
+const removeUploadedFiles = (req) => uploadedFiles(req).forEach(removeUploadedFile);
+
+const resolveDetailImages = (detail, files) => {
+	const referenced = new Set();
+	let invalidPlaceholder = false;
+	const resolved = (detail || '').replace(/__PRODUCT_DETAIL_IMAGE_(\d+)__/g, (placeholder, indexText) => {
+		const index = Number(indexText);
+		if (!files[index]) {
+			invalidPlaceholder = true;
+			return placeholder;
+		}
+		referenced.add(index);
+		return `/media/product-details/${files[index].filename}`;
+	});
+
+	if (invalidPlaceholder || referenced.size !== files.length) {
+		const error = new Error('Ảnh trong nội dung không hợp lệ');
+		error.code = 'INVALID_DETAIL_IMAGES';
+		throw error;
+	}
+	return resolved;
+};
+
+const localDetailImages = (detail) => [
+	...new Set((detail || '').match(/\/media\/product-details\/[a-zA-Z0-9._-]+/g) || []),
+];
+
+const removeUnusedDetailImages = (oldDetail, newDetail) => {
+	const retained = new Set(localDetailImages(newDetail));
+	localDetailImages(oldDetail).filter((image) => !retained.has(image)).forEach((image) => {
+		const filename = path.basename(image);
+		fs.unlink(path.join(uploadDirectory, 'product-details', filename), (err) => {
+			if (err && err.code !== 'ENOENT') console.error(`Không thể dọn ảnh nội dung sản phẩm: ${err.message}`);
+		});
+	});
+};
+
 const productSelect = `SELECT product.*, provider.providername, brand.brandname,
 	COALESCE(category_data.category_ids, ARRAY[]::integer[]) AS category_ids,
 	COALESCE(category_data.categorynames, '') AS categorynames
@@ -122,12 +164,17 @@ const createProduct = async (req, res) => {
 	let client;
 	try {
 		const data = parseProductData(req.body);
+		const detailImages = req.files?.detail_images || [];
+		data.detail = resolveDetailImages(data.detail, detailImages);
 		const validationError = validateProductData(data);
 		if (validationError) {
-			removeUploadedFile(req.file);
+			removeUploadedFiles(req);
 			return res.status(400).json({ message: validationError });
 		}
-		if (!req.file) return res.status(400).json({ message: 'Vui lòng chọn ảnh sản phẩm' });
+		if (!req.file) {
+			removeUploadedFiles(req);
+			return res.status(400).json({ message: 'Vui lòng chọn ảnh sản phẩm' });
+		}
 
 		client = await pool.connect();
 		await client.query('BEGIN');
@@ -145,8 +192,9 @@ const createProduct = async (req, res) => {
 		res.status(201).json(product.rows[0]);
 	} catch (err) {
 		if (client) await client.query('ROLLBACK').catch((rollbackError) => console.error(rollbackError.message));
-		removeUploadedFile(req.file);
+		removeUploadedFiles(req);
 		console.error(err.message);
+		if (err.code === 'INVALID_DETAIL_IMAGES') return res.status(400).json({ message: err.message });
 		if (err.code === '23503') return res.status(400).json({ message: 'Danh mục, nhà cung cấp hoặc thương hiệu không tồn tại' });
 		res.status(500).json({ message: 'Lỗi Server khi thêm sản phẩm' });
 	} finally {
@@ -158,18 +206,20 @@ const updateProduct = async (req, res) => {
 	let client;
 	try {
 		const data = parseProductData(req.body);
+		const detailImages = req.files?.detail_images || [];
+		data.detail = resolveDetailImages(data.detail, detailImages);
 		const validationError = validateProductData(data);
 		if (validationError) {
-			removeUploadedFile(req.file);
+			removeUploadedFiles(req);
 			return res.status(400).json({ message: validationError });
 		}
 
 		client = await pool.connect();
 		await client.query('BEGIN');
-		const current = await client.query('SELECT imagemain FROM tbl_product WHERE product_id = $1', [req.params.id]);
+		const current = await client.query('SELECT imagemain, detail FROM tbl_product WHERE product_id = $1', [req.params.id]);
 		if (current.rows.length === 0) {
 			await client.query('ROLLBACK');
-			removeUploadedFile(req.file);
+			removeUploadedFiles(req);
 			return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
 		}
 
@@ -187,11 +237,13 @@ const updateProduct = async (req, res) => {
 		await client.query('COMMIT');
 
 		if (req.file && current.rows[0].imagemain) removeProductImage(current.rows[0].imagemain);
+		removeUnusedDetailImages(current.rows[0].detail, data.detail);
 		res.json(product.rows[0]);
 	} catch (err) {
 		if (client) await client.query('ROLLBACK').catch((rollbackError) => console.error(rollbackError.message));
-		removeUploadedFile(req.file);
+		removeUploadedFiles(req);
 		console.error(err.message);
+		if (err.code === 'INVALID_DETAIL_IMAGES') return res.status(400).json({ message: err.message });
 		if (err.code === '23503') return res.status(400).json({ message: 'Danh mục, nhà cung cấp hoặc thương hiệu không tồn tại' });
 		res.status(500).json({ message: 'Lỗi Server khi cập nhật sản phẩm' });
 	} finally {
@@ -201,10 +253,11 @@ const updateProduct = async (req, res) => {
 
 const deleteProduct = async (req, res) => {
 	try {
-		const result = await pool.query('DELETE FROM tbl_product WHERE product_id = $1 RETURNING imagemain', [req.params.id]);
+		const result = await pool.query('DELETE FROM tbl_product WHERE product_id = $1 RETURNING imagemain, detail', [req.params.id]);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
 
 		removeProductImage(result.rows[0].imagemain);
+		removeUnusedDetailImages(result.rows[0].detail, '');
 		res.json({ message: 'Xóa sản phẩm thành công' });
 	} catch (err) {
 		console.error(err.message);
