@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
+const renameUploadedFile = require('../../middleware/renameUploadedFile');
 const { getBlogs, getBlogById, createBlog, updateBlog, deleteBlog } = require('../../controllers/admin/Blog_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'blog');
@@ -21,8 +22,8 @@ const upload = multer({
 
 router.get('/', getBlogs);
 router.get('/:id', getBlogById);
-router.post('/', upload.single('image'), createBlog);
-router.put('/:id', upload.single('image'), updateBlog);
+router.post('/', upload.single('image'), renameUploadedFile(['title']), createBlog);
+router.put('/:id', upload.single('image'), renameUploadedFile(['title']), updateBlog);
 router.delete('/:id', deleteBlog);
 
 module.exports = router;

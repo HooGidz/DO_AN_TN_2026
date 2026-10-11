@@ -3,6 +3,7 @@ const fs = require('fs');
 const multer = require('multer');
 const path = require('path');
 const router = express.Router();
+const renameUploadedFile = require('../../middleware/renameUploadedFile');
 const {
 	getProductReviewOptions,
 	getProductReviews,
@@ -40,8 +41,8 @@ const uploadReviewImage = (req, res, next) => {
 router.get('/options', getProductReviewOptions);
 router.get('/', getProductReviews);
 router.get('/:id', getProductReviewById);
-router.post('/', uploadReviewImage, createProductReview);
-router.put('/:id', uploadReviewImage, updateProductReview);
+router.post('/', uploadReviewImage, renameUploadedFile(['reviewername'], 'review'), createProductReview);
+router.put('/:id', uploadReviewImage, renameUploadedFile(['reviewername'], 'review'), updateProductReview);
 router.delete('/:id', deleteProductReview);
 
 module.exports = router;

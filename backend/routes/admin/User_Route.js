@@ -3,6 +3,7 @@ const fs = require('fs');
 const multer = require('multer');
 const path = require('path');
 const router = express.Router();
+const renameUploadedFile = require('../../middleware/renameUploadedFile');
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'account');
 fs.mkdirSync(uploadDirectory, { recursive: true });
 const upload = multer({
@@ -28,8 +29,8 @@ const {
 router.get('/', getUsers);
 router.get('/roles', getRoles);
 router.get('/:id', getUserById);
-router.post('/', upload.single('image'), createUser);
-router.put('/:id', upload.single('image'), updateUser);
+router.post('/', upload.single('image'), renameUploadedFile(['fullname', 'username']), createUser);
+router.put('/:id', upload.single('image'), renameUploadedFile(['fullname', 'username']), updateUser);
 router.delete('/:id', deleteUser);
 
 module.exports = router;

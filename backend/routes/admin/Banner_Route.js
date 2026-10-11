@@ -3,6 +3,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const router = express.Router();
+const renameUploadedFile = require('../../middleware/renameUploadedFile');
 const { getBanners, getBannerById, createBanner, updateBanner, deleteBanner } = require('../../controllers/admin/Banner_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'banners');
@@ -26,8 +27,8 @@ router.get('/', getBanners);
 router.get('/:id', getBannerById);
 
 // Thêm banner mới (POST /api/banner)
-router.post('/', upload.single('image'), createBanner);
-router.put('/:id', upload.single('image'), updateBanner);
+router.post('/', upload.single('image'), renameUploadedFile(['title']), createBanner);
+router.put('/:id', upload.single('image'), renameUploadedFile(['title']), updateBanner);
 router.delete('/:id', deleteBanner);
 
 module.exports = router;
