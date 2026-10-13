@@ -18,12 +18,23 @@ const upload = multer({
 		if (!file.mimetype.startsWith('image/')) return callback(new Error('Chỉ được tải lên tệp hình ảnh'));
 		callback(null, true);
 	},
-	limits: { fileSize: 5 * 1024 * 1024 },
+	limits: { fileSize: 5 * 1024 * 1024, files: 3 },
 });
-const uploadBrandLogo = (req, res, next) => {
-	upload.single('logo')(req, res, (err) => {
+const uploadBrandFiles = (req, res, next) => {
+	upload.fields([
+		{ name: 'logo', maxCount: 1 },
+		{ name: 'brandprodcutimage', maxCount: 1 },
+		{ name: 'banner', maxCount: 1 },
+	])(req, res, (err) => {
 		if (!err) return next();
-		const message = err.code === 'LIMIT_FILE_SIZE' ? 'Logo tải lên không được vượt quá 5 MB' : err.message;
+		Object.values(req.files || {}).flat().forEach((file) => {
+			fs.unlink(file.path, (unlinkError) => {
+				if (unlinkError && unlinkError.code !== 'ENOENT') console.error(`Không thể dọn ảnh thương hiệu: ${unlinkError.message}`);
+			});
+		});
+		const message = err.code === 'LIMIT_FILE_SIZE'
+			? 'Mỗi ảnh thương hiệu tải lên không được vượt quá 5 MB'
+			: err.message;
 		res.status(400).json({ message });
 	});
 };
@@ -37,8 +48,8 @@ const {
 
 router.get('/', getBrands);
 router.get('/:id', getBrandById);
-router.post('/', uploadBrandLogo, renameUploadedFile(['brandname'], 'brand'), createBrand);
-router.put('/:id', uploadBrandLogo, renameUploadedFile(['brandname'], 'brand'), updateBrand);
+router.post('/', uploadBrandFiles, renameUploadedFile(['brandname'], 'brand'), createBrand);
+router.put('/:id', uploadBrandFiles, renameUploadedFile(['brandname'], 'brand'), updateBrand);
 router.delete('/:id', deleteBrand);
 
 module.exports = router;

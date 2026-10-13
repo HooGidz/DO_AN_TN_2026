@@ -75,6 +75,8 @@ export default function AllBrand() {
             <tr>
               <th>STT</th>
               <th>Logo</th>
+              <th>Hình ảnh sản phẩm</th>
+              <th>Banner</th>
               <th>Tên thương hiệu</th>
               {/* <th>Alias</th> */}
               <th>Trạng thái</th>
@@ -96,6 +98,8 @@ export default function AllBrand() {
                 const brandId = brand.brand_id ?? brand.Brand_ID;
                 const brandName = brand.brandname ?? brand.BrandName;
                 const logo = brand.logo ?? brand.Logo;
+                const brandProductImage = brand.brandprodcutimage ?? brand.BrandProdcutImage;
+                const banner = brand.banner ?? brand.Banner;
                 const isActive = brand.isactive ?? brand.IsActive;
                 // const createdAt = brand.createdat ?? brand.CreatedAt;
                 return (
@@ -110,6 +114,38 @@ export default function AllBrand() {
                             width: 56,
                             height: 56,
                             objectFit: "contain",
+                          }}
+                        />
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {brandProductImage ? (
+                        <img
+                          src={getImageUrl(brandProductImage)}
+                          alt={`Hình ảnh sản phẩm ${brandName}`}
+                          style={{
+                            width: 96,
+                            height: 56,
+                            objectFit: "cover",
+                            borderRadius: 6,
+                          }}
+                        />
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {banner ? (
+                        <img
+                          src={getImageUrl(banner)}
+                          alt={`Banner ${brandName}`}
+                          style={{
+                            width: 96,
+                            height: 56,
+                            objectFit: "cover",
+                            borderRadius: 6,
                           }}
                         />
                       ) : (
