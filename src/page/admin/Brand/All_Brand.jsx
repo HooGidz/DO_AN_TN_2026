@@ -80,6 +80,7 @@ export default function AllBrand() {
               <th>Tên thương hiệu</th>
               {/* <th>Alias</th> */}
               <th>Trạng thái</th>
+              <th>Nổi bật</th>
               {/* <th>Ngày tạo</th> */}
               <th>Thao tác</th>
             </tr>
@@ -87,11 +88,11 @@ export default function AllBrand() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="7">Đang tải dữ liệu...</td>
+                <td colSpan="8">Đang tải dữ liệu...</td>
               </tr>
             ) : brands.length === 0 ? (
               <tr>
-                <td colSpan="7">Chưa có thương hiệu.</td>
+                <td colSpan="8">Chưa có thương hiệu.</td>
               </tr>
             ) : (
               brands.map((brand, index) => {
@@ -101,6 +102,7 @@ export default function AllBrand() {
                 const brandProductImage = brand.brandprodcutimage ?? brand.BrandProdcutImage;
                 const banner = brand.banner ?? brand.Banner;
                 const isActive = brand.isactive ?? brand.IsActive;
+                const isFeatured = brand.isfeatured ?? brand.IsFeatured;
                 // const createdAt = brand.createdat ?? brand.CreatedAt;
                 return (
                   <tr key={brandId}>
@@ -170,6 +172,13 @@ export default function AllBrand() {
                         <span className="badge bg-label-danger">
                           Ngừng hoạt động
                         </span>
+                      )}
+                    </td>
+                    <td>
+                      {isFeatured ? (
+                        <span className="badge bg-label-warning">Nổi bật</span>
+                      ) : (
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                     {/* <td>

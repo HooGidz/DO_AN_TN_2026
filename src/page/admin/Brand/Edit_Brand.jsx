@@ -13,7 +13,7 @@ const getImageUrl = (image) => {
 export default function EditBrand() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ brandname: '', description: '', isactive: true });
+  const [formData, setFormData] = useState({ brandname: '', description: '', isactive: true, isfeatured: false });
   const [logo, setLogo] = useState(null);
   const [previewLogo, setPreviewLogo] = useState('');
   const [removeLogo, setRemoveLogo] = useState(false);
@@ -38,6 +38,7 @@ export default function EditBrand() {
           brandname: data.brandname ?? data.BrandName ?? '',
           description: data.description ?? data.Description ?? '',
           isactive: data.isactive ?? data.IsActive ?? true,
+          isfeatured: data.isfeatured ?? data.IsFeatured ?? false,
         });
         setPreviewLogo(getImageUrl(data.logo ?? data.Logo));
         setPreviewBrandProductImage(getImageUrl(data.brandprodcutimage ?? data.BrandProdcutImage));
@@ -89,6 +90,7 @@ export default function EditBrand() {
       data.append('brandname', formData.brandname);
       data.append('description', formData.description);
       data.append('isactive', formData.isactive ? '1' : '0');
+      data.append('isfeatured', formData.isfeatured ? '1' : '0');
       if (logo) data.append('logo', logo);
       if (removeLogo) data.append('remove_logo', '1');
       if (brandProductImage) data.append('brandprodcutimage', brandProductImage);
@@ -155,6 +157,10 @@ export default function EditBrand() {
           <div className="pb-3">
             <input id="isactive" name="isactive" className="form-check-input me-2" type="checkbox" checked={Boolean(formData.isactive)} onChange={handleChange} />
             <label htmlFor="isactive" className="form-check-label">Đang hoạt động</label>
+          </div>
+          <div className="pb-3">
+            <input id="isfeatured" name="isfeatured" className="form-check-input me-2" type="checkbox" checked={Boolean(formData.isfeatured)} onChange={handleChange} />
+            <label htmlFor="isfeatured" className="form-check-label">Thương hiệu nổi bật</label>
           </div>
           <div className="d-flex gap-2 mt-3">
             <button type="submit" className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Đang cập nhật...' : 'Cập nhật thương hiệu'}</button>

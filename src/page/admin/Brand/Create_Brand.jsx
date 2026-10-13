@@ -11,6 +11,7 @@ export default function CreateBrand() {
     brandname: "",
     description: "",
     isactive: true,
+    isfeatured: false,
   });
   const [logo, setLogo] = useState(null);
   const [previewLogo, setPreviewLogo] = useState("");
@@ -64,6 +65,7 @@ export default function CreateBrand() {
       data.append("brandname", formData.brandname);
       data.append("description", formData.description);
       data.append("isactive", formData.isactive ? "1" : "0");
+      data.append("isfeatured", formData.isfeatured ? "1" : "0");
       if (logo) data.append("logo", logo);
       if (brandProductImage)
         data.append("brandprodcutimage", brandProductImage);
@@ -193,6 +195,19 @@ export default function CreateBrand() {
             />
             <label htmlFor="isactive" className="form-check-label">
               Đang hoạt động
+            </label>
+          </div>
+          <div className="pb-3">
+            <input
+              id="isfeatured"
+              name="isfeatured"
+              className="form-check-input me-2"
+              type="checkbox"
+              checked={formData.isfeatured}
+              onChange={handleChange}
+            />
+            <label htmlFor="isfeatured" className="form-check-label">
+              Thương hiệu nổi bật
             </label>
           </div>
           <div className="d-flex gap-2 mt-3">

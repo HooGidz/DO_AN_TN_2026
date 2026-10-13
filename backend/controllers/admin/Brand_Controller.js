@@ -35,6 +35,7 @@ const parseBrandData = (body) => ({
 	name: typeof body.brandname === 'string' ? body.brandname.trim() : '',
 	description: typeof body.description === 'string' && body.description.trim() ? body.description.trim() : null,
 	isActive: isEnabled(body.isactive),
+	isFeatured: isEnabled(body.isfeatured, false),
 	removeLogo: ['1', 'true'].includes(String(body.remove_logo).toLowerCase()),
 	removeBrandProductImage: ['1', 'true'].includes(String(body.remove_brandprodcutimage).toLowerCase()),
 	removeBanner: ['1', 'true'].includes(String(body.remove_banner).toLowerCase()),
@@ -43,7 +44,7 @@ const parseBrandData = (body) => ({
 const getBrands = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT brand_id, brandname, alias, logo, description, isactive, createdat, brandprodcutimage, banner FROM tbl_brand ORDER BY brandname, brand_id'
+			'SELECT brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner FROM tbl_brand ORDER BY brandname, brand_id'
 		);
 		res.json(result.rows);
 	} catch (err) {
@@ -55,7 +56,7 @@ const getBrands = async (req, res) => {
 const getBrandById = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT brand_id, brandname, alias, logo, description, isactive, createdat, brandprodcutimage, banner FROM tbl_brand WHERE brand_id = $1',
+			'SELECT brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner FROM tbl_brand WHERE brand_id = $1',
 			[req.params.id]
 		);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy thương hiệu' });
@@ -79,8 +80,8 @@ const createBrand = async (req, res) => {
 
 	try {
 		const result = await pool.query(
-			'INSERT INTO tbl_brand (brandname, alias, logo, description, isactive, brandprodcutimage, banner) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING brand_id, brandname, alias, logo, description, isactive, createdat, brandprodcutimage, banner',
-			[data.name, slugify(data.name), logoFile ? `/media/brands/${logoFile.filename}` : null, data.description, data.isActive, brandProductImageFile ? `/media/brands/${brandProductImageFile.filename}` : null, bannerFile ? `/media/brands/${bannerFile.filename}` : null]
+			'INSERT INTO tbl_brand (brandname, alias, logo, description, isactive, isfeatured, brandprodcutimage, banner) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner',
+			[data.name, slugify(data.name), logoFile ? `/media/brands/${logoFile.filename}` : null, data.description, data.isActive, data.isFeatured, brandProductImageFile ? `/media/brands/${brandProductImageFile.filename}` : null, bannerFile ? `/media/brands/${bannerFile.filename}` : null]
 		);
 		res.status(201).json(result.rows[0]);
 	} catch (err) {
@@ -122,8 +123,8 @@ const updateBrand = async (req, res) => {
 			? `/media/brands/${bannerFile.filename}`
 			: data.removeBanner ? null : previousBanner;
 		const result = await pool.query(
-			'UPDATE tbl_brand SET brandname = $1, alias = $2, logo = $3, description = $4, isactive = $5, brandprodcutimage = $6, banner = $7 WHERE brand_id = $8 RETURNING brand_id, brandname, alias, logo, description, isactive, createdat, brandprodcutimage, banner',
-			[data.name, slugify(data.name), logo, data.description, data.isActive, brandProductImage, banner, req.params.id]
+			'UPDATE tbl_brand SET brandname = $1, alias = $2, logo = $3, description = $4, isactive = $5, isfeatured = $6, brandprodcutimage = $7, banner = $8 WHERE brand_id = $9 RETURNING brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner',
+			[data.name, slugify(data.name), logo, data.description, data.isActive, data.isFeatured, brandProductImage, banner, req.params.id]
 		);
 
 		removeBrandImages(
