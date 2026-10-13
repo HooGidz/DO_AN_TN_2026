@@ -994,13 +994,29 @@
   border-radius: 0;
 }
 
-.home2-hero__main > img,
+.home2-hero__main > .home2-hero__banner,
 .home2-hero__side-card img,
 .home2-hero__side-fallback {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.home2-hero__main > .home2-hero__banner {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.025);
+  transition:
+    opacity 900ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 1400ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.home2-hero__main > .home2-hero__banner.is-active {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .home2-hero__side {
@@ -1210,15 +1226,117 @@
   font-size: 12px;
 }
 
-.home2-deals__rail {
+.home2-carousel {
+  position: relative;
+  min-width: 0;
+  padding: 0 28px;
+}
+
+.home2-carousel__viewport {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.home2-carousel__track {
+  display: flex;
+  transition: transform 550ms ease;
+  will-change: transform;
+}
+
+.home2-carousel__page {
   display: grid;
-  grid-auto-columns: calc((100% - 45px) / 6);
-  grid-auto-flow: column;
+  min-width: 0;
+  flex: 0 0 100%;
+}
+
+.home2-carousel__button {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  width: 26px;
+  height: 34px;
+  padding: 0;
+  transform: translateY(-50%);
+  place-items: center;
+  border: 1px solid #e1e8e3;
+  border-radius: 30%;
+  background: #fff;
+  color: var(--home2-green-dark);
+  box-shadow: 0 2px 8px rgb(35 51 43 / 14%);
+  font: inherit;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.home2-carousel__button:hover {
+  background: var(--home2-green);
+  color: #fff;
+}
+
+.home2-carousel__button--left {
+  left: 0;
+}
+
+.home2-carousel__button--right {
+  right: 0;
+}
+
+.home2-deals__rail {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 9px;
-  overflow-x: auto;
   padding: 1px 1px 5px;
-  scrollbar-color: rgb(255 255 255 / 75%) transparent;
-  scrollbar-width: thin;
+}
+
+.home2-deals-carousel .home2-carousel__track {
+  transition-duration: 700ms;
+  transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.home2-deals-carousel .home2-carousel__page {
+  opacity: 0.35;
+  transition: opacity 500ms ease;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active {
+  opacity: 1;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active > .home2-product-card {
+  animation: home2-deal-card-enter 550ms both;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active > :nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active > :nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active > :nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active > :nth-child(5) {
+  animation-delay: 180ms;
+}
+
+.home2-deals-carousel .home2-carousel__page.is-active > :nth-child(6) {
+  animation-delay: 225ms;
+}
+
+@keyframes home2-deal-card-enter {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .home2-deals__rail .home2-product-card__body {
@@ -1498,20 +1616,9 @@
   box-shadow: 0 5px 18px rgb(35 51 43 / 6%);
 }
 
-.home2-category-viewport {
-  overflow: hidden;
-}
-
-.home2-category-track {
-  display: flex;
-  transition: transform 550ms ease;
-  will-change: transform;
-}
-
 .home2-category-rail {
   display: grid;
   min-width: 0;
-  flex: 0 0 100%;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 8px;
 }
@@ -1613,70 +1720,139 @@
   -webkit-line-clamp: 2;
 }
 
-.home2-brands {
+.home2-brands-layout {
   display: grid;
-  grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(105px, 1fr));
-  gap: 12px;
+  height: clamp(260px, 27vw, 350px);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.6fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.home2-brands-layout--images-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home2-brands-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 5px;
+}
+
+.home2-brand-feature-carousel {
+  height: 100%;
+  padding: 0;
+}
+
+.home2-brand-feature-carousel .home2-carousel__track {
+  transition: transform 700ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.home2-brand-feature-carousel .home2-carousel__viewport,
+.home2-brand-feature-carousel .home2-carousel__track,
+.home2-brand-feature-rail {
+  height: 100%;
+}
+
+.home2-brand-feature-rail {
+  display: block;
+}
+
+.home2-brand-feature-carousel .home2-carousel__button {
+  width: 32px;
+  height: 42px;
+  border: 0;
+  background: rgb(23 47 35 / 62%);
+  color: #fff;
+}
+
+.home2-brand-feature-carousel .home2-carousel__button--left {
+  left: 8px;
+}
+
+.home2-brand-feature-carousel .home2-carousel__button--right {
+  right: 8px;
+}
+
+.home2-brands-grid-carousel {
+  height: 100%;
+  padding: 0 24px;
+}
+
+.home2-brands-grid-carousel .home2-carousel__viewport,
+.home2-brands-grid-carousel .home2-carousel__track {
+  height: 100%;
+}
+
+.home2-brands-grid-carousel .home2-carousel__button--left {
+  left: 0;
+}
+
+.home2-brands-grid-carousel .home2-carousel__button--right {
+  right: 0;
+}
+
+.home2-brands-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .home2-brand-tile {
   position: relative;
   min-width: 0;
-  min-height: 105px;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 9px;
-  background: #f0f3f1;
+  border-radius: 10px;
+  background: #eef2ef;
+  cursor: pointer;
 }
 
-.home2-brand-tile img {
+.home2-brand-tile__background {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform 220ms ease;
+  /* object-fit: cover; */
+  transition: transform 300ms ease;
 }
 
-.home2-brand-tile:hover img {
-  transform: scale(1.04);
+.home2-brand-tile:hover .home2-brand-tile__background {
+  transform: scale(1.06);
 }
 
-.home2-brand-tile > span {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  left: 8px;
-  overflow: hidden;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 92%);
-  color: var(--home2-green-dark);
-  font-size: 12px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.home2-brand-tile__logo {
+  position: absolute !important;
+  z-index: 2 !important;
+  bottom: 8px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  top: auto !important; 
+  width: 65% !important;
+  height: auto !important;
+  max-height: 40px !important; 
+  padding: 0px 12px !important; 
+  background: #ffffff !important; 
+  border-radius: 8px !important;
+  object-fit: contain !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12) !important;
+  transition: transform 0.2s ease, bottom 0.2s ease;
 }
 
 .home2-brand-tile--feature {
-  grid-row: span 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 12px;
 }
 
-.home2-brand-tile--feature > span {
-  right: auto;
-  bottom: 47px;
-  left: 12px;
-  max-width: calc(100% - 24px);
-  font-size: 16px;
-}
-
-.home2-brand-tile--feature > small {
-  position: absolute;
-  bottom: 18px;
-  left: 22px;
-  color: #fff;
-  font-size: 11px;
-  text-shadow: 0 1px 4px #24312c;
+.home2-brand-tile--feature .home2-brand-tile__logo {
+  width: min(72%, 240px);
+  height: min(60%, 150px);
+  padding: 14px;
 }
 
 .home2-rail-section {
@@ -1689,19 +1865,9 @@
 }
 
 .home2-rail {
-  display: grid;
-  grid-auto-columns: minmax(138px, 1fr);
-  grid-auto-flow: column;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
-  overflow-x: auto;
   padding: 2px 1px 8px;
-  scrollbar-width: thin;
-}
-
-.home2-rail--autoplay {
-  grid-auto-columns: clamp(148px, 15vw, 176px);
-  scroll-behavior: smooth;
-  overscroll-behavior-inline: contain;
 }
 
 .home2-product-card--compact .home2-product-card__image {
@@ -1836,16 +2002,10 @@
 }
 
 .home2-clinic__cards {
-  display: grid;
   width: 100%;
-  grid-auto-columns: 19%;
-  grid-auto-flow: column;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
   padding: 1px 0 8px;
-  scrollbar-color: #cbd8d1 transparent;
-  scrollbar-width: thin;
 }
 
 .home2-clinic-card {
@@ -1987,6 +2147,8 @@
 }
 
 .home2-clinic__price-list {
+  display: grid;
+  grid-template-columns: 1fr;
   width: 100%;
 }
 
@@ -2117,7 +2279,34 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .home2-brands {
+  .home2-brands-layout {
+    height: clamp(250px, 32vw, 320px);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
+    gap: 10px;
+  }
+
+  .home2-brands-card {
+    padding: 9px;
+  }
+
+  .home2-brands-grid-carousel {
+    padding-inline: 20px;
+  }
+
+  .home2-brands-grid {
+    gap: 7px;
+  }
+
+  .home2-deals__rail,
+  .home2-category-rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .home2-rail {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .home2-clinic__cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -2174,7 +2363,7 @@
   }
 
   .home2-deals__rail {
-    grid-auto-columns: 145px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .home2-promos {
@@ -2201,6 +2390,7 @@
   }
 
   .home2-category-rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
   }
 
@@ -2215,25 +2405,36 @@
     font-size: 8px;
   }
 
-  .home2-brands {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(4, 102px);
-    gap: 8px;
+  .home2-brands-layout {
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    gap: 9px;
   }
 
   .home2-brand-tile--feature {
-    grid-row: span 2;
+    aspect-ratio: 2.1 / 1;
   }
 
-  .home2-brand-tile--feature > span {
-    bottom: 44px;
-    font-size: 13px;
+  .home2-brands-card {
+    min-height: 250px;
+    padding: 8px;
   }
 
-  .home2-brand-tile--feature > small {
-    bottom: 16px;
-    left: 12px;
-    font-size: 9px;
+  .home2-brands-grid-carousel {
+    padding-inline: 18px;
+  }
+
+  .home2-brands-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .home2-brands-grid-carousel .home2-carousel__button {
+    width: 28px;
+    height: 28px;
+    font-size: 21px;
   }
 
   .home2-rail-section,
@@ -2243,7 +2444,7 @@
   }
 
   .home2-rail {
-    grid-auto-columns: 132px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;
   }
 
@@ -2269,7 +2470,7 @@
 
 
   .home2-clinic__cards {
-    grid-auto-columns: 42%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;
   }
 
@@ -2416,5 +2617,26 @@
   .home2 *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .home2-hero__main > .home2-hero__banner {
+    transition-duration: 900ms, 1400ms !important;
+  }
+
+  .home2-deals-carousel .home2-carousel__track {
+    transition-duration: 700ms !important;
+  }
+
+  .home2-brand-feature-carousel .home2-carousel__track {
+    transition-duration: 700ms !important;
+  }
+
+  .home2-deals-carousel .home2-carousel__page {
+    transition-duration: 500ms !important;
+  }
+
+  .home2-deals-carousel .home2-carousel__page.is-active > .home2-product-card {
+    animation-delay: 0ms;
+    animation-duration: 550ms;
   }
 }

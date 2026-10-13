@@ -20,6 +20,9 @@
       latestProducts: Array.isArray(data?.latestProducts) ? data.latestProducts : [],
       topRatedProducts: Array.isArray(data?.topRatedProducts) ? data.topRatedProducts : [],
       reviewProducts: Array.isArray(data?.reviewProducts) ? data.reviewProducts : [],
+      featuredBrands: Array.isArray(data?.featuredBrands) ? data.featuredBrands : [],
+      imageBrands: Array.isArray(data?.imageBrands) ? data.imageBrands : [],
+      brands: Array.isArray(data?.brands) ? data.brands : [],
       blogs: Array.isArray(data?.blogs) ? data.blogs : [],
     };
   }

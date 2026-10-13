@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 
 const API_URL = (
@@ -145,58 +145,129 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
   );
 }
 
-function ProductRail({ products, onAddToCart, label, autoSlide = false }) {
-  const items = products.slice(0, 9);
-  const railRef = useRef(null);
+function GroupedCarousel({
+  children,
+  label,
+  railClassName,
+  carouselClassName = "",
+  pageSize,
+  tabletPageSize = pageSize,
+  mobilePageSize = tabletPageSize,
+  pauseAutoSlideOnHover = true,
+  pauseAutoSlideOnFocus = true,
+  respectReducedMotion = true,
+}) {
+  const [activePage, setActivePage] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const pauseAutoSlide = useRef(false);
+  const items = Children.toArray(children);
+  const itemsPerPage = viewportWidth <= 720
+    ? mobilePageSize
+    : viewportWidth <= 1050
+      ? tabletPageSize
+      : pageSize;
+  const pages = Array.from(
+    { length: Math.ceil(items.length / itemsPerPage) },
+    (_, page) => items.slice(page * itemsPerPage, (page + 1) * itemsPerPage),
+  );
+  const visiblePage = pages.length ? activePage % pages.length : 0;
 
   useEffect(() => {
-    if (!autoSlide || items.length < 2) return undefined;
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", updateViewportWidth);
+    return () => window.removeEventListener("resize", updateViewportWidth);
+  }, []);
+
+  useEffect(() => {
+    if (
+      pages.length < 2 ||
+      (respectReducedMotion &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ) return undefined;
 
     const interval = window.setInterval(() => {
-      const rail = railRef.current;
-      if (
-        !rail ||
-        pauseAutoSlide.current ||
-        rail.scrollWidth <= rail.clientWidth + 2
-      ) {
-        return;
+      if (!pauseAutoSlide.current) {
+        setActivePage((page) => (page + 1) % pages.length);
       }
-
-      const firstCard = rail.firstElementChild;
-      const cardWidth = firstCard?.getBoundingClientRect().width ?? 0;
-      const gap = Number.parseFloat(window.getComputedStyle(rail).columnGap) || 0;
-      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
-
-      rail.scrollTo({
-        left: atEnd ? 0 : rail.scrollLeft + cardWidth + gap,
-        behavior: "smooth",
-      });
-    }, 4000);
-
+    }, 5000);
     return () => window.clearInterval(interval);
-  }, [autoSlide, items.length]);
+  }, [pages.length, respectReducedMotion]);
 
-  if (!items.length) return null;
   return (
     <div
-      ref={railRef}
-      className={`home2-rail${autoSlide ? " home2-rail--autoplay" : ""}`}
-      aria-label={label}
-      onMouseEnter={() => {
-        pauseAutoSlide.current = true;
-      }}
-      onMouseLeave={() => {
-        pauseAutoSlide.current = false;
-      }}
-      onFocusCapture={() => {
-        pauseAutoSlide.current = true;
-      }}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          pauseAutoSlide.current = false;
-        }
-      }}
+      className={`home2-carousel${carouselClassName ? ` ${carouselClassName}` : ""}`}
+      onMouseEnter={pauseAutoSlideOnHover
+        ? () => {
+            pauseAutoSlide.current = true;
+          }
+        : undefined}
+      onMouseLeave={pauseAutoSlideOnHover
+        ? () => {
+            pauseAutoSlide.current = false;
+          }
+        : undefined}
+      onFocusCapture={pauseAutoSlideOnFocus
+        ? () => {
+            pauseAutoSlide.current = true;
+          }
+        : undefined}
+      onBlurCapture={pauseAutoSlideOnFocus
+        ? (event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              pauseAutoSlide.current = false;
+            }
+          }
+        : undefined}
+    >
+      {pages.length > 1 && (
+        <button
+          className="home2-carousel__button home2-carousel__button--left"
+          type="button"
+          aria-label={`${label}: nhóm trước`}
+          onClick={() => setActivePage((page) => (page - 1 + pages.length) % pages.length)}
+        >
+          ‹
+        </button>
+      )}
+      <div className="home2-carousel__viewport" role="region" aria-label={label}>
+        <div
+          className="home2-carousel__track"
+          style={{ transform: `translateX(-${visiblePage * 100}%)` }}
+        >
+          {pages.map((pageItems, pageIndex) => (
+            <div
+              className={`home2-carousel__page ${railClassName}${pageIndex === visiblePage ? " is-active" : ""}`}
+              key={pageIndex}
+            >
+              {pageItems}
+            </div>
+          ))}
+        </div>
+      </div>
+      {pages.length > 1 && (
+        <button
+          className="home2-carousel__button home2-carousel__button--right"
+          type="button"
+          aria-label={`${label}: nhóm tiếp theo`}
+          onClick={() => setActivePage((page) => (page + 1) % pages.length)}
+        >
+          ›
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ProductRail({ products, onAddToCart, label }) {
+  const items = products.slice(0, 36);
+  if (!items.length) return null;
+  return (
+    <GroupedCarousel
+      label={label}
+      railClassName="home2-rail"
+      pageSize={7}
+      tabletPageSize={5}
+      mobilePageSize={2}
     >
       {items.map((product, index) => (
         <ProductCard
@@ -207,7 +278,7 @@ function ProductRail({ products, onAddToCart, label, autoSlide = false }) {
           compact
         />
       ))}
-    </div>
+    </GroupedCarousel>
   );
 }
 
@@ -218,11 +289,9 @@ function Home_2() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeBanner, setActiveBanner] = useState(0);
-  const [activeCategoryPage, setActiveCategoryPage] = useState(0);
   const [activeClinicTab, setActiveClinicTab] = useState("clinic");
   const [visibleCount, setVisibleCount] = useState(18);
   const [notice, setNotice] = useState("");
-  const pauseCategoryAutoSlide = useRef(false);
   const [timeLeft, setTimeLeft] = useState(() => {
     const now = new Date();
     return Math.floor(
@@ -306,16 +375,35 @@ function Home_2() {
     );
   }, [allProducts, searchTerm]);
 
-  const brands = useMemo(() => {
-    const distinct = new Map();
-    allProducts.forEach((product) => {
-      const brand = product.Brands || product.brands;
-      if (brand && !distinct.has(brand.toLocaleLowerCase("vi"))) {
-        distinct.set(brand.toLocaleLowerCase("vi"), { name: brand, product });
-      }
-    });
-    return [...distinct.values()].slice(0, 8);
-  }, [allProducts]);
+  const featuredBrands = useMemo(
+    () =>
+      data.featuredBrands
+        .filter((brand) =>
+          Boolean(
+            brand.BrandProductImage ??
+              brand.brandprodcutimage,
+          ),
+        )
+        .map((brand) => ({
+          id: brand.Brand_ID ?? brand.brand_id,
+          name: brand.BrandName ?? brand.brandname,
+          logo: brand.Logo ?? brand.logo,
+          brandProductImage:
+            brand.BrandProductImage ?? brand.brandprodcutimage,
+        })),
+    [data.featuredBrands],
+  );
+  const otherBrands = data.imageBrands
+    .filter((brand) =>
+      Boolean(brand.BrandProductImage ?? brand.brandprodcutimage),
+    )
+    .map((brand) => ({
+      id: brand.Brand_ID ?? brand.brand_id,
+      name: brand.BrandName ?? brand.brandname,
+      logo: brand.Logo ?? brand.logo,
+      brandProductImage:
+        brand.BrandProductImage ?? brand.brandprodcutimage,
+    }));
 
   const bannerItems = data.banners.length
     ? data.banners
@@ -345,33 +433,6 @@ function Home_2() {
   const categoryItems = categoryImages.length
     ? categoryImages
     : fallbackCategories;
-  const categoryPageCount = Math.ceil(categoryItems.length / 9);
-  const categoryPages = Array.from({ length: categoryPageCount }, (_, page) => {
-    const start = page * 9;
-    if (categoryItems.length < 9) return categoryItems.slice(start, start + 9);
-    return Array.from(
-      { length: 9 },
-      (_, index) => categoryItems[(start + index) % categoryItems.length],
-    );
-  });
-
-  useEffect(() => {
-    if (
-      categoryPageCount < 2 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setActiveCategoryPage(0);
-      return undefined;
-    }
-
-    setActiveCategoryPage((page) => Math.min(page, categoryPageCount - 1));
-    const interval = window.setInterval(() => {
-      if (!pauseCategoryAutoSlide.current) {
-        setActiveCategoryPage((page) => (page + 1) % categoryPageCount);
-      }
-    }, 4500);
-    return () => window.clearInterval(interval);
-  }, [categoryPageCount]);
   const clinicItems = data.blogs.length
     ? data.blogs
     : [
@@ -430,14 +491,17 @@ function Home_2() {
 
         <section className="home2-hero home2-shell" aria-label="Ưu đãi nổi bật">
           <div className="home2-hero__main">
-            <img
-              src={home2ImageUrl(
-                bannerItems[activeBanner]?.Image ??
-                  bannerItems[activeBanner]?.image,
-                "banners",
-              )}
-              alt={bannerItems[activeBanner]?.Name || "Ưu đãi nổi bật"}
-            />
+            {bannerItems.map((banner, index) => (
+              <img
+                className={`home2-hero__banner${index === activeBanner ? " is-active" : ""}`}
+                key={banner.Banner_ID ?? banner.Image ?? banner.image ?? index}
+                src={home2ImageUrl(banner.Image ?? banner.image, "banners")}
+                alt={index === activeBanner
+                  ? banner.Name || "Ưu đãi nổi bật"
+                  : ""}
+                aria-hidden={index !== activeBanner}
+              />
+            ))}
             {bannerItems.length > 1 && (
               <>
                 <button
@@ -561,8 +625,18 @@ function Home_2() {
             </a>
           </div>
           {flashProducts.length ? (
-            <div className="home2-deals__rail">
-              {flashProducts.slice(0, 8).map((product, index) => (
+            <GroupedCarousel
+              label="Flash deals"
+              railClassName="home2-deals__rail"
+              carouselClassName="home2-deals-carousel"
+              pauseAutoSlideOnHover={false}
+              pauseAutoSlideOnFocus={false}
+              respectReducedMotion={false}
+              pageSize={6}
+              tabletPageSize={4}
+              mobilePageSize={2}
+            >
+              {flashProducts.slice(0, 24).map((product, index) => (
                 <ProductCard
                   key={product.Product_ID ?? index}
                   product={product}
@@ -577,7 +651,7 @@ function Home_2() {
                   <small>Xem toàn bộ sản phẩm đang có tại Hogi</small>
                 </a>
               )}
-            </div>
+            </GroupedCarousel>
           ) : (
             <p className="home2-empty">Chưa có ưu đãi sản phẩm.</p>
           )}
@@ -610,52 +684,32 @@ function Home_2() {
             <h2>Danh mục</h2>
             <a href="#home2-products">Xem tất cả ›</a>
           </div>
-          <div
-            className="home2-category-viewport"
-            aria-label={`Danh mục sản phẩm, trang ${activeCategoryPage + 1} trên ${categoryPageCount}`}
-            onMouseEnter={() => {
-              pauseCategoryAutoSlide.current = true;
-            }}
-            onMouseLeave={() => {
-              pauseCategoryAutoSlide.current = false;
-            }}
-            onFocusCapture={() => {
-              pauseCategoryAutoSlide.current = true;
-            }}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                pauseCategoryAutoSlide.current = false;
-              }
-            }}
+          <GroupedCarousel
+            label="Danh mục sản phẩm"
+            railClassName="home2-category-rail"
+            pageSize={9}
+            tabletPageSize={4}
+            mobilePageSize={4}
           >
-            <div
-              className="home2-category-track"
-              style={{ transform: `translateX(-${activeCategoryPage * 100}%)` }}
-            >
-              {categoryPages.map((page, pageIndex) => (
-                <div className="home2-category-rail" key={pageIndex}>
-                  {page.map((category) => (
-                    <a
-                      className="home2-category"
-                      href="#home2-products"
-                      key={category.Category_ID ?? category.CategoryName}
-                    >
-                      <span className="home2-category__image">
-                        <img
-                          src={home2ImageUrl(category.image)}
-                          alt=""
-                          loading="lazy"
-                        />
-                      </span>
-                      <span className="home2-category__name">
-                        {category.CategoryName}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+            {categoryItems.map((category) => (
+              <a
+                className="home2-category"
+                href="#home2-products"
+                key={category.Category_ID ?? category.CategoryName}
+              >
+                <span className="home2-category__image">
+                  <img
+                    src={home2ImageUrl(category.image)}
+                    alt=""
+                    loading="lazy"
+                  />
+                </span>
+                <span className="home2-category__name">
+                  {category.CategoryName}
+                </span>
+              </a>
+            ))}
+          </GroupedCarousel>
         </section>
 
         <section className="home2-panel home2-shell" id="home2-brands">
@@ -663,27 +717,92 @@ function Home_2() {
             <h2>Thương hiệu</h2>
             <a href="#home2-products">Xem tất cả ›</a>
           </div>
-          {brands.length ? (
-            <div className="home2-brands">
-              {brands.map(({ name, product }, index) => (
-                <button
-                  className={`home2-brand-tile${index === 0 ? " home2-brand-tile--feature" : ""}`}
-                  type="button"
-                  key={name}
-                  onClick={() => searchBrand(name)}
+          {featuredBrands.length || otherBrands.length ? (
+            <div
+              className={`home2-brands-layout${featuredBrands.length ? "" : " home2-brands-layout--images-only"}`}
+            >
+              {featuredBrands.length ? (
+                <GroupedCarousel
+                  label="Thương hiệu nổi bật"
+                  railClassName="home2-brand-feature-rail"
+                  carouselClassName="home2-brand-feature-carousel"
+                  pageSize={1}
+                  pauseAutoSlideOnHover={false}
+                  pauseAutoSlideOnFocus={false}
+                  respectReducedMotion={false}
                 >
-                  <img
-                    src={home2ImageUrl(product.ImageMain, "products")}
-                    alt=""
-                    loading="lazy"
-                  />
-                  <span>{name}</span>
-                  {index === 0 && <small>Khám phá sản phẩm chính hãng</small>}
-                </button>
-              ))}
+                  {featuredBrands.map(({ name, brandProductImage, logo }) => (
+                    <button
+                      className="home2-brand-tile home2-brand-tile--feature"
+                      type="button"
+                      key={name}
+                      onClick={() => searchBrand(name)}
+                      aria-label={name}
+                    >
+                      {brandProductImage ? (
+                        <img
+                          className="home2-brand-tile__background"
+                          src={home2ImageUrl(brandProductImage, "brands")}
+                          alt=""
+                          loading="lazy"
+                        />
+                      ) : null}
+                      {/* {logo ? (
+                        <img
+                          className="home2-brand-tile__logo"
+                          src={home2ImageUrl(logo, "brands")}
+                          alt=""
+                          loading="lazy"
+                        />
+                      ) : null} */}
+                    </button>
+                  ))}
+                </GroupedCarousel>
+              ) : null}
+              {otherBrands.length ? (
+                <div className="home2-brands-card">
+                  <GroupedCarousel
+                    label="Thương hiệu khác"
+                    railClassName="home2-brands-grid"
+                    carouselClassName="home2-brands-grid-carousel"
+                    pageSize={8}
+                    tabletPageSize={8}
+                    mobilePageSize={8}
+                  >
+                    {otherBrands.map(({ name, brandProductImage, logo }) => (
+                      <button
+                        className="home2-brand-tile"
+                        type="button"
+                        key={name}
+                        onClick={() => searchBrand(name)}
+                        aria-label={name}
+                      >
+                        {brandProductImage ? (
+                          <img
+                            className="home2-brand-tile__background"
+                            src={home2ImageUrl(brandProductImage, "brands")}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : null}
+                        {logo ? (
+                          <img
+                            className="home2-brand-tile__logo"
+                            src={home2ImageUrl(logo, "brands")}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : null}
+                      </button>
+                    ))}
+                  </GroupedCarousel>
+                </div>
+              ) : null}
             </div>
           ) : (
-            <p className="home2-empty">Thương hiệu sẽ được cập nhật sớm.</p>
+            <p className="home2-empty">
+              Thương hiệu nổi bật sẽ được cập nhật sớm.
+            </p>
           )}
         </section>
 
@@ -698,7 +817,6 @@ function Home_2() {
             }
             onAddToCart={handleAddToCart}
             label="Sản phẩm bán chạy"
-            autoSlide
           />
         </section>
 
@@ -777,7 +895,13 @@ function Home_2() {
               role="tabpanel"
               aria-labelledby="clinic-tab"
             >
-              <div className="home2-clinic__cards">
+              <GroupedCarousel
+                label="Dịch vụ HooGi Clinic"
+                railClassName="home2-clinic__cards"
+                pageSize={5}
+                tabletPageSize={4}
+                mobilePageSize={2}
+              >
                 {clinicServices.map((service, index) => {
                   const article = clinicItems[index % clinicItems.length];
                   return (
@@ -806,7 +930,7 @@ function Home_2() {
                     </article>
                   );
                 })}
-              </div>
+              </GroupedCarousel>
               <button
                 className="home2-clinic__all"
                 type="button"
@@ -825,14 +949,20 @@ function Home_2() {
               <h2 className="home2-clinic__price-heading">
                 DỊCH VỤ PHÒNG KHÁM
               </h2>
-              <div className="home2-clinic__price-list">
+              <GroupedCarousel
+                label="Bảng giá dịch vụ phòng khám"
+                railClassName="home2-clinic__price-list"
+                pageSize={4}
+                tabletPageSize={4}
+                mobilePageSize={4}
+              >
                 {clinicPriceList.map((service) => (
                   <div className="home2-clinic__price-row" key={service.name}>
                     <span>{service.name}</span>
                     <strong>{formatHome2Price(service.price)}</strong>
                   </div>
                 ))}
-              </div>
+              </GroupedCarousel>
               <a className="home2-clinic__all" href="#home2-footer">
                 Xem tất cả <span aria-hidden="true">›</span>
               </a>

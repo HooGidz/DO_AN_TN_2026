@@ -11,6 +11,8 @@ const getHomeData = async (req, res) => {
 			latestProducts,
 			topRatedProducts,
 			reviewProducts,
+			featuredBrands,
+			imageBrands,
 			blogs,
 		] = await Promise.all([
 			pool.query(
@@ -37,6 +39,14 @@ const getHomeData = async (req, res) => {
 			pool.query(
 				'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id INNER JOIN tbl_productreview review ON review.product_id = product.product_id AND review.isactive = TRUE WHERE product.isactive = TRUE GROUP BY product.product_id, brand.brandname ORDER BY AVG(review.star) DESC NULLS LAST, product.product_id DESC LIMIT 9'
 			),
+			// 1. Thương hiệu nổi bật
+			pool.query(
+				'SELECT brand_id AS "Brand_ID", brandname AS "BrandName", logo AS "Logo", brandprodcutimage AS "BrandProductImage", banner AS "Banner", isfeatured AS "IsFeatured" FROM tbl_brand WHERE isactive = TRUE AND isfeatured = TRUE ORDER BY brandname, brand_id'
+			),
+			// 2. Thương hiệu có ảnh sản phẩm để hiển thị thành thẻ bên phải.
+			pool.query(
+				'SELECT brand_id AS "Brand_ID", brandname AS "BrandName", logo AS "Logo", brandprodcutimage AS "BrandProductImage", banner AS "Banner", isfeatured AS "IsFeatured" FROM tbl_brand WHERE isactive = TRUE AND brandprodcutimage IS NOT NULL AND TRIM(brandprodcutimage) != \'\' ORDER BY brandname, brand_id'
+			),
 			pool.query(
 				'SELECT blog_id AS "Blog_ID", title AS "Title", image AS "Image", createddate AS "CreatedDate" FROM tbl_blog WHERE isactive = TRUE ORDER BY createddate DESC NULLS LAST, blog_id DESC LIMIT 3'
 			),
@@ -51,7 +61,8 @@ const getHomeData = async (req, res) => {
 			latestProducts: latestProducts.rows,
 			topRatedProducts: topRatedProducts.rows,
 			reviewProducts: reviewProducts.rows,
-			blogs: blogs.rows,
+			featuredBrands: featuredBrands.rows,
+			imageBrands: imageBrands.rows,
 		});
 	} catch (err) {
 		console.error('Lỗi khi tải dữ liệu trang chủ:', err.message);
