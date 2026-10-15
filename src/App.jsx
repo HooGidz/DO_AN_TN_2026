@@ -18,6 +18,9 @@ import EditBanner from './page/admin/Banner/Edit_Banner';
 import AllProductCategory from './page/admin/ProductCategory/All_ProductCategory';
 import CreateProductCategory from './page/admin/ProductCategory/Create_ProductCategory';
 import EditProductCategory from './page/admin/ProductCategory/Edit_ProductCategory';
+import AllClinic from './page/admin/ClinicCategory/All_Clinic';
+import CreateClinic from './page/admin/ClinicCategory/Create_Clinic';
+import EditClinic from './page/admin/ClinicCategory/Edit_Clinic';
 import AllProduct from './page/admin/Product/All_Product';
 import CreateProduct from './page/admin/Product/Create_Product';
 import EditProduct from './page/admin/Product/Edit_Product';
@@ -87,6 +90,9 @@ function App() {
           <Route path="product-category" element={<AllProductCategory />} />
           <Route path="create-product-category" element={<CreateProductCategory />} />
           <Route path="edit-product-category/:id" element={<EditProductCategory />} />
+          <Route path="clinic-category" element={<AllClinic />} />
+          <Route path="create-clinic-category" element={<CreateClinic />} />
+          <Route path="edit-clinic-category/:id" element={<EditClinic />} />
           <Route path="product" element={<AllProduct />} />
           <Route path="create-product" element={<CreateProduct />} />
           <Route path="edit-product/:id" element={<EditProduct />} />

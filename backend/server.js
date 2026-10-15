@@ -64,6 +64,9 @@ app.use('/api/dashboard', dashboardRoutes);
 const orderRoutes = require('./routes/admin/Order_Route');
 app.use('/api/order', orderRoutes);
 
+const clinicCategoryRoutes = require('./routes/admin/Clinic_Route');
+app.use('/api/clinic-category', clinicCategoryRoutes);
+
 // Tương tự sau này bạn thêm các quản lý khác:
 // const productRoutes = require('./routes/productRoutes');
 // app.use('/api/product', productRoutes);

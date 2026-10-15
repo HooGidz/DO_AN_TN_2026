@@ -12,6 +12,10 @@ export default function AdminLayout() {
                           location.pathname.startsWith('/admin/export') ||
                           location.pathname.startsWith('/admin/provider') ||
                           location.pathname.startsWith('/admin/brand');
+  const  isClinicActive = location.pathname.startsWith('/admin/clinic') ||
+                          location.pathname.startsWith('/admin/clinic-category') ||
+                          location.pathname.startsWith('/admin/clinic-review') ||
+                          location.pathname.startsWith('/admin/clinic-qa');
   const isOrderActive = location.pathname.startsWith('/admin/order');
   const isBlogActive = location.pathname.startsWith('/admin/blog') ||
                        location.pathname.startsWith('/admin/create-blog') ||
@@ -21,6 +25,7 @@ export default function AdminLayout() {
   // State quản lý đóng/mở sidebar trên mobile
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // State quản lý đóng/mở submenu "Quản lý sản phẩm"
+  const [isClinicMenuOpen, setIsClinicMenuOpen] = useState(isClinicActive);
   const [isProductMenuOpen, setIsProductMenuOpen] = useState(isProductActive);
   const [isOrderMenuOpen, setIsOrderMenuOpen] = useState(isOrderActive);
   const [isBlogMenuOpen, setIsBlogMenuOpen] = useState(isBlogActive);
@@ -77,6 +82,10 @@ export default function AdminLayout() {
   const toggleBlogMenu = (e) => {
     e.preventDefault();
     setIsBlogMenuOpen((open) => !open);
+  };
+  const toggleClinicMenu = (e) => {
+    e.preventDefault();
+    setIsClinicMenuOpen((open) => !open);
   };
 
   const toggleAccountMenu = (e) => {
@@ -209,6 +218,36 @@ export default function AdminLayout() {
                 <li className={`menu-item ${location.pathname === '/admin/product-review' ? 'active' : ''}`}>
                   <Link to="/admin/product-review" className="menu-link">
                     <div>Đánh giá người dùng</div>
+                  </Link>
+                </li>
+              </ul>
+            </li>
+            {/* Quản lý bảng giá phòng khám */}
+            <li className={`menu-item admin-menu-group ${isClinicActive ? 'active ' : ''}${isClinicMenuOpen ? 'open' : ''}`}>
+              <a href="#!" onClick={toggleClinicMenu} className="menu-link menu-toggle" aria-expanded={isClinicMenuOpen} aria-controls="admin-clinic-submenu">
+                <i className="menu-icon tf-icons bx bx-health"></i>
+                <div>Quản lý dịch vụ khám</div>
+              </a>
+
+              <ul id="admin-clinic-submenu" className="menu-sub">
+                <li className={`menu-item ${location.pathname === '/admin/clinic-category' ? 'active' : ''}`}>
+                  <Link to="/admin/clinic-category" className="menu-link">
+                    <div>Danh mục dịch vụ</div>
+                  </Link>
+                </li>
+                <li className={`menu-item ${location.pathname === '/admin/clinic' ? 'active' : ''}`}>
+                  <Link to="/admin/clinic" className="menu-link">
+                    <div>Dịch vụ khám</div>
+                  </Link>
+                </li>
+                <li className={`menu-item ${location.pathname === '/admin/clinic-review' ? 'active' : ''}`}>
+                  <Link to="/admin/clinic-review" className="menu-link">
+                    <div>Đánh giá</div>
+                  </Link>
+                </li>
+                <li className={`menu-item ${location.pathname === '/admin/clinic-qa' ? 'active' : ''}`}>
+                  <Link to="/admin/clinic-qa" className="menu-link">
+                    <div>Hỏi đáp</div>
                   </Link>
                 </li>
               </ul>
