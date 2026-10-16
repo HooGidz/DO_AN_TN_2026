@@ -30,52 +30,6 @@ const fallbackCategories = [
   CategoryName,
   image: `/frontend/img/categories/cat-${(index % 5) + 1}.jpg`,
 }));
-const clinicServices = [
-  {
-    title: "Combo Lấy Mụn + Mặt Nạ Kháng Khuẩn + Chiếu Ánh Sáng",
-    price: 149000,
-    type: "Chăm sóc da",
-  },
-  {
-    title: "Điều Trị Mụn Bằng IPL (Cơ Bản) (F-AC)",
-    price: 650000,
-    type: "Điều trị mụn",
-  },
-  {
-    title: "Điều Trị Mụn, Giảm Thâm Bằng BHA 20%",
-    price: 500000,
-    type: "Điều trị mụn",
-  },
-  {
-    title: "Xóa Nốt Ruồi Công Nghệ Laser Fractional CO2",
-    price: 100000,
-    type: "Công nghệ laser",
-  },
-  {
-    title: "Triệt Lông Bikini Nữ Diode Laser (10 Buổi)",
-    price: 3000000,
-    type: "Triệt lông",
-  },
-  {
-    title: "Trẻ Hóa Toning Pico Platinum Pro - Focus Lens",
-    price: 2000000,
-    type: "Trẻ hóa da",
-  },
-];
-const clinicPriceList = [
-  { name: "Xóa Nốt Ruồi Công Nghệ Laser Fractional CO2", price: 100000 },
-  { name: "Đốt U Ống Tuyến Mồ Hôi - Mụn Thịt Bằng Laser CO2", price: 100000 },
-  { name: "Điều Trị Tàn Nhang Bằng Laser Pico Pro (1 nốt)", price: 150000 },
-  { name: "Điều Trị Mụn Bằng IPL (Cơ Bản) (F-AC)", price: 650000 },
-  { name: "Trẻ hóa da bằng IPL (F-SR)", price: 650000 },
-  { name: "Điều Trị Bớt Sắc Tố Với Laser RevLite", price: 800000 },
-  {
-    name: "Điều Trị Nám Bằng Laser RevLite + Điện Di Matrix Repair",
-    price: 1200000,
-  },
-  { name: "Trẻ Hóa Toning Pico Platinum Pro - Focus Lens", price: 2000000 },
-];
-
 function ProductCard({ product, index, onAddToCart, compact = false }) {
   const productId = product.Product_ID ?? product.product_id ?? index;
   const image = home2ImageUrl(
@@ -375,6 +329,26 @@ function Home_2() {
     );
   }, [allProducts, searchTerm]);
 
+  const clinicServiceGroups = useMemo(() => {
+    const groups = new Map();
+    data.clinicServices.forEach((service) => {
+      const category = service.category ?? service.Category;
+      const categoryId =
+        service.Category_ID ?? service.category_id ??
+        category?.Category_ID ?? category?.category_id;
+      const categoryName =
+        category?.CategoryName ?? category?.categoryname ??
+        service.CategoryName ?? service.categoryname ?? "Chưa phân loại";
+      const groupId = categoryId ?? categoryName;
+
+      if (!groups.has(groupId)) {
+        groups.set(groupId, { id: groupId, name: categoryName, services: [] });
+      }
+      groups.get(groupId).services.push(service);
+    });
+    return [...groups.values()];
+  }, [data.clinicServices]);
+
   const featuredBrands = useMemo(
     () =>
       data.featuredBrands
@@ -433,22 +407,6 @@ function Home_2() {
   const categoryItems = categoryImages.length
     ? categoryImages
     : fallbackCategories;
-  const clinicItems = data.blogs.length
-    ? data.blogs
-    : [
-        {
-          Title: "Chọn sản phẩm chăm sóc da phù hợp với nhu cầu của bạn",
-          Image: "/frontend/img/blog/blog-1.jpg",
-        },
-        {
-          Title: "Những bước dưỡng da cơ bản mỗi ngày",
-          Image: "/frontend/img/blog/blog-2.jpg",
-        },
-        {
-          Title: "Gợi ý quà tặng làm đẹp cho người thân",
-          Image: "/frontend/img/blog/blog-3.jpg",
-        },
-      ];
   const time = (value) => String(value).padStart(2, "0");
 
   const handleAddToCart = (product) => {
@@ -895,42 +853,64 @@ function Home_2() {
               role="tabpanel"
               aria-labelledby="clinic-tab"
             >
-              <GroupedCarousel
-                label="Dịch vụ HooGi Clinic"
-                railClassName="home2-clinic__cards"
-                pageSize={5}
-                tabletPageSize={4}
-                mobilePageSize={2}
-              >
-                {clinicServices.map((service, index) => {
-                  const article = clinicItems[index % clinicItems.length];
-                  return (
-                    <article className="home2-clinic-card" key={service.title}>
-                      <div className="home2-clinic-card__image">
-                        <img
-                          src={home2ImageUrl(article.Image, "blog")}
-                          alt=""
-                          loading="lazy"
-                        />
-                        <span className="home2-clinic-card__brand">
-                          <b>BÁC SĨ DA LIỄU</b>
-                          <small>TƯ VẤN CHĂM SÓC DA MIỄN PHÍ</small>
-                        </span>
-                        <span className="home2-clinic-card__type">
-                          {service.type}
-                        </span>
-                      </div>
-                      <div className="home2-clinic-card__body">
-                        <strong>{formatHome2Price(service.price)}</strong>
-                        <h3>{service.title}</h3>
-                        <span className="home2-clinic-card__note">
-                          Thông tin dịch vụ tại phòng khám
-                        </span>
-                      </div>
-                    </article>
-                  );
-                })}
-              </GroupedCarousel>
+              {data.clinicServices.length ? (
+                <GroupedCarousel
+                  label="Dịch vụ HooGi Clinic"
+                  railClassName="home2-clinic__cards"
+                  pageSize={5}
+                  tabletPageSize={4}
+                  mobilePageSize={2}
+                >
+                  {data.clinicServices.map((service, index) => {
+                    const serviceId =
+                      service.Service_ID ?? service.service_id ?? index;
+                    const serviceName =
+                      service.ServiceName ?? service.servicename ?? "Dịch vụ phòng khám";
+                    const image = home2ImageUrl(
+                      service.ImageMain ?? service.imagemain,
+                      "clinic",
+                    );
+                    const priceSale = service.PriceSale ?? service.pricesale;
+                    const price = Number(priceSale) > 0
+                      ? priceSale
+                      : service.Price ?? service.price;
+                    const originalPrice = service.Price ?? service.price;
+
+                    return (
+                      <article className="home2-clinic-card" key={serviceId}>
+                        <div className="home2-clinic-card__image">
+                          {image && (
+                            <img src={image} alt={serviceName} loading="lazy" />
+                          )}
+                          <span className="home2-clinic-card__brand">
+                            <b>BÁC SĨ DA LIỄU</b>
+                            <small>TƯ VẤN CHĂM SÓC DA MIỄN PHÍ</small>
+                          </span>
+                          <span className="home2-clinic-card__type">
+                            {service.BadgeText ?? service.badgetext ??
+                              service.CategoryName ?? service.categoryname ??
+                              "Dịch vụ phòng khám"}
+                          </span>
+                        </div>
+                        <div className="home2-clinic-card__body">
+                          <strong>{formatHome2Price(price)}</strong>
+                          {Number(originalPrice) > Number(price) && (
+                            <del>{formatHome2Price(originalPrice)}</del>
+                          )}
+                          <h3>{serviceName}</h3>
+                          <span className="home2-clinic-card__note">
+                            {service.Subtitle ?? service.subtitle ??
+                              service.Duration ?? service.duration ??
+                              "Thông tin dịch vụ tại phòng khám"}
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </GroupedCarousel>
+              ) : (
+                <p className="home2-state">Hiện chưa có dịch vụ phòng khám.</p>
+              )}
               <button
                 className="home2-clinic__all"
                 type="button"
@@ -946,23 +926,57 @@ function Home_2() {
               role="tabpanel"
               aria-labelledby="clinic-prices-tab"
             >
-              <h2 className="home2-clinic__price-heading">
+              {/* <h2 className="home2-clinic__price-heading">
                 DỊCH VỤ PHÒNG KHÁM
-              </h2>
-              <GroupedCarousel
-                label="Bảng giá dịch vụ phòng khám"
-                railClassName="home2-clinic__price-list"
-                pageSize={4}
-                tabletPageSize={4}
-                mobilePageSize={4}
-              >
-                {clinicPriceList.map((service) => (
-                  <div className="home2-clinic__price-row" key={service.name}>
-                    <span>{service.name}</span>
-                    <strong>{formatHome2Price(service.price)}</strong>
-                  </div>
-                ))}
-              </GroupedCarousel>
+              </h2> */}
+              {clinicServiceGroups.length ? (
+                <GroupedCarousel
+                  label="Bảng giá dịch vụ phòng khám"
+                  railClassName="home2-clinic__price-categories"
+                  carouselClassName="home2-clinic__price-carousel"
+                  pageSize={1}
+                  tabletPageSize={1}
+                  mobilePageSize={1}
+                >
+                  {clinicServiceGroups.map((group) => (
+                    <section
+                      className="home2-clinic__category-panel"
+                      key={group.id}
+                      aria-label={group.name}
+                    >
+                      <h2 className="home2-clinic__category-heading">
+                        {group.name}
+                      </h2>
+                      <div className="home2-clinic__price-list">
+                        {group.services.map((service, index) => {
+                          const serviceId =
+                            service.Service_ID ?? service.service_id ?? index;
+                          const priceSale =
+                            service.PriceSale ?? service.pricesale;
+                          const price = Number(priceSale) > 0
+                            ? priceSale
+                            : service.Price ?? service.price;
+
+                          return (
+                            <div
+                              className="home2-clinic__price-row"
+                              key={serviceId}
+                            >
+                              <span>
+                                {service.ServiceName ?? service.servicename ??
+                                  "Dịch vụ phòng khám"}
+                              </span>
+                              <strong>{formatHome2Price(price)}</strong>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ))}
+                </GroupedCarousel>
+              ) : (
+                <p className="home2-state">Hiện chưa có bảng giá dịch vụ.</p>
+              )}
               <a className="home2-clinic__all" href="#home2-footer">
                 Xem tất cả <span aria-hidden="true">›</span>
               </a>
