@@ -12,19 +12,18 @@ const {
   deleteClinicService,
 } = require('../../controllers/admin/Clinic_Controller');
 
-const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'clinic');
-fs.mkdirSync(uploadDirectory, { recursive: true });
+const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media');
+const clinicDirectory = path.join(uploadDirectory, 'clinic');
+fs.mkdirSync(clinicDirectory, { recursive: true });
 const upload = multer({
 	storage: multer.diskStorage({
-		destination: uploadDirectory,
+		destination: (req, file, callback) => callback(null, clinicDirectory),
 		filename: (req, file, callback) => {
 			const extension = path.extname(file.originalname).toLowerCase();
 			callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`);
 		},
 	}),
-	fileFilter: (req, file, callback) => {
-		callback(null, file.mimetype.startsWith('image/'));
-	},
+	fileFilter: (req, file, callback) => callback(null, file.mimetype.startsWith('image/')),
 	limits: { fileSize: 5 * 1024 * 1024 },
 });
 

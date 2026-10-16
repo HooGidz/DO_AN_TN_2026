@@ -2152,12 +2152,38 @@
   width: 100%;
 }
 
+.home2-clinic__category-panel {
+  min-width: 0;
+}
+
+.home2-clinic__price-categories {
+  display: block;
+}
+
+.home2-clinic__category-heading {
+  margin: 0;
+  padding: 8px 10px;
+  color: #286c53 !important;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.home2-clinic__price-carousel .home2-carousel__button--left {
+  left: 4px;
+}
+
+.home2-clinic__price-carousel .home2-carousel__button--right {
+  right: 4px;
+}
+
 .home2-clinic__price-row {
   display: flex;
   min-height: 43px;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  /* gap: 20px; */
   padding: 8px 2px;
   border-bottom: 1px dotted #d4d4d4;
   color: #555;

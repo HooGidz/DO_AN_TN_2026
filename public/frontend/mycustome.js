@@ -24,6 +24,7 @@
       imageBrands: Array.isArray(data?.imageBrands) ? data.imageBrands : [],
       brands: Array.isArray(data?.brands) ? data.brands : [],
       blogs: Array.isArray(data?.blogs) ? data.blogs : [],
+      clinicServices: Array.isArray(data?.clinicServices) ? data.clinicServices : [],
     };
   }
 

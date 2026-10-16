@@ -11,11 +11,13 @@ export default function AdminLayout() {
                           location.pathname.startsWith('/admin/import') ||
                           location.pathname.startsWith('/admin/export') ||
                           location.pathname.startsWith('/admin/provider') ||
+                          location.pathname.startsWith('/admin/product-category') ||
+                          location.pathname.startsWith('/admin/product-review') ||
+                          location.pathname.startsWith('/admin/product-qa') ||
                           location.pathname.startsWith('/admin/brand');
   const  isClinicActive = location.pathname.startsWith('/admin/clinic') ||
                           location.pathname.startsWith('/admin/clinic-category') ||
-                          location.pathname.startsWith('/admin/clinic-review') ||
-                          location.pathname.startsWith('/admin/clinic-qa');
+                          location.pathname.startsWith('/admin/clinic-review');
   const isOrderActive = location.pathname.startsWith('/admin/order');
   const isBlogActive = location.pathname.startsWith('/admin/blog') ||
                        location.pathname.startsWith('/admin/create-blog') ||
@@ -220,6 +222,11 @@ export default function AdminLayout() {
                     <div>Đánh giá người dùng</div>
                   </Link>
                 </li>
+                <li className={`menu-item ${location.pathname === '/admin/product-qa' ? 'active' : ''}`}>
+                  <Link to="/admin/product-qa" className="menu-link">
+                    <div>Hỏi đáp</div>
+                  </Link>
+                </li>
               </ul>
             </li>
             {/* Quản lý bảng giá phòng khám */}
@@ -238,16 +245,6 @@ export default function AdminLayout() {
                 <li className={`menu-item ${location.pathname === '/admin/clinic' ? 'active' : ''}`}>
                   <Link to="/admin/clinic" className="menu-link">
                     <div>Dịch vụ khám</div>
-                  </Link>
-                </li>
-                <li className={`menu-item ${location.pathname === '/admin/clinic-review' ? 'active' : ''}`}>
-                  <Link to="/admin/clinic-review" className="menu-link">
-                    <div>Đánh giá</div>
-                  </Link>
-                </li>
-                <li className={`menu-item ${location.pathname === '/admin/clinic-qa' ? 'active' : ''}`}>
-                  <Link to="/admin/clinic-qa" className="menu-link">
-                    <div>Hỏi đáp</div>
                   </Link>
                 </li>
               </ul>
