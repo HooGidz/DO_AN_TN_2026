@@ -1,18 +1,305 @@
-const pool = require('../../db');
-const slugify = require('../../utils/slugify');
-const table = 'tbl_cliniccategory';
+const pool = require("../../db");
+const slugify = require("../../utils/slugify");
 
-const getClinicCategories = async (req, res) => {
-  try { const result = await pool.query(`SELECT * FROM ${table} ORDER BY position, category_id`); res.json(result.rows); }
-  catch (err) { console.error(err.message); res.status(500).json({ message: 'Lỗi Server khi lấy danh mục phòng khám' }); }
-};
-const getClinicCategoryById = async (req, res) => {
-  try { const result = await pool.query(`SELECT * FROM ${table} WHERE category_id = $1`, [req.params.id]); if (!result.rows.length) return res.status(404).json({ message: 'Không tìm thấy danh mục phòng khám' }); res.json(result.rows[0]); }
-  catch (err) { console.error(err.message); res.status(500).json({ message: 'Lỗi Server khi lấy danh mục phòng khám' }); }
-};
-const parseData = (body) => { const name = typeof body.name === 'string' ? body.name.trim() : ''; const rawPosition = typeof body.position === 'string' ? body.position.trim() : body.position; return { name, alias: slugify(name), description: typeof body.description === 'string' && body.description.trim() ? body.description.trim() : null, position: Number(rawPosition), isActive: body.isactive === true || body.isactive === 1 || ['true', '1'].includes(String(body.isactive).toLowerCase()), validPosition: rawPosition !== '' && rawPosition !== null && rawPosition !== undefined && Number.isInteger(Number(rawPosition)) }; };
-const createClinicCategory = async (req, res) => { const data = parseData(req.body); if (!data.name) return res.status(400).json({ message: 'Tên danh mục không được để trống' }); if (!data.validPosition) return res.status(400).json({ message: 'Vị trí phải là số nguyên' }); try { const result = await pool.query(`INSERT INTO ${table} (categoryname, alias, description, position, isactive) VALUES ($1, $2, $3, $4, $5) RETURNING *`, [data.name, data.alias, data.description, data.position, data.isActive]); res.status(201).json(result.rows[0]); } catch (err) { console.error(err.message); if (err.code === '23505') return res.status(409).json({ message: 'Tên danh mục đã tồn tại' }); res.status(500).json({ message: 'Lỗi Server khi thêm danh mục phòng khám' }); } };
-const updateClinicCategory = async (req, res) => { const data = parseData(req.body); if (!data.name) return res.status(400).json({ message: 'Tên danh mục không được để trống' }); if (!data.validPosition) return res.status(400).json({ message: 'Vị trí phải là số nguyên' }); try { const result = await pool.query(`UPDATE ${table} SET categoryname = $1, alias = $2, description = $3, position = $4, isactive = $5 WHERE category_id = $6 RETURNING *`, [data.name, data.alias, data.description, data.position, data.isActive, req.params.id]); if (!result.rows.length) return res.status(404).json({ message: 'Không tìm thấy danh mục phòng khám' }); res.json(result.rows[0]); } catch (err) { console.error(err.message); if (err.code === '23505') return res.status(409).json({ message: 'Tên danh mục đã tồn tại' }); res.status(500).json({ message: 'Lỗi Server khi cập nhật danh mục phòng khám' }); } };
-const deleteClinicCategory = async (req, res) => { try { const result = await pool.query(`DELETE FROM ${table} WHERE category_id = $1 RETURNING category_id`, [req.params.id]); if (!result.rows.length) return res.status(404).json({ message: 'Không tìm thấy danh mục phòng khám' }); res.json({ message: 'Xóa danh mục phòng khám thành công', category_id: result.rows[0].category_id }); } catch (err) { console.error(err.message); if (err.code === '23503') return res.status(409).json({ message: 'Không thể xóa danh mục đang được sử dụng' }); res.status(500).json({ message: 'Lỗi Server khi xóa danh mục phòng khám' }); } };
-module.exports = { getClinicCategories, getClinicCategoryById, createClinicCategory, updateClinicCategory, deleteClinicCategory };
+const ClinicService = "tbl_clinicservice";
+const table = ClinicService;
 
+const getClinicServices = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM ${table} ORDER BY service_id ASC`,
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: "Lỗi Server khi lấy danh sách dịch vụ phòng khám" });
+  }
+};
+
+const getClinicServiceById = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM ${table} WHERE service_id = $1`,
+      [req.params.id],
+    );
+    if (!result.rows.length) {
+      return res
+        .status(404)
+        .json({ message: "Không tìm thấy dịch vụ phòng khám" });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: "Lỗi Server khi lấy thông tin dịch vụ phòng khám" });
+  }
+};
+
+const parseData = (body, req) => {
+  const servicename =
+    typeof body.servicename === "string" && body.servicename.trim()
+      ? body.servicename.trim()
+      : typeof body.name === "string" && body.name.trim()
+      ? body.name.trim()
+      : typeof body.title === "string" && body.title.trim()
+      ? body.title.trim()
+      : "";
+
+  const category_id =
+    body.category_id !== undefined && body.category_id !== null && body.category_id !== ""
+      ? Number(body.category_id)
+      : body.categoryId !== undefined && body.categoryId !== null && body.categoryId !== ""
+      ? Number(body.categoryId)
+      : null;
+
+  const servicecode =
+    typeof body.servicecode === "string" && body.servicecode.trim()
+      ? body.servicecode.trim()
+      : null;
+
+  const subtitle =
+    typeof body.subtitle === "string" && body.subtitle.trim()
+      ? body.subtitle.trim()
+      : null;
+
+  const alias =
+    body.alias && typeof body.alias === "string" && body.alias.trim()
+      ? slugify(body.alias.trim())
+      : slugify(servicename);
+
+  const price =
+    body.price !== undefined && body.price !== null && body.price !== ""
+      ? Number(body.price)
+      : 0;
+
+  const pricesale =
+    body.pricesale !== undefined && body.pricesale !== null && body.pricesale !== ""
+      ? Number(body.pricesale)
+      : null;
+
+  const sessions =
+    typeof body.sessions === "string" && body.sessions.trim()
+      ? body.sessions.trim()
+      : null;
+
+  const duration =
+    typeof body.duration === "string" && body.duration.trim()
+      ? body.duration.trim()
+      : null;
+
+  const badgetext =
+    typeof body.badgetext === "string" && body.badgetext.trim()
+      ? body.badgetext.trim()
+      : null;
+
+  const imagemain = req && req.file ? `/media/clinic/${req.file.filename}` : (
+    typeof body.imagemain === "string" && body.imagemain.trim()
+      ? body.imagemain.trim()
+      : typeof body.image === "string" && body.image.trim()
+      ? body.image.trim()
+      : null
+  );
+
+  const star =
+    body.star !== undefined && body.star !== null && body.star !== ""
+      ? Number(body.star)
+      : 5.0;
+
+  const bookingcount =
+    body.bookingcount !== undefined && body.bookingcount !== null && body.bookingcount !== ""
+      ? Number(body.bookingcount)
+      : 0;
+
+  const description =
+    typeof body.description === "string" && body.description.trim()
+      ? body.description.trim()
+      : null;
+
+  const technologydetail =
+    typeof body.technologydetail === "string" && body.technologydetail.trim()
+      ? body.technologydetail.trim()
+      : null;
+
+  const isfeatured =
+    body.isfeatured === true ||
+    body.isfeatured === 1 ||
+    ["true", "1"].includes(String(body.isfeatured).toLowerCase());
+
+  const isactive =
+    body.isactive === undefined
+      ? true
+      : body.isactive === true ||
+        body.isactive === 1 ||
+        ["true", "1"].includes(String(body.isactive).toLowerCase());
+
+  return {
+    servicename,
+    category_id,
+    servicecode,
+    subtitle,
+    alias,
+    price,
+    pricesale,
+    sessions,
+    duration,
+    badgetext,
+    imagemain,
+    star,
+    bookingcount,
+    description,
+    technologydetail,
+    isfeatured,
+    isactive,
+  };
+};
+const createClinicService = async (req, res) => {
+  const data = parseData(req.body, req);
+  if (!data.servicename) {
+    return res
+      .status(400)
+      .json({ message: "Tên dịch vụ không được để trống" });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO ${table} (
+        category_id, servicecode, servicename, subtitle, alias,
+        price, pricesale, sessions, duration, badgetext,
+        imagemain, star, bookingcount, description, technologydetail,
+        isfeatured, isactive, createdat, updatedat
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) RETURNING *`,
+      [
+        data.category_id,
+        data.servicecode,
+        data.servicename,
+        data.subtitle,
+        data.alias,
+        data.price,
+        data.pricesale,
+        data.sessions,
+        data.duration,
+        data.badgetext,
+        data.imagemain,
+        data.star,
+        data.bookingcount,
+        data.description,
+        data.technologydetail,
+        data.isfeatured,
+        data.isactive,
+      ],
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    if (err.code === "23505") {
+      return res.status(409).json({ message: "Dịch vụ phòng khám đã tồn tại" });
+    }
+    res.status(500).json({ message: "Lỗi Server khi thêm dịch vụ phòng khám" });
+  }
+};
+
+const updateClinicService = async (req, res) => {
+  const data = parseData(req.body, req);
+  if (!data.servicename) {
+    return res
+      .status(400)
+      .json({ message: "Tên dịch vụ không được để trống" });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE ${table} SET
+        category_id = $1,
+        servicecode = $2,
+        servicename = $3,
+        subtitle = $4,
+        alias = $5,
+        price = $6,
+        pricesale = $7,
+        sessions = $8,
+        duration = $9,
+        badgetext = $10,
+        imagemain = COALESCE($11, imagemain),
+        star = $12,
+        bookingcount = $13,
+        description = $14,
+        technologydetail = $15,
+        isfeatured = $16,
+        isactive = $17,
+        updatedat = CURRENT_TIMESTAMP
+      WHERE service_id = $18 RETURNING *`,
+      [
+        data.category_id,
+        data.servicecode,
+        data.servicename,
+        data.subtitle,
+        data.alias,
+        data.price,
+        data.pricesale,
+        data.sessions,
+        data.duration,
+        data.badgetext,
+        data.imagemain,
+        data.star,
+        data.bookingcount,
+        data.description,
+        data.technologydetail,
+        data.isfeatured,
+        data.isactive,
+        req.params.id,
+      ],
+    );
+    if (!result.rows.length) {
+      return res
+        .status(404)
+        .json({ message: "Không tìm thấy dịch vụ phòng khám" });
+    }
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    if (err.code === "23505") {
+      return res.status(409).json({ message: "Dịch vụ phòng khám đã tồn tại" });
+    }
+    res.status(500).json({ message: "Lỗi Server khi cập nhật dịch vụ phòng khám" });
+  }
+};
+
+const deleteClinicService = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `DELETE FROM ${table} WHERE service_id = $1 RETURNING service_id`,
+      [req.params.id],
+    );
+    if (!result.rows.length) {
+      return res
+        .status(404)
+        .json({ message: "Không tìm thấy dịch vụ phòng khám" });
+    }
+    res.json({
+      message: "Xóa dịch vụ phòng khám thành công",
+      service_id: result.rows[0].service_id,
+    });
+  } catch (err) {
+    console.error(err.message);
+    if (err.code === "23503") {
+      return res
+        .status(409)
+        .json({ message: "Không thể xóa dịch vụ đang được sử dụng" });
+    }
+    res.status(500).json({ message: "Lỗi Server khi xóa dịch vụ phòng khám" });
+  }
+};
+
+module.exports = {
+  ClinicService,
+  getClinicServices,
+  getClinicServiceById,
+  createClinicService,
+  updateClinicService,
+  deleteClinicService,
+  // Alias tương thích
+  getClinicCategories: getClinicServices,
+  getClinicCategoryById: getClinicServiceById,
+  createClinicCategory: createClinicService,
+  updateClinicCategory: updateClinicService,
+  deleteClinicCategory: deleteClinicService,
+};

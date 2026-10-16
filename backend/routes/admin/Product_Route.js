@@ -13,12 +13,13 @@ const {
 } = require('../../controllers/admin/Product_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media');
+const productDirectory = path.join(uploadDirectory, 'products');
 const detailImageDirectory = path.join(uploadDirectory, 'product-details');
-fs.mkdirSync(uploadDirectory, { recursive: true });
+fs.mkdirSync(productDirectory, { recursive: true });
 fs.mkdirSync(detailImageDirectory, { recursive: true });
 const upload = multer({
 	storage: multer.diskStorage({
-		destination: (req, file, callback) => callback(null, file.fieldname === 'detail_images' ? detailImageDirectory : uploadDirectory),
+		destination: (req, file, callback) => callback(null, file.fieldname === 'detail_images' ? detailImageDirectory : productDirectory),
 		filename: (req, file, callback) => {
 			const extension = path.extname(file.originalname).toLowerCase();
 			callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`);

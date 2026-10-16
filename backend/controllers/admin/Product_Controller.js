@@ -4,6 +4,7 @@ const pool = require('../../db');
 const slugify = require('../../utils/slugify');
 
 const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media');
+const productDirectory = path.join(uploadDirectory, 'products');
 const legacyUploadDirectories = [
 	path.join(uploadDirectory, 'products'),
 	path.join(__dirname, '..', '..', 'routes', 'public', 'media', 'products'),
@@ -13,7 +14,7 @@ const isEnabled = (value) => value === true || ['1', 'true'].includes(String(val
 const removeProductImage = (imagePath) => {
 	if (!imagePath) return;
 	const filename = path.basename(imagePath);
-	[uploadDirectory, ...legacyUploadDirectories].forEach((directory) => {
+	[uploadDirectory, productDirectory, ...legacyUploadDirectories].forEach((directory) => {
 		fs.unlink(path.join(directory, filename), (err) => {
 			if (err && err.code !== 'ENOENT') console.error(err.message);
 		});
@@ -180,7 +181,7 @@ const createProduct = async (req, res) => {
 		await client.query('BEGIN');
 		const result = await client.query(
 			'INSERT INTO tbl_product (name, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING product_id',
-			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
+			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/products/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
 		);
 		const productId = result.rows[0].product_id;
 		await client.query(
@@ -223,7 +224,7 @@ const updateProduct = async (req, res) => {
 			return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
 		}
 
-		const image = req.file ? `/media/${req.file.filename}` : current.rows[0].imagemain;
+		const image = req.file ? `/media/products/${req.file.filename}` : current.rows[0].imagemain;
 		await client.query(
 			'UPDATE tbl_product SET name = $1, alias = $2, sku = $3, barcode = $4, size = $5, skintype = $6, ingredients = $7, origin = $8, expirydate = $9, productfunction = $10, usageguide = $11, description = $12, detail = $13, imagemain = $14, price = $15, pricesale = $16, quantity = $17, unit = $18, provider_id = $19, isnew = $20, isbestseller = $21, isactive = $22, star = $23, brand_id = $24, updatedat = CURRENT_TIMESTAMP WHERE product_id = $25',
 			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, image, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId, req.params.id]
