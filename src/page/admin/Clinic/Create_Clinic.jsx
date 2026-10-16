@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import RichTextEditor from '../../../component/RichTextEditor';
 
 import { authFetch as fetch } from '../apiFetch';
 
@@ -281,7 +282,7 @@ export default function CreateClinic() {
           {/* Mô tả ngắn */}
           <div className="pb-3">
             <label htmlFor="subtitle" className="form-label">
-              Mô tả ngắn
+              Tên tiếng anh
             </label>
             <input
               id="subtitle"
@@ -299,13 +300,13 @@ export default function CreateClinic() {
             <label htmlFor="description" className="form-label">
               Mô tả chi tiết
             </label>
-            <textarea
+            <RichTextEditor
               id="description"
-              name="description"
-              className="form-control"
-              rows="3"
               value={formData.description}
-              onChange={handleChange}
+              onChange={(value) =>
+                setFormData((current) => ({ ...current, description: value }))
+              }
+              placeholder="Nhập mô tả chi tiết dịch vụ..."
             />
           </div>
 
@@ -342,7 +343,7 @@ export default function CreateClinic() {
                 <img
                   src={previewImage}
                   alt="Clinic preview"
-                  style={{ height: '150px', width: '400px', objectFit: 'cover', borderRadius: '6px' }}
+                  style={{ height: '200px', width: '200px', objectFit: 'contain', borderRadius: '6px' }}
                 />
               </div>
             )}

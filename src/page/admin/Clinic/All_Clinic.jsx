@@ -118,7 +118,7 @@ export default function AllClinicService() {
                         <img
                           src={image.startsWith('/') ? `${API_URL}${image.replace('/uploads/banners/', '/media/banners/')}` : `${API_URL}/media/banners/${image}`}
                           alt={name}
-                          style={{ height: '150px', width: '400px', objectFit: 'cover', borderRadius: '6px' }}
+                          style={{ height: '200px', width: '200px', objectFit: 'contain', borderRadius: '6px' }}
                         />
                       ) : (
                         <span className="text-muted">Chưa có ảnh</span>
