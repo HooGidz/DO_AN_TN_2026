@@ -7,63 +7,113 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
+  const [menus, setMenus] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [categoriesError, setCategoriesError] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const fetchCategories = () => {
+    if (categories.length > 0) return;
+
+    fetch(`${API_URL}/api/layout/categories`)
+      .then(async (response) => {
+        if (!response.ok) {
+          return fetch(`${API_URL}/api/home/categories`).then((res) =>
+            res.json(),
+          );
+        }
+        return response.json();
+      })
+      .then((result) => {
+        if (Array.isArray(result)) {
+          setCategories(result);
+          const firstRoot = result.find(
+            (category) =>
+              (category.parent_id ?? category.Parent_ID) === null ||
+              (category.parent_id ?? category.Parent_ID) === undefined ||
+              (category.parent_id ?? category.Parent_ID) === 0 ||
+              (category.parent_id ?? category.Parent_ID) === "0",
+          );
+          if (firstRoot) {
+            setActiveCategoryId(firstRoot.category_id ?? firstRoot.Category_ID);
+          }
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleOpenMenu = () => {
+    setMenuOpen(true);
+    fetchCategories();
+  };
+
+  const rootCategories = categories.filter(
+    (category) =>
+      (category.parent_id ?? category.Parent_ID) === null ||
+      (category.parent_id ?? category.Parent_ID) === undefined ||
+      (category.parent_id ?? category.Parent_ID) === 0 ||
+      (category.parent_id ?? category.Parent_ID) === "0",
+  );
+
+  const activeCategory =
+    rootCategories.find(
+      (category) =>
+        String(category.category_id ?? category.Category_ID) ===
+        String(activeCategoryId),
+    ) ?? rootCategories[0];
+
+  const activeChildren = activeCategory
+    ? categories.filter(
+        (category) =>
+          String(category.parent_id ?? category.Parent_ID) ===
+          String(activeCategory.category_id ?? activeCategory.Category_ID),
+      )
+    : [];
+
+  const childGroups = activeChildren.length
+    ? activeChildren
+    : activeCategory
+      ? [activeCategory]
+      : [];
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/api/home/categories`)
+
+    fetch(`${API_URL}/api/layout/menus`)
       .then(async (response) => {
-        const result = await response.json().catch(() => null);
         if (!response.ok) {
-          throw new Error(result?.message || "Không thể tải danh mục");
+          return fetch(`${API_URL}/api/menu`).then((res) => res.json());
         }
-        if (!Array.isArray(result)) {
-          throw new Error("Dữ liệu danh mục không hợp lệ");
-        }
-        return result;
+        return response.json();
       })
       .then((result) => {
-        if (active) {
-          setCategories(result);
-          setActiveCategoryId(
-            result.find(
-              (category) =>
-                category.Parent_ID === null || category.Parent_ID === undefined,
-            )?.Category_ID ?? null,
-          );
-        }
+        if (!active) return;
+
+        setMenus(
+          result
+            .filter(
+              (menu) =>
+                (menu.parent_id ?? menu.Parent_ID) === null ||
+                (menu.parent_id ?? menu.Parent_ID) === undefined ||
+                (menu.parent_id ?? menu.Parent_ID) === 0 ||
+                (menu.parent_id ?? menu.Parent_ID) === "0",
+            )
+            .filter((menu) => menu.isactive ?? menu.IsActive ?? true)
+            .sort(
+              (first, second) =>
+                Number(first.position ?? first.Position ?? 0) -
+                Number(second.position ?? second.Position ?? 0),
+            ),
+        );
       })
-      .catch((requestError) => {
-        if (active) setCategoriesError(requestError.message);
+      .catch(() => {
+        if (active) setMenus([]);
       });
 
     return () => {
       active = false;
     };
   }, []);
-
-  const rootCategories = categories.filter(
-    (category) =>
-      category.Parent_ID === null || category.Parent_ID === undefined,
-  );
-  const activeCategory =
-    rootCategories.find(
-      (category) => String(category.Category_ID) === String(activeCategoryId),
-    ) ?? rootCategories[0];
-  const activeChildren = activeCategory
-    ? categories.filter(
-        (category) =>
-          String(category.Parent_ID) === String(activeCategory.Category_ID),
-      )
-    : [];
-  const childGroups = activeChildren.length
-    ? activeChildren
-    : activeCategory
-      ? [activeCategory]
-      : [];
 
   const search = (term) => {
     const query = term.trim();
@@ -91,7 +141,7 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
         >
           <span className="home2-logo__mark">H</span>
           <span>
-            <strong>HOGI</strong>
+            <strong>HOOGI</strong>
             <small>COSMETIC</small>
           </span>
         </Link>
@@ -195,6 +245,7 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
           </a>
         </div>
       </div>
+      {/* Danh mục */}
       <nav
         className="home2-nav"
         onMouseLeave={() => setMenuOpen(false)}
@@ -209,23 +260,33 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
             aria-expanded={menuOpen}
             aria-controls="home2-category-menu"
             aria-haspopup="true"
-            onMouseEnter={() => setMenuOpen(true)}
-            onFocus={() => setMenuOpen(true)}
+            onMouseEnter={handleOpenMenu}
+            onFocus={handleOpenMenu}
             onClick={() =>
-              setMenuOpen((open) =>
-                window.matchMedia("(hover: hover)").matches ? true : !open,
-              )
+              setMenuOpen((open) => {
+                const next = window.matchMedia("(hover: hover)").matches
+                  ? true
+                  : !open;
+                if (next) fetchCategories();
+                return next;
+              })
             }
           >
-            <span aria-hidden="true">☰</span> <strong>DANH MỤC</strong>
+            <span aria-hidden="true">
+              <img
+                width="20"
+                height="20"
+                src="https://img.icons8.com/windows/32/1d5d43/diversity.png"
+                alt="diversity"
+              />
+            </span>{" "}
+            <strong>DANH MỤC</strong>
           </button>
-          <a href="#home2-deals">HOGI DEALS</a>
-          <a href="#home2-deals">HOT DEALS</a>
-          <a href="#home2-brands">THƯƠNG HIỆU</a>
-          <a href="#home2-products">HÀNG MỚI VỀ</a>
-          <a href="#home2-best">BÁN CHẠY</a>
-          <a href="#home2-clinic">CLINIC &amp; SPA</a>
-          <a href="#home2-clinic">GÓC LÀM ĐẸP</a>
+          {menus.map((menu) => (
+            <a href={menu.alias || `#${menu.menu_id || menu.Menu_ID}`} key={menu.menu_id ?? menu.Menu_ID}>
+              {menu.name ?? menu.Name}
+            </a>
+          ))}
           <span>
             <img
               width="20"
@@ -237,6 +298,7 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
             182 Lê Duẩn, P.Trường Vinh, Nghệ An
           </span>
         </div>
+        {/* Mở menu */}
         {menuOpen && (
           <div
             className="home2-category-menu"
@@ -247,13 +309,25 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
               {rootCategories.map((category) => (
                 <button
                   type="button"
-                  key={category.Category_ID}
-                  className={`home2-category-menu__root${String(category.Category_ID) === String(activeCategory?.Category_ID) ? " is-active" : ""}`}
-                  onMouseEnter={() => setActiveCategoryId(category.Category_ID)}
-                  onFocus={() => setActiveCategoryId(category.Category_ID)}
-                  onClick={() => setActiveCategoryId(category.Category_ID)}
+                  key={category.category_id ?? category.Category_ID}
+                  className={`home2-category-menu__root${String(category.category_id ?? category.Category_ID) === String(activeCategory?.category_id ?? activeCategory?.Category_ID) ? " is-active" : ""}`}
+                  onMouseEnter={() =>
+                    setActiveCategoryId(
+                      category.category_id ?? category.Category_ID,
+                    )
+                  }
+                  onFocus={() =>
+                    setActiveCategoryId(
+                      category.category_id ?? category.Category_ID,
+                    )
+                  }
+                  onClick={() =>
+                    setActiveCategoryId(
+                      category.category_id ?? category.Category_ID,
+                    )
+                  }
                 >
-                  <span>{category.CategoryName}</span>
+                  <span>{category.categoryname ?? category.CategoryName}</span>
                   <span
                     className="home2-category-menu__chevron"
                     aria-hidden="true"
@@ -262,14 +336,9 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
                   </span>
                 </button>
               ))}
-              {!rootCategories.length && !categoriesError && (
+              {!rootCategories.length && (
                 <p className="home2-category-menu__state">
                   Đang tải danh mục...
-                </p>
-              )}
-              {categoriesError && (
-                <p className="home2-category-menu__state" role="alert">
-                  {categoriesError}
                 </p>
               )}
             </div>
@@ -277,33 +346,34 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
               {childGroups.map((group) => {
                 const descendants = categories.filter(
                   (category) =>
-                    String(category.Parent_ID) === String(group.Category_ID),
+                    String(category.parent_id ?? category.Parent_ID) ===
+                    String(group.category_id ?? group.Category_ID),
                 );
                 return (
                   <section
                     className="home2-category-menu__group"
-                    key={group.Category_ID}
+                    key={group.category_id ?? group.Category_ID}
                   >
                     <a
-                      href="#home2-products"
+                      href={'danh-muc/' + group.alias || `#${group.category_id ?? group.Category_ID}`}
                       onClick={() => setMenuOpen(false)}
                     >
-                      {group.CategoryName}
+                      {group.categoryname ?? group.CategoryName}
                     </a>
                     {descendants.map((category) => (
                       <a
                         className="home2-category-menu__leaf"
-                        href="#home2-products"
-                        key={category.Category_ID}
+                        href={'danh-muc/' + category.alias || `#${category.category_id ?? category.Category_ID}`}
+                        key={'danh-muc/' + category.category_id ?? category.Category_ID}
                         onClick={() => setMenuOpen(false)}
                       >
-                        {category.CategoryName}
+                        {category.categoryname ?? category.CategoryName}
                       </a>
                     ))}
                   </section>
                 );
               })}
-              {!activeCategory && !categoriesError && (
+              {!activeCategory && (
                 <p className="home2-category-menu__state">
                   Chưa có danh mục để hiển thị.
                 </p>
@@ -313,7 +383,11 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
               <span className="home2-category-menu__promo-tag">
                 GỢI Ý HÔM NAY
               </span>
-              <strong>{activeCategory?.CategoryName || "Khám phá Hogi"}</strong>
+              <strong>
+                {activeCategory?.categoryname ??
+                  activeCategory?.CategoryName ??
+                  "Khám phá Hogi"}
+              </strong>
               <p>Khám phá sản phẩm phù hợp cho nhu cầu làm đẹp của bạn.</p>
               <a href="#home2-products" onClick={() => setMenuOpen(false)}>
                 Khám phá ngay <span aria-hidden="true">›</span>

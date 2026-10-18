@@ -13,6 +13,9 @@ app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media
 const homeRoutes = require('./routes/users/Home_Route');
 app.use('/api/home', homeRoutes);
 
+const layoutRoutes = require('./routes/users/Layout_Route');
+app.use('/api/layout', layoutRoutes);
+
 const authRoutes = require('./routes/admin/Auth_Route');
 const requireAdmin = require('./middleware/requireAdmin');
 app.use('/api/auth', authRoutes);
