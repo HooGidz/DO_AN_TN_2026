@@ -135,7 +135,7 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
     <header className="home2-header">
       <div className="home2-shell home2-header__main">
         <Link
-          to="/"
+          to="/user/trang-chu"
           className="home2-logo"
           aria-label="Hogi Cosmetic trang chủ"
         >
@@ -280,14 +280,17 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
                 alt="diversity"
               />
             </span>{" "}
-            <strong>DANH MỤC</strong>
+            <strong style={{ fontWeight: "700" }}>DANH MỤC</strong>
           </button>
           {menus.map((menu) => (
-            <a href={menu.alias || `#${menu.menu_id || menu.Menu_ID}`} key={menu.menu_id ?? menu.Menu_ID}>
+            <a href={menu.alias || `#${menu.menu_id || menu.Menu_ID}`} key={menu.menu_id ?? menu.Menu_ID} style={{ textTransform: "uppercase" }}>
               {menu.name ?? menu.Name}
             </a>
           ))}
           <span>
+            <a href="#hi" style={{ fontWeight: "400" , paddingRight: "3px" }}>
+              Tải ứng dụng |
+            </a>
             <img
               width="20"
               height="16"
@@ -295,7 +298,7 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
               src="https://img.icons8.com/ios-filled/50/486d59/marker.png"
               alt="marker"
             />{" "}
-            182 Lê Duẩn, P.Trường Vinh, Nghệ An
+             182 Lê Duẩn, P.Trường Vinh, Nghệ An
           </span>
         </div>
         {/* Mở menu */}
@@ -355,7 +358,11 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
                     key={group.category_id ?? group.Category_ID}
                   >
                     <a
-                      href={'danh-muc/' + group.alias || `#${group.category_id ?? group.Category_ID}`}
+                      href={
+                        group.alias
+                          ? `/user/danh-muc/${group.alias}`
+                          : `#${group.category_id ?? group.Category_ID}`
+                      }
                       onClick={() => setMenuOpen(false)}
                     >
                       {group.categoryname ?? group.CategoryName}
@@ -363,8 +370,12 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
                     {descendants.map((category) => (
                       <a
                         className="home2-category-menu__leaf"
-                        href={'danh-muc/' + category.alias || `#${category.category_id ?? category.Category_ID}`}
-                        key={'danh-muc/' + category.category_id ?? category.Category_ID}
+                        href={
+                          category.alias
+                            ? `/user/danh-muc/${category.alias}`
+                            : `#${category.category_id ?? category.Category_ID}`
+                        }
+                        key={category.category_id ?? category.Category_ID}
                         onClick={() => setMenuOpen(false)}
                       >
                         {category.categoryname ?? category.CategoryName}

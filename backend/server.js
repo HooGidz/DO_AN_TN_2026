@@ -10,12 +10,19 @@ app.use(express.json());
 app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
 app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media')));
 
+// User Routes
 const homeRoutes = require('./routes/users/Home_Route');
 app.use('/api/home', homeRoutes);
 
 const layoutRoutes = require('./routes/users/Layout_Route');
 app.use('/api/layout', layoutRoutes);
 
+
+const userProductRoutes = require('./routes/users/Product_Route');
+app.use('/api/products', userProductRoutes);
+
+
+// Admin Routes
 const authRoutes = require('./routes/admin/Auth_Route');
 const requireAdmin = require('./middleware/requireAdmin');
 app.use('/api/auth', authRoutes);

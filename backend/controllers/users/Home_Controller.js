@@ -41,11 +41,11 @@ const getHomeData = async (req, res) => {
       ),
       // 1. Thương hiệu nổi bật
       pool.query(
-        'SELECT brand_id AS "Brand_ID", brandname AS "BrandName", logo AS "Logo", brandprodcutimage AS "BrandProductImage", banner AS "Banner", isfeatured AS "IsFeatured" FROM tbl_brand WHERE isactive = TRUE AND isfeatured = TRUE ORDER BY brandname, brand_id',
+        'SELECT brand_id AS "Brand_ID", brandname AS "BrandName", logo AS "Logo", brandproductimage AS "BrandProductImage", banner AS "Banner", isfeatured AS "IsFeatured" FROM tbl_brand WHERE isactive = TRUE AND isfeatured = TRUE ORDER BY brandname, brand_id',
       ),
       // 2. Thương hiệu có ảnh sản phẩm để hiển thị thành thẻ bên phải.
       pool.query(
-        'SELECT brand_id AS "Brand_ID", brandname AS "BrandName", logo AS "Logo", brandprodcutimage AS "BrandProductImage", banner AS "Banner", isfeatured AS "IsFeatured" FROM tbl_brand WHERE isactive = TRUE AND brandprodcutimage IS NOT NULL AND TRIM(brandprodcutimage) != \'\' ORDER BY brandname, brand_id',
+        'SELECT brand_id AS "Brand_ID", brandname AS "BrandName", logo AS "Logo", brandproductimage AS "BrandProductImage", banner AS "Banner", isfeatured AS "IsFeatured" FROM tbl_brand WHERE isactive = TRUE AND brandproductimage IS NOT NULL AND TRIM(brandproductimage) != \'\' ORDER BY brandname, brand_id',
       ),
       pool.query(
         'SELECT service.service_id AS "Service_ID", service.category_id AS "Category_ID", service.servicename AS "ServiceName", service.subtitle AS "Subtitle", service.price AS "Price", service.pricesale AS "PriceSale", service.imagemain AS "ImageMain", service.badgetext AS "BadgeText", service.description AS "Description", service.sessions AS "Sessions", service.duration AS "Duration", category.categoryname AS "CategoryName" FROM tbl_clinicservice service LEFT JOIN tbl_cliniccategory category ON category.category_id = service.category_id WHERE service.isactive = TRUE ORDER BY category.categoryname ASC, service.service_id ASC',

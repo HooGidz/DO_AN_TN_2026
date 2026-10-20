@@ -37,14 +37,14 @@ const parseBrandData = (body) => ({
 	isActive: isEnabled(body.isactive),
 	isFeatured: isEnabled(body.isfeatured, false),
 	removeLogo: ['1', 'true'].includes(String(body.remove_logo).toLowerCase()),
-	removeBrandProductImage: ['1', 'true'].includes(String(body.remove_brandprodcutimage).toLowerCase()),
+	removeBrandProductImage: ['1', 'true'].includes(String(body.remove_brandproductimage).toLowerCase()),
 	removeBanner: ['1', 'true'].includes(String(body.remove_banner).toLowerCase()),
 });
 
 const getBrands = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner FROM tbl_brand ORDER BY brandname, brand_id'
+			'SELECT brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandproductimage, banner FROM tbl_brand ORDER BY brandname, brand_id'
 		);
 		res.json(result.rows);
 	} catch (err) {
@@ -56,7 +56,7 @@ const getBrands = async (req, res) => {
 const getBrandById = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner FROM tbl_brand WHERE brand_id = $1',
+			'SELECT brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandproductimage, banner FROM tbl_brand WHERE brand_id = $1',
 			[req.params.id]
 		);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy thương hiệu' });
@@ -71,7 +71,7 @@ const createBrand = async (req, res) => {
 	const data = parseBrandData(req.body);
 	const uploadedFiles = getUploadedBrandFiles(req);
 	const logoFile = req.files?.logo?.[0];
-	const brandProductImageFile = req.files?.brandprodcutimage?.[0];
+	const brandProductImageFile = req.files?.brandproductimage?.[0];
 	const bannerFile = req.files?.banner?.[0];
 	if (!data.name) {
 		removeUploadedFiles(uploadedFiles);
@@ -80,7 +80,7 @@ const createBrand = async (req, res) => {
 
 	try {
 		const result = await pool.query(
-			'INSERT INTO tbl_brand (brandname, alias, logo, description, isactive, isfeatured, brandprodcutimage, banner) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner',
+			'INSERT INTO tbl_brand (brandname, alias, logo, description, isactive, isfeatured, brandproductimage, banner) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandproductimage, banner',
 			[data.name, slugify(data.name), logoFile ? `/media/brands/${logoFile.filename}` : null, data.description, data.isActive, data.isFeatured, brandProductImageFile ? `/media/brands/${brandProductImageFile.filename}` : null, bannerFile ? `/media/brands/${bannerFile.filename}` : null]
 		);
 		res.status(201).json(result.rows[0]);
@@ -96,7 +96,7 @@ const updateBrand = async (req, res) => {
 	const data = parseBrandData(req.body);
 	const uploadedFiles = getUploadedBrandFiles(req);
 	const logoFile = req.files?.logo?.[0];
-	const brandProductImageFile = req.files?.brandprodcutimage?.[0];
+	const brandProductImageFile = req.files?.brandproductimage?.[0];
 	const bannerFile = req.files?.banner?.[0];
 	if (!data.name) {
 		removeUploadedFiles(uploadedFiles);
@@ -104,14 +104,14 @@ const updateBrand = async (req, res) => {
 	}
 
 	try {
-		const current = await pool.query('SELECT logo, brandprodcutimage, banner FROM tbl_brand WHERE brand_id = $1', [req.params.id]);
+		const current = await pool.query('SELECT logo, brandproductimage, banner FROM tbl_brand WHERE brand_id = $1', [req.params.id]);
 		if (current.rows.length === 0) {
 			removeUploadedFiles(uploadedFiles);
 			return res.status(404).json({ message: 'Không tìm thấy thương hiệu' });
 		}
 
 		const previousLogo = current.rows[0].logo;
-		const previousBrandProductImage = current.rows[0].brandprodcutimage;
+		const previousBrandProductImage = current.rows[0].brandproductimage;
 		const previousBanner = current.rows[0].banner;
 		const logo = logoFile
 			? `/media/brands/${logoFile.filename}`
@@ -123,7 +123,7 @@ const updateBrand = async (req, res) => {
 			? `/media/brands/${bannerFile.filename}`
 			: data.removeBanner ? null : previousBanner;
 		const result = await pool.query(
-			'UPDATE tbl_brand SET brandname = $1, alias = $2, logo = $3, description = $4, isactive = $5, isfeatured = $6, brandprodcutimage = $7, banner = $8 WHERE brand_id = $9 RETURNING brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandprodcutimage, banner',
+			'UPDATE tbl_brand SET brandname = $1, alias = $2, logo = $3, description = $4, isactive = $5, isfeatured = $6, brandproductimage = $7, banner = $8 WHERE brand_id = $9 RETURNING brand_id, brandname, alias, logo, description, isactive, isfeatured, createdat, brandproductimage, banner',
 			[data.name, slugify(data.name), logo, data.description, data.isActive, data.isFeatured, brandProductImage, banner, req.params.id]
 		);
 
@@ -148,11 +148,11 @@ const deleteBrand = async (req, res) => {
 			return res.status(409).json({ message: 'Không thể xóa thương hiệu đang được sử dụng bởi sản phẩm' });
 		}
 		const result = await pool.query(
-			'DELETE FROM tbl_brand WHERE brand_id = $1 RETURNING brand_id, logo, brandprodcutimage, banner',
+			'DELETE FROM tbl_brand WHERE brand_id = $1 RETURNING brand_id, logo, brandproductimage, banner',
 			[req.params.id]
 		);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy thương hiệu' });
-		removeBrandImages([result.rows[0].logo, result.rows[0].brandprodcutimage, result.rows[0].banner]);
+		removeBrandImages([result.rows[0].logo, result.rows[0].brandproductimage, result.rows[0].banner]);
 		res.json({ message: 'Xóa thương hiệu thành công' });
 	} catch (err) {
 		console.error(err.message);
