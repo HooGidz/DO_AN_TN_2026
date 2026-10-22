@@ -1,0 +1,81 @@
+const pool = require('../../db');
+
+const getProductDetail = async (req, res) => {
+  const identifier = req.params.alias || req.params.id || req.params.slug;
+  try {
+    const productResult = await pool.query(
+      `SELECT product.*, brand.brandname, brand.logo AS brandlogo,
+        COALESCE((SELECT ARRAY_AGG(DISTINCT mapping.category_id)
+          FROM tbl_product_category_mapping mapping
+          WHERE mapping.product_id = product.product_id), ARRAY[]::integer[]) AS category_ids
+       FROM tbl_product product
+       LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id
+       WHERE product.product_id::text = $1 OR product.alias = $1
+       LIMIT 1`,
+      [identifier],
+    );
+    if (productResult.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy sản phẩm" });
+    }
+
+    const product = productResult.rows[0];
+    const [reviewsResult, relatedResult, clinicServicesResult] = await Promise.all([
+      pool.query(
+        `SELECT review.*, account.fullname AS account_fullname, account.username AS account_username
+         FROM tbl_productreview review
+         LEFT JOIN tbl_account account ON account.account_id = review.account_id
+         WHERE review.product_id = $1 AND review.isactive = TRUE
+         ORDER BY review.createddate DESC NULLS LAST, review.productreview_id DESC`,
+        [product.product_id],
+      ),
+      pool.query(
+        `SELECT DISTINCT product.product_id, product.name, product.alias, product.imagemain,
+          product.price, product.pricesale, product.star, brand.brandname
+         FROM tbl_product product
+         LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id
+         LEFT JOIN tbl_product_category_mapping mapping ON mapping.product_id = product.product_id
+         WHERE product.isactive = TRUE AND product.product_id <> $1
+           AND (product.brand_id = $2 OR mapping.category_id = ANY($3::integer[]))
+         ORDER BY product.product_id DESC LIMIT 8`,
+        [product.product_id, product.brand_id, product.category_ids],
+      ),
+      pool.query(
+        `SELECT service_id, category_id, servicename, subtitle, price, pricesale, imagemain, badgetext, sessions, duration
+         FROM tbl_clinicservice
+         WHERE isactive = TRUE
+         ORDER BY service_id DESC LIMIT 5`
+      ),
+    ]);
+    const gallery = [
+      product.imagemain,
+      ...(product.detail || "").match(/\/media\/products\/[a-zA-Z0-9._-]+/g) || [],
+    ].filter(Boolean).filter((image, index, images) => images.indexOf(image) === index);
+    const reviews = reviewsResult.rows;
+    const price = Number(product.pricesale ?? product.price ?? 0);
+    const originalPrice = Number(product.price ?? 0);
+
+    res.json({
+      success: true,
+      data: {
+        product: {
+          ...product,
+          gallery,
+          options: product.size ? String(product.size).split(",").map((value) => value.trim()).filter(Boolean) : [],
+          specs: {
+            sku: product.sku, barcode: product.barcode, origin: product.origin,
+            skintype: product.skintype, unit: product.unit, expirydate: product.expirydate,
+          },
+          discountPercent: originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0,
+          reviews, questions: [], reviewCount: reviews.length, questionCount: 0,
+        },
+        relatedProducts: relatedResult.rows,
+        clinicServices: clinicServicesResult.rows,
+      },
+    });
+  } catch (err) {
+    console.error("Lỗi khi lấy chi tiết sản phẩm:", err.message);
+    res.status(500).json({ success: false, message: "Lỗi Server khi lấy chi tiết sản phẩm" });
+  }
+};
+
+module.exports = { getProductDetail };

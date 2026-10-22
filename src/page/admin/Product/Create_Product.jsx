@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import RichTextEditor from "../../../component/RichTextEditor";
-import { appendEmbeddedImages } from "../../../utils/productDetailImages";
+import { appendProductRichTextImages } from "../../../utils/productDetailImages";
 
 import { authFetch as fetch } from "../apiFetch";
 
@@ -45,6 +45,23 @@ export default function CreateProduct() {
   const [previewImage, setPreviewImage] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showFloatingBtn, setShowFloatingBtn] = useState(true);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollHeight = document.documentElement.scrollHeight;
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const clientHeight = window.innerHeight;
+      if (scrollTop + clientHeight >= scrollHeight - 120) {
+        setShowFloatingBtn(false);
+      } else {
+        setShowFloatingBtn(true);
+      }
+    };
+    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -114,7 +131,14 @@ export default function CreateProduct() {
       Object.entries(productData).forEach(([key, value]) => {
         if (key !== "category_ids") data.append(key, value);
       });
-      data.set("detail", await appendEmbeddedImages(data, formData.detail));
+      const richTextFields = await appendProductRichTextImages(data, [
+        { name: "detail", value: formData.detail },
+        { name: "ingredients", value: formData.ingredients },
+        { name: "usageguide", value: formData.usageguide },
+      ]);
+      data.set("detail", richTextFields.detail);
+      data.set("ingredients", richTextFields.ingredients);
+      data.set("usageguide", richTextFields.usageguide);
       data.append("category_ids", JSON.stringify(formData.category_ids));
       if (image) data.append("image", image);
       const response = await fetch(`${API_URL}/api/product`, {
@@ -142,6 +166,17 @@ export default function CreateProduct() {
           </div>
         )}
         <form onSubmit={handleSubmit} encType="multipart/form-data">
+          {showFloatingBtn && (
+            <div style={{ position: 'fixed', top: '85px', right: '30px', zIndex: 1050 }}>
+              <button
+                type="submit"
+                className="btn btn-primary shadow-lg px-3 py-2"
+                disabled={isSubmitting || formData.category_ids.length === 0}
+              >
+                {isSubmitting ? 'Đang thêm...' : 'Thêm sản phẩm'}
+              </button>
+            </div>
+          )}
           <div className="pb-3">
             <label htmlFor="name" className="form-label">
               Tên sản phẩm
@@ -410,13 +445,13 @@ export default function CreateProduct() {
               <label htmlFor="ingredients" className="form-label">
                 Thành phần
               </label>
-              <textarea
+              <RichTextEditor
                 id="ingredients"
-                name="ingredients"
-                className="form-control"
-                rows="2"
                 value={formData.ingredients}
-                onChange={handleChange}
+                onChange={(value) =>
+                  setFormData((current) => ({ ...current, ingredients: value }))
+                }
+                placeholder="Nhập thành phần sản phẩm..."
               />
             </div>
           </div>
@@ -495,13 +530,13 @@ export default function CreateProduct() {
             <label htmlFor="usageguide" className="form-label">
               Hướng dẫn sử dụng
             </label>
-            <textarea
+            <RichTextEditor
               id="usageguide"
-              name="usageguide"
-              className="form-control"
-              rows="6"
               value={formData.usageguide}
-              onChange={handleChange}
+              onChange={(value) =>
+                setFormData((current) => ({ ...current, usageguide: value }))
+              }
+              placeholder="Nhập hướng dẫn sử dụng..."
             />
           </div>
           <div className="d-flex flex-wrap gap-4 pb-3">

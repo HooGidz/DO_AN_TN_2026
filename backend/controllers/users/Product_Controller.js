@@ -250,7 +250,6 @@ const getProductById = async (req, res) => {
   }
 };
 
-
 const getProductFilters = async (req, res) => {
   try {
     const [c, b] = await Promise.all([

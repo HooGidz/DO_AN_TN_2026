@@ -17,9 +17,11 @@ app.use('/api/home', homeRoutes);
 const layoutRoutes = require('./routes/users/Layout_Route');
 app.use('/api/layout', layoutRoutes);
 
-
 const userProductRoutes = require('./routes/users/Product_Route');
 app.use('/api/products', userProductRoutes);
+
+const productDetailRoutes = require('./routes/users/ProductDetail_Route');
+app.use('/api/products', productDetailRoutes);
 
 
 // Admin Routes

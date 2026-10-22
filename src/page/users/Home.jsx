@@ -32,6 +32,7 @@ const fallbackCategories = [
 }));
 function ProductCard({ product, index, onAddToCart, compact = false }) {
   const productId = product.Product_ID ?? product.product_id ?? index;
+  const productAlias = product.alias ?? product.Alias ?? String(productId);
   const image = home2ImageUrl(
     product.ImageMain ?? product.imagemain,
     "products",
@@ -45,7 +46,7 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
     <article
       className={`home2-product-card${compact ? " home2-product-card--compact" : ""}`}
     >
-      <Link className="home2-product-card__image" to={`/san-pham/${productId}`}>
+      <Link className="home2-product-card__image" to={`/san-pham/${productAlias}`}>
         {image ? (
           <img
             src={image}
@@ -65,7 +66,7 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
         </span>
         <Link
           className="home2-product-card__name"
-          to={`/san-pham/${productId}`}
+          to={`/san-pham/${productAlias}`}
         >
           {product.Name ?? product.name ?? "Sản phẩm"}
         </Link>

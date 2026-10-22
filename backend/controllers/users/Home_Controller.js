@@ -25,19 +25,19 @@ const getHomeData = async (req, res) => {
         'SELECT banner_id AS "Banner_ID", title AS "Name", image AS "Image" FROM tbl_banner WHERE isactive = TRUE ORDER BY position, banner_id',
       ),
       pool.query(
-        'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE AND product.isbestseller = TRUE ORDER BY product.product_id DESC LIMIT 8',
+        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE AND product.isbestseller = TRUE ORDER BY product.product_id DESC LIMIT 8',
       ),
       pool.query(
-        'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE ORDER BY product.product_id DESC LIMIT 12',
+        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE ORDER BY product.product_id DESC LIMIT 12',
       ),
       pool.query(
-        'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE AND product.isnew = TRUE ORDER BY product.product_id DESC LIMIT 9',
+        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE AND product.isnew = TRUE ORDER BY product.product_id DESC LIMIT 9',
       ),
       pool.query(
-        'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE ORDER BY product.star DESC NULLS LAST, product.product_id DESC LIMIT 9',
+        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE ORDER BY product.star DESC NULLS LAST, product.product_id DESC LIMIT 9',
       ),
       pool.query(
-        'SELECT product.product_id AS "Product_ID", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id INNER JOIN tbl_productreview review ON review.product_id = product.product_id AND review.isactive = TRUE WHERE product.isactive = TRUE GROUP BY product.product_id, brand.brandname ORDER BY AVG(review.star) DESC NULLS LAST, product.product_id DESC LIMIT 9',
+        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id INNER JOIN tbl_productreview review ON review.product_id = product.product_id AND review.isactive = TRUE WHERE product.isactive = TRUE GROUP BY product.product_id, brand.brandname ORDER BY AVG(review.star) DESC NULLS LAST, product.product_id DESC LIMIT 9',
       ),
       // 1. Thương hiệu nổi bật
       pool.query(

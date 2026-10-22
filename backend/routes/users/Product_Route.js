@@ -19,6 +19,4 @@ router.get('/sizes', getSizes);
 router.get('/origins', getOrigins);
 router.get('/bestsellers', getBestSellerProducts);
 router.get('/', getProducts);
-router.get('/:id', getProductById);
-
 module.exports = router;

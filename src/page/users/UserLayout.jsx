@@ -283,12 +283,16 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
             <strong style={{ fontWeight: "700" }}>DANH MỤC</strong>
           </button>
           {menus.map((menu) => (
-            <a href={menu.alias || `#${menu.menu_id || menu.Menu_ID}`} key={menu.menu_id ?? menu.Menu_ID} style={{ textTransform: "uppercase" }}>
+            <a
+              href={menu.alias || `#${menu.menu_id || menu.Menu_ID}`}
+              key={menu.menu_id ?? menu.Menu_ID}
+              style={{ textTransform: "uppercase" }}
+            >
               {menu.name ?? menu.Name}
             </a>
           ))}
           <span>
-            <a href="#hi" style={{ fontWeight: "400" , paddingRight: "3px" }}>
+            <a href="#hi" style={{ fontWeight: "400", paddingRight: "3px" }}>
               Tải ứng dụng |
             </a>
             <img
@@ -298,7 +302,7 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
               src="https://img.icons8.com/ios-filled/50/486d59/marker.png"
               alt="marker"
             />{" "}
-             182 Lê Duẩn, P.Trường Vinh, Nghệ An
+            182 Lê Duẩn, P.Trường Vinh, Nghệ An
           </span>
         </div>
         {/* Mở menu */}
@@ -707,7 +711,7 @@ function UserFooter() {
               </b>{" "}
               TÌM CHI NHÁNH
             </span>
-            <strong>Hệ thống Hogi</strong>
+            <strong>Hệ thống HooGi</strong>
           </a>
         </div>
       </div>
@@ -729,18 +733,18 @@ function UserFooter() {
           </section>
 
           <section className="home2-footer__column">
-            <h2>VỀ HOGI.VN</h2>
-            <a href="#home2-footer">Giới thiệu Hogi.vn</a>
+            <h2>VỀ HOOGI.VN</h2>
+            <a href="#home2-footer">Giới thiệu HooGi.vn</a>
             <a href="#home2-footer">Chính sách bảo mật</a>
             <a href="#home2-footer">Điều khoản sử dụng</a>
-            <a href="#home2-footer">Hogi cẩm nang</a>
+            <a href="#home2-footer">HooGi cẩm nang</a>
             <a href="#home2-footer">Tuyển dụng</a>
             <a href="#home2-footer">Liên hệ</a>
           </section>
 
           <section className="home2-footer__column home2-footer__column--partners">
             <h2>HỢP TÁC &amp; LIÊN KẾT</h2>
-            <a href="#home2-clinic">Hogi Clinic</a>
+            <a href="#home2-clinic">HooGi Clinic</a>
             <a href="#home2-clinic">DermaHair</a>
             <div className="home2-footer__socials" aria-label="Mạng xã hội">
               <a href="https://www.facebook.com/" aria-label="Facebook">
@@ -755,8 +759,8 @@ function UserFooter() {
                 <img
                   width="36"
                   height="36"
-                  src="https://img.icons8.com/3d-fluency/94/instagram-logo.png"
-                  alt="instagram-logo"
+                  src="https://img.icons8.com/3d-fluency/94/instagram-new--v1.png"
+                  alt="instagram-new--v1"
                 />
               </a>
               <a href="https://www.tiktok.com/" aria-label="TikTok">
@@ -907,10 +911,10 @@ function UserFooter() {
               <button type="submit">Đăng ký</button>
             </form>
             <div className="home2-footer__apps">
-              <Link to="/" aria-label="Hogi Cosmetic">
+              <Link to="/" aria-label="HooGi Cosmetic">
                 <img
                   src="/frontend/img/logo-hogi-cosmetic-2.png"
-                  alt="Hogi Cosmetic"
+                  alt="HooGi Cosmetic"
                   loading="lazy"
                 />
               </Link>
@@ -923,7 +927,7 @@ function UserFooter() {
                       src="https://img.icons8.com/3d-fluency/94/app-store-ios.png"
                       alt="app-store-ios"
                     />
-                  </span>{" "}
+                  </span>
                   App Store
                 </a>
                 <a href="#home2-footer">
@@ -934,7 +938,7 @@ function UserFooter() {
                       src="https://img.icons8.com/external-tal-revivo-color-tal-revivo/24/external-square-play-button-for-android-application-store-logo-color-tal-revivo.png"
                       alt="external-square-play-button-for-android-application-store-logo-color-tal-revivo"
                     />
-                  </span>{" "}
+                  </span>
                   Google play
                 </a>
               </div>
@@ -1021,6 +1025,45 @@ function UserFooter() {
   );
 }
 
+function ScrollToTopButton() {
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 300);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return (
+    <button
+      type="button"
+      className={`scroll-to-top ${showScrollTop ? "is-visible" : ""}`}
+      onClick={scrollToTop}
+      aria-label="Cuộn lên đầu trang"
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="m18 15-6-6-6 6" />
+      </svg>
+    </button>
+  );
+}
+
 function UserLayout() {
   const [cartCount, setCartCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
@@ -1045,6 +1088,7 @@ function UserLayout() {
         }}
       />
       <UserFooter />
+      <ScrollToTopButton />
     </div>
   );
 }

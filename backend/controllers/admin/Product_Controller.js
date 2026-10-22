@@ -56,6 +56,32 @@ const resolveDetailImages = (detail, files) => {
 	return resolved;
 };
 
+const resolveProductRichTextImages = (data, files) => {
+	const referenced = new Set();
+	let invalidPlaceholder = false;
+	const fields = ['detail', 'ingredients', 'usageguide'];
+	const resolvedData = { ...data };
+
+	fields.forEach((field) => {
+		resolvedData[field] = (data[field] || '').replace(/__PRODUCT_DETAIL_IMAGE_(\d+)__/g, (placeholder, indexText) => {
+			const index = Number(indexText);
+			if (!files[index]) {
+				invalidPlaceholder = true;
+				return placeholder;
+			}
+			referenced.add(index);
+			return `/media/product-details/${files[index].filename}`;
+		});
+	});
+
+	if (invalidPlaceholder || referenced.size !== files.length) {
+		const error = new Error('Ảnh trong nội dung không hợp lệ');
+		error.code = 'INVALID_DETAIL_IMAGES';
+		throw error;
+	}
+	return resolvedData;
+};
+
 const localDetailImages = (detail) => [
 	...new Set((detail || '').match(/\/media\/product-details\/[a-zA-Z0-9._-]+/g) || []),
 ];
@@ -166,7 +192,7 @@ const createProduct = async (req, res) => {
 	try {
 		const data = parseProductData(req.body);
 		const detailImages = req.files?.detail_images || [];
-		data.detail = resolveDetailImages(data.detail, detailImages);
+		Object.assign(data, resolveProductRichTextImages(data, detailImages));
 		const validationError = validateProductData(data);
 		if (validationError) {
 			removeUploadedFiles(req);
@@ -208,7 +234,7 @@ const updateProduct = async (req, res) => {
 	try {
 		const data = parseProductData(req.body);
 		const detailImages = req.files?.detail_images || [];
-		data.detail = resolveDetailImages(data.detail, detailImages);
+		Object.assign(data, resolveProductRichTextImages(data, detailImages));
 		const validationError = validateProductData(data);
 		if (validationError) {
 			removeUploadedFiles(req);

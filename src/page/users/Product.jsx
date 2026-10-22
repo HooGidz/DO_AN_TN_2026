@@ -13,168 +13,6 @@ const getImageUrl = (image) => {
     : `${baseUrl}/media/products/${image}`;
 };
 
-const logos = [
-  "CeraVe",
-  "COCOON",
-  "dear Klairs",
-  "BIODERMA",
-  "Cetaphil",
-  "L'ORÉAL",
-  "LA ROCHE-POSAY",
-  "SKIN1004",
-  "Vichy",
-  "Innisfree",
-  "The Ordinary",
-  "3CE",
-  "Bioderma",
-];
-const filters = [
-  [
-    "THƯƠNG HIỆU",
-    [
-      "B.O.M(248)",
-      "Cocoon(208)",
-      "Maybelline(171)",
-      "3CE(154)",
-      "Vacosi(153)",
-      "L'Oreal(152)",
-      "Silkygirl(135)",
-    ],
-  ],
-  [
-    "TÌNH TRẠNG TÓC",
-    [
-      "Tóc khô xơ và hư tổn (140)",
-      "Tóc dễ gãy rụng, mỏng và xẹp (121)",
-      "Tóc dầu bết (67)",
-      "Tóc xơ rối và khó vào nếp (55)",
-      "Da đầu gàu ngứa (42)",
-    ],
-  ],
-  [
-    "PHÂN LOẠI",
-    ["Có cồn (32)", "Dạng dầu (25)", "Không cồn (8)", "Vật lý (7)"],
-  ],
-  [
-    "DÒNG SẢN PHẨM",
-    [
-      "Sản phẩm mới (26)",
-      "Cấp ẩm (16)",
-      "Phục hồi (163)",
-      "Sản phẩm chăm sóc (85)",
-      "Ngừa rụng tóc (19)",
-    ],
-  ],
-  [
-    "NHÓM HƯƠNG",
-    [
-      "Hương hoa cỏ (18)",
-      "Hương phương Đông (10)",
-      "Hương gỗ (18)",
-      "Hương trái cây (10)",
-    ],
-  ],
-  [
-    "NỒNG ĐỘ NƯỚC HOA",
-    [
-      "Eau de Parfum (E.D.P)",
-      "Eau de Toilette (E.D.T)",
-      "Fragrance Mist/Body Spray",
-    ],
-  ],
-  [
-    "VẤN ĐỀ VỀ DA",
-    [
-      "Da lão, nhăn, nứt (9)",
-      "Da mụn, sần, không đều màu (6)",
-      "Da dầu, lỗ chân lông to (6)",
-      "Da nhạy cảm, kích ứng (4)",
-    ],
-  ],
-  [
-    "DUNG TÍCH",
-    [
-      "Fullsize (352)",
-      "Combo (500)",
-      "1 miếng (162)",
-      "Mini size (203)",
-      "Cỡ lớn (55)",
-    ],
-  ],
-  [
-    "THÀNH PHẦN NỔI BẬT",
-    [
-      "Hyaluronic Acid (29)",
-      "Niacinamide (16)",
-      "BHA (Salicylic Acid) (15)",
-      "Chống oxy hóa (14)",
-    ],
-  ],
-  [
-    "LOẠI DA",
-    [
-      "Da thường/hỗn hợp da dầu (11)",
-      "Da dầu (9)",
-      "Da thường/hỗn hợp da khô (5)",
-      "Da khô (5)",
-      "Da nhạy cảm (4)",
-    ],
-  ],
-  [
-    "CÔNG DỤNG CHÍNH",
-    [
-      "Làm sáng và đều màu da (8)",
-      "Dưỡng ẩm và cấp nước (6)",
-      "Ngừa nám, đồi mồi (5)",
-      "Làm dịu, phục hồi và tái tạo da (2)",
-    ],
-  ],
-  ["MÀU SẮC", ["Hồng (162)", "Nâu (98)", "Đỏ (93)", "Đen (68)", "Cam (41)"]],
-  [
-    "LOẠI SẢN PHẨM",
-    [
-      "Mặt nạ giấy (64)",
-      "Sữa rửa mặt (27)",
-      "Kem chống nắng (26)",
-      "Serum (16)",
-      "Sữa tắm (14)",
-    ],
-  ],
-  [
-    "KẾT CẤU",
-    [
-      "Mặt nạ (30)",
-      "Dạng nước (38)",
-      "Dạng muối (8)",
-      "Miếng (28)",
-      "Dạng serum (22)",
-    ],
-  ],
-  [
-    "GIỚI TÍNH",
-    ["Unisex (87)", "Nữ (60)", "Nam (22)", "Bé trai và bé gái (7)"],
-  ],
-  [
-    "ĐẶC TÍNH",
-    [
-      "Dạng kem (71)",
-      "Dạng lỏng (140)",
-      "Hương thảo mộc (33)",
-      "Không cồn (22)",
-      "Chống nắng phổ rộng (10)",
-    ],
-  ],
-  [
-    "XUẤT XỨ THƯƠNG HIỆU",
-    [
-      "Hàn Quốc (684)",
-      "Mỹ (558)",
-      "Việt Nam (109)",
-      "Nhật Bản (85)",
-      "Pháp (712)",
-    ],
-  ],
-];
 export default function Product() {
   const { setCartCount } = useOutletContext() || { setCartCount: () => {} };
   const { alias } = useParams();
@@ -588,6 +426,7 @@ export default function Product() {
 // Sản phẩm
 function Card({ product, index, onCart = () => {}, compact = false }) {
   const id = product.product_id ?? product.Product_ID ?? index;
+  const alias = product.alias ?? product.Alias ?? String(id);
   const name = product.name ?? product.Name ?? "";
   const brand = product.brandname ?? product.Brands ?? product.brands ?? "";
   const original = Number(product.price ?? product.Price ?? 0);
@@ -608,7 +447,7 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
     <article
       className={`catalog-card ${compact ? "catalog-card--compact" : ""}`}
     >
-      <Link to={`/san-pham/${id}`} className="card-image">
+      <Link to={`/san-pham/${alias}`} className="card-image">
         {/* <span className="time-badge">DUY NHẤT 9H - 24H</span> */}
         <span className="sale-badge">
           {discount > 0 ? `-${discount}%` : "ƯU ĐÃI"}
@@ -623,11 +462,11 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
       </Link>
       <div className="card-content">
         <p>Tặng quà hấp dẫn khi mua sản phẩm</p>
-        <Link className="card-name" to={`/san-pham/${id}`}>
-          <span class="home2-product-card__brand">{brand}</span>
+        <Link className="card-name" to={`/san-pham/${alias}`}>
+          <span className="home2-product-card__brand">{brand}</span>
           <a
-            class="home2-product-card__name"
-            href={`/san-pham/${id}`}
+            className="home2-product-card__name"
+            href={`/san-pham/${alias}`}
             data-discover="true"
           >
             {name}
