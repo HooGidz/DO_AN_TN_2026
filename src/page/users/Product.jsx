@@ -465,7 +465,6 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
         <p>Tặng quà hấp dẫn khi mua sản phẩm</p>
         <Link className="card-name" to={`/san-pham/${alias}`}>
           <span className="home2-product-card__brand">{brand}</span>
-          {englishName && <small className="product-card-english-name">{englishName}</small>}
           <a
             className="home2-product-card__name"
             href={`/san-pham/${alias}`}

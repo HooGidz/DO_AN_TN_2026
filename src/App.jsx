@@ -42,6 +42,10 @@ import EditBlogComment from './page/admin/BlogComment/Edit_BlogComment';
 import AllProductReview from './page/admin/ProductReview/All_ProductReview';
 import CreateProductReview from './page/admin/ProductReview/Create_ProductReview';
 import EditProductReview from './page/admin/ProductReview/Edit_ProductReview';
+import AllProductQA from './page/admin/ProductQA/All_ProductQA';
+import CreateProductQA from './page/admin/ProductQA/Create_ProductQA';
+import EditProductQA from './page/admin/ProductQA/Edit_ProductQA';
+
 import AllInventory from './page/admin/Inventory/All_Inventory';
 import CreateInventory from './page/admin/Inventory/Create_Inventory';
 import EditInventory from './page/admin/Inventory/Edit_Inventory';
@@ -90,6 +94,10 @@ function App() {
           <Route path="product-review" element={<AllProductReview />} />
           <Route path="create-product-review" element={<CreateProductReview />} />
           <Route path="edit-product-review/:id" element={<EditProductReview />} />
+          <Route path="product-qa" element={<AllProductQA />} />
+          <Route path="create-product-qa" element={<CreateProductQA />} />
+          <Route path="edit-product-qa/:id" element={<EditProductQA />} />
+
           <Route path="inventory" element={<AllInventory />} />
           <Route path="inventory/new" element={<CreateInventory />} />
           <Route path="inventory/:id/edit" element={<EditInventory />} />
