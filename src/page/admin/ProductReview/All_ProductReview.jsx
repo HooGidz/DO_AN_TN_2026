@@ -83,7 +83,10 @@ export default function AllProductReview() {
                 <td className="text-wrap" style={{ minWidth: '220px', maxWidth: '360px' }}>{review.reviewcontent || '—'}</td>
                 <td>{review.images ? <img src={getImageUrl(review.images)} alt={`Ảnh đánh giá ${review.productreview_id}`} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : '—'}</td>
                 <td>{review.isverifiedpurchase ? 'Có' : 'Không'}</td>
-                <td className="text-wrap" style={{ minWidth: '180px', maxWidth: '300px' }}>{review.reply || '—'}</td>
+                <td className="text-wrap" style={{ minWidth: '180px', maxWidth: '300px' }}>
+                  {review.reply || '—'}
+                  {review.replydate && <small className="d-block text-muted">{new Date(review.replydate).toLocaleString('vi-VN')}</small>}
+                </td>
                 <td>{review.star ?? '—'}</td>
                 <td>{review.isactive ? <span className="badge bg-label-primary">Hiển thị</span> : <span className="badge bg-label-secondary">Ẩn</span>}</td>
                 <td>

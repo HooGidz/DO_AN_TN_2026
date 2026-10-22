@@ -23,7 +23,18 @@ const PRODUCT_TABS = [
 ];
 
 function imageUrl(path) {
-  return path.startsWith("http") ? path : `${API_URL}${path}`;
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  return path.startsWith("/") ? `${API_URL}${path}` : `${API_URL}/${path}`;
+}
+
+function getInitials(name) {
+  if (!name) return "?";
+  const parts = String(name).trim().split(/\s+/);
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 function scrollToProductSection(sectionId) {
@@ -202,7 +213,7 @@ function ProductDetail() {
       setError("");
       try {
         const response = await axios.get(
-          `${API_URL}/api/products/${encodeURIComponent(alias)}`,
+          `${API_URL}/api/product-detail/${encodeURIComponent(alias)}`,
         );
         if (active) {
           const data = response.data?.data || {};
@@ -852,7 +863,7 @@ function ReviewSection({ reviews }) {
   return (
     <section className="content-section review-section" id="section-danhgia">
       <div className="section-heading">
-        <h2>Đánh giá sản phẩm</h2>
+        <h2>Đánh giá <small>({reviews.length})</small></h2>
         <button className="outline-button">Viết đánh giá</button>
       </div>
       <div className="review-summary">
@@ -900,12 +911,23 @@ function ReviewSection({ reviews }) {
             </div>
             <div className="review-stars">{"★".repeat(review.star || 0)}</div>
             <p>{review.reviewcontent}</p>
+            <img src={imageUrl(review.images)} alt="Review" />
             <div className="admin-reply">
-              <b>Hasaki phản hồi</b>
+              <b>HooGi</b>
               <span>
-                Cảm ơn bạn đã tin tưởng và dành thời gian đánh giá sản phẩm.
-                Hasaki rất vui khi sản phẩm phù hợp với làn da của bạn.
+                {review.reply || "Chưa có phản hồi từ HooGi."}
               </span>
+              <small style={{ color: "#9c9898", fontSize: "12px" }}>
+                {review.replydate
+                  ? new Date(review.replydate).toLocaleString("vi-VN", {
+                      year: "numeric",
+                      month: "2-digit",
+                      day: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : ""}
+              </small>
             </div>
           </article>
         ))}
@@ -939,16 +961,53 @@ function QuestionsSection({ questions }) {
         />
         <button>Gửi câu hỏi</button>
       </form>
-      {questions.map((item, index) => (
-        <article className="question-item" key={item.id || index}>
-          <b>{item.question || item.content}</b>
-          <small>Khách hàng hỏi</small>
-          <div className="official-answer">
-            <strong>Hasaki</strong>
-            <p>{item.answer || item.reply}</p>
-          </div>
-        </article>
-      ))}
+      {questions.map((item, index) => {
+        const userName = item.account_fullname || item.account_username || "Khách hàng";
+        return (
+          <article className="question-item" key={item.qa_id || item.id || index}>
+            <div className="qa-item-header">
+              <div className="qa-avatar">{getInitials(userName)}</div>
+              <div className="question-body">
+                <div className="qa-user-name">{userName}</div>
+                <div className="qa-question-content">{item.question}</div>
+                <div className="qa-meta">
+                  <span className="qa-date">
+                    {item.createdat
+                      ? new Date(item.createdat).toLocaleString("vi-VN", {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : ""}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {item.answer && (
+              <div className="answer-wrapper">
+                <div className="answer-shop-name">HooGi</div>
+                <div className="answer-content">{item.answer}</div>
+                <div className="qa-meta">
+                  <span className="qa-date">
+                    {item.answeredat
+                      ? new Date(item.answeredat).toLocaleString("vi-VN", {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : ""}
+                  </span>
+                </div>
+              </div>
+            )}
+          </article>
+        );
+      })}
     </section>
   );
 }

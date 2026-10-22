@@ -106,7 +106,7 @@ const createProductReview = async (req, res) => {
 
 	try {
 		const result = await pool.query(
-			'INSERT INTO tbl_productreview (product_id, account_id, order_id, reviewername, phone, email, createddate, reviewcontent, images, isverifiedpurchase, reply, star, isactive) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamp, CURRENT_TIMESTAMP), $8, $9, $10, $11, $12, $13) RETURNING *',
+			'INSERT INTO tbl_productreview (product_id, account_id, order_id, reviewername, phone, email, createddate, reviewcontent, images, isverifiedpurchase, reply, replydate, star, isactive) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamp, CURRENT_TIMESTAMP), $8, $9, $10, $11, CASE WHEN NULLIF(BTRIM($11), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, $12, $13) RETURNING *',
 			[review.productId, review.accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, req.file ? `/media/product-reviews/${req.file.filename}` : null, review.isVerifiedPurchase, review.reply, review.star, review.isActive]
 		);
 		res.status(201).json(result.rows[0]);
@@ -137,7 +137,7 @@ const updateProductReview = async (req, res) => {
 			? `/media/product-reviews/${req.file.filename}`
 			: removeImage ? null : current.rows[0].images;
 		const result = await pool.query(
-			'UPDATE tbl_productreview SET product_id = $1, account_id = $2, order_id = $3, reviewername = $4, phone = $5, email = $6, createddate = $7::timestamp, reviewcontent = $8, images = $9, isverifiedpurchase = $10, reply = $11, star = $12, isactive = $13 WHERE productreview_id = $14 RETURNING *',
+			'UPDATE tbl_productreview SET product_id = $1, account_id = $2, order_id = $3, reviewername = $4, phone = $5, email = $6, createddate = $7::timestamp, reviewcontent = $8, images = $9, isverifiedpurchase = $10, reply = $11, replydate = CASE WHEN NULLIF(BTRIM($11), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, star = $12, isactive = $13 WHERE productreview_id = $14 RETURNING *',
 			[review.productId, review.accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, imagePath, review.isVerifiedPurchase, review.reply, review.star, review.isActive, req.params.id]
 		);
 		if (req.file || removeImage) removeReviewImage(current.rows[0].images);

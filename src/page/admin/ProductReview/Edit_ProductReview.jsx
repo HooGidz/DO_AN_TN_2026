@@ -21,7 +21,7 @@ export default function EditProductReview() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [options, setOptions] = useState({ products: [], accounts: [], orders: [] });
-  const [formData, setFormData] = useState({ product_id: '', account_id: '', order_id: '', reviewername: '', phone: '', email: '', createddate: '', reviewcontent: '', isverifiedpurchase: false, reply: '', star: '', isactive: true });
+  const [formData, setFormData] = useState({ product_id: '', account_id: '', order_id: '', reviewername: '', phone: '', email: '', createddate: '', reviewcontent: '', isverifiedpurchase: false, reply: '', replydate: '', star: '', isactive: true });
   const [imageFile, setImageFile] = useState(null);
   const [storedImage, setStoredImage] = useState('');
   const [previewImage, setPreviewImage] = useState('');
@@ -57,6 +57,7 @@ export default function EditProductReview() {
           reviewcontent: review.reviewcontent ?? '',
           isverifiedpurchase: review.isverifiedpurchase === null || review.isverifiedpurchase === undefined ? '' : review.isverifiedpurchase ? '1' : '0',
           reply: review.reply ?? '',
+          replydate: review.replydate ?? '',
           star: review.star === null || review.star === undefined ? '' : String(review.star),
           isactive: review.isactive === true || Number(review.isactive) === 1,
         });
@@ -187,6 +188,7 @@ export default function EditProductReview() {
         <div className="pb-3">
           <label htmlFor="reply" className="form-label">Phản hồi</label>
           <textarea id="reply" name="reply" className="form-control" rows="4" value={formData.reply} onChange={handleChange} />
+          {formData.replydate && <div className="form-text">Ngày phản hồi: {new Date(formData.replydate).toLocaleString('vi-VN')}</div>}
         </div>
         <div className="form-check pb-3">
           <input id="isactive" name="isactive" className="form-check-input" type="checkbox" checked={formData.isactive} onChange={handleChange} />

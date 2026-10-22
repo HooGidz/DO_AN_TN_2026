@@ -19,7 +19,7 @@ const getProductDetail = async (req, res) => {
     }
 
     const product = productResult.rows[0];
-    const [reviewsResult, relatedResult, clinicServicesResult, categoriesResult] = await Promise.all([
+    const [reviewsResult, relatedResult, clinicServicesResult, categoriesResult, questionsResult] = await Promise.all([
       pool.query(
         `SELECT review.*, account.fullname AS account_fullname, account.username AS account_username
          FROM tbl_productreview review
@@ -71,12 +71,21 @@ const getProductDetail = async (req, res) => {
         ORDER BY leaf_id`,
         [product.category_ids],
       ),
+      pool.query(
+        `SELECT qa.*, account.fullname AS account_fullname, account.username AS account_username
+         FROM tbl_productqa qa
+         LEFT JOIN tbl_account account ON account.account_id = qa.account_id
+         WHERE qa.product_id = $1 AND qa.isactive = TRUE
+         ORDER BY qa.createdat DESC NULLS LAST, qa.qa_id DESC`,
+        [product.product_id],
+      ),
     ]);
     const gallery = [
       product.imagemain,
       ...(product.detail || "").match(/\/media\/products\/[a-zA-Z0-9._-]+/g) || [],
     ].filter(Boolean).filter((image, index, images) => images.indexOf(image) === index);
     const reviews = reviewsResult.rows;
+    const questions = questionsResult.rows;
     const price = Number(product.pricesale ?? product.price ?? 0);
     const originalPrice = Number(product.price ?? 0);
 
@@ -92,7 +101,7 @@ const getProductDetail = async (req, res) => {
             skintype: product.skintype, unit: product.unit, expirydate: product.expirydate,
           },
           discountPercent: originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0,
-          reviews, questions: [], reviewCount: reviews.length, questionCount: 0,
+          reviews, questions, reviewCount: reviews.length, questionCount: questions.length,
           categoryPaths: categoriesResult.rows.map((row) => row.path),
         },
         relatedProducts: relatedResult.rows,

@@ -64,7 +64,7 @@ export default function CreateProductReview() {
 
   return (
     <div className="p-3">
-      <h1 className="mb-3">Thêm đánh giá sản phẩm</h1>
+      <h1 className="pb-2">Thêm đánh giá sản phẩm</h1>
       {message && <div className="alert alert-danger" role="alert">{message}</div>}
       <form onSubmit={handleSubmit}>
         <div className="pb-3">
@@ -110,10 +110,10 @@ export default function CreateProductReview() {
               {[5, 4, 3, 2, 1].map((star) => <option key={star} value={star}>{star}</option>)}
             </select>
           </div>
-          <div className="col-md-8 pb-3">
+          {/* <div className="col-md-8 pb-3">
             <label htmlFor="createddate" className="form-label">Ngày tạo</label>
             <input id="createddate" name="createddate" type="datetime-local" className="form-control" value={formData.createddate} onChange={handleChange} />
-          </div>
+          </div> */}
         </div>
         <div className="pb-3">
           <label htmlFor="reviewcontent" className="form-label">Nội dung đánh giá</label>
