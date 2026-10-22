@@ -73,13 +73,14 @@ export default function AllProduct() {
             {loading ? <tr><td colSpan="11">Đang tải dữ liệu...</td></tr> : products.length === 0 ? <tr><td colSpan="11">Chưa có sản phẩm.</td></tr> : products.map((product, index) => {
               const productId = product.product_id ?? product.Product_ID;
               const name = product.name ?? product.Name ?? product.productname ?? product.ProductName;
+              const englishName = product.englishname ?? product.EnglishName ?? product.english_name;
               const image = product.imagemain ?? product.ImageMain ?? product.image ?? product.Image;
               const active = product.isactive ?? product.IsActive;
               return (
                 <tr key={productId}>
                   <td>{index + 1}</td>
                   <td>{image ? <img src={getImageUrl(image)} alt={name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : <span className="text-muted">Chưa có ảnh</span>}</td>
-                  <td className="text-start"><strong>{name}</strong></td>
+                  <td className="text-start"><strong>{name}</strong>{englishName && <><br /><small className="text-muted">{englishName}</small></>}</td>
                   <td>{product.categorynames ?? product.CategoryNames ?? product.categoryname ?? product.CategoryName ?? '—'}</td>
                   <td>{product.brandname ?? product.BrandName ?? '—'}</td>
                   <td>{product.providername ?? product.ProviderName ?? '—'}</td>

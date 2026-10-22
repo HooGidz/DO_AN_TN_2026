@@ -19,7 +19,7 @@ const getProductDetail = async (req, res) => {
     }
 
     const product = productResult.rows[0];
-    const [reviewsResult, relatedResult, clinicServicesResult] = await Promise.all([
+    const [reviewsResult, relatedResult, clinicServicesResult, categoriesResult] = await Promise.all([
       pool.query(
         `SELECT review.*, account.fullname AS account_fullname, account.username AS account_username
          FROM tbl_productreview review
@@ -45,6 +45,32 @@ const getProductDetail = async (req, res) => {
          WHERE isactive = TRUE
          ORDER BY service_id DESC LIMIT 5`
       ),
+      pool.query(
+        `WITH RECURSIVE category_paths AS (
+          SELECT category_id, categoryname, alias, parent_id, category_id AS leaf_id, 0 AS depth
+          FROM tbl_productcategory
+          WHERE isactive = TRUE AND category_id = ANY($1::integer[])
+          UNION ALL
+          SELECT parent.category_id, parent.categoryname, parent.alias, parent.parent_id,
+            paths.leaf_id, paths.depth + 1
+          FROM tbl_productcategory parent
+          JOIN category_paths paths ON parent.category_id = paths.parent_id
+          WHERE parent.isactive = TRUE
+        )
+        SELECT leaf_id,
+          JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'category_id', category_id,
+              'categoryname', categoryname,
+              'alias', alias,
+              'parent_id', parent_id
+            ) ORDER BY depth DESC
+          ) AS path
+        FROM category_paths
+        GROUP BY leaf_id
+        ORDER BY leaf_id`,
+        [product.category_ids],
+      ),
     ]);
     const gallery = [
       product.imagemain,
@@ -67,6 +93,7 @@ const getProductDetail = async (req, res) => {
           },
           discountPercent: originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0,
           reviews, questions: [], reviewCount: reviews.length, questionCount: 0,
+          categoryPaths: categoriesResult.rows.map((row) => row.path),
         },
         relatedProducts: relatedResult.rows,
         clinicServices: clinicServicesResult.rows,

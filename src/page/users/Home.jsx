@@ -70,6 +70,11 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
         >
           {product.Name ?? product.name ?? "Sản phẩm"}
         </Link>
+        {(product.EnglishName || product.englishname || product.english_name) && (
+          <small className="product-card-english-name">
+            {product.EnglishName || product.englishname || product.english_name}
+          </small>
+        )}
         <div className="home2-product-card__prices">
           <strong>{formatHome2Price(price)}</strong>
           {Number(originalPrice) > Number(price) && (

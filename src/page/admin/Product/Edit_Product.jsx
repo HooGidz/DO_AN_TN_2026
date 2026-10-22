@@ -13,7 +13,7 @@ const brandId = (item) => item.brand_id ?? item.Brand_ID;
 export default function EditProduct() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ name: '', brand_id: '', sku: '', barcode: '', size: '', skintype: '', ingredients: '', origin: '', expirydate: '', productfunction: '', usageguide: '', description: '', detail: '', price: '', pricesale: '', quantity: '0', unit: '', category_ids: [], provider_id: '', star: '0', isnew: false, isbestseller: false, isactive: true });
+  const [formData, setFormData] = useState({ name: '', englishname: '', brand_id: '', sku: '', barcode: '', size: '', skintype: '', ingredients: '', origin: '', expirydate: '', productfunction: '', usageguide: '', description: '', detail: '', price: '', pricesale: '', quantity: '0', unit: '', category_ids: [], provider_id: '', star: '0', isnew: false, isbestseller: false, isactive: true });
   const [categories, setCategories] = useState([]);
   const [categoryToAdd, setCategoryToAdd] = useState('');
   const [providers, setProviders] = useState([]);
@@ -51,6 +51,7 @@ export default function EditProduct() {
         if (!brandResponse.ok) throw new Error(brandData?.message || 'Không thể tải thương hiệu');
         setFormData({
           name: product.name ?? product.Name ?? product.productname ?? product.ProductName ?? '',
+          englishname: product.englishname ?? product.EnglishName ?? product.english_name ?? '',
           brand_id: product.brand_id ?? product.Brand_ID ?? '',
           sku: product.sku ?? product.SKU ?? '',
           barcode: product.barcode ?? product.Barcode ?? '',
@@ -161,6 +162,7 @@ export default function EditProduct() {
             </div>
           )}
           <div className="pb-3"><label htmlFor="name" className="form-label">Tên sản phẩm</label><input id="name" name="name" className="form-control" value={formData.name} onChange={handleChange} required /></div>
+          <div className="pb-3"><label htmlFor="englishname" className="form-label">Tên sản phẩm (tiếng Anh)</label><input id="englishname" name="englishname" className="form-control" value={formData.englishname} onChange={handleChange} /></div>
           <div className="row">
             <div className="col-md-6 pb-3"><label htmlFor="brand_id" className="form-label">Thương hiệu</label><select id="brand_id" name="brand_id" className="form-select" value={formData.brand_id} onChange={handleChange}><option value="">-- Không chọn --</option>{brands.map((item) => <option key={brandId(item)} value={brandId(item)}>{item.brandname ?? item.BrandName}</option>)}</select></div>
             <div className="col-md-3 pb-3"><label htmlFor="sku" className="form-label">SKU</label><input id="sku" name="sku" className="form-control" value={formData.sku} onChange={handleChange} /></div>

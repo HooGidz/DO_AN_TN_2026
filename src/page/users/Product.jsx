@@ -428,6 +428,7 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
   const id = product.product_id ?? product.Product_ID ?? index;
   const alias = product.alias ?? product.Alias ?? String(id);
   const name = product.name ?? product.Name ?? "";
+  const englishName = product.englishname ?? product.EnglishName ?? product.english_name ?? "";
   const brand = product.brandname ?? product.Brands ?? product.brands ?? "";
   const original = Number(product.price ?? product.Price ?? 0);
   const sale = Number(product.pricesale ?? product.PriceSale ?? original);
@@ -464,6 +465,7 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
         <p>Tặng quà hấp dẫn khi mua sản phẩm</p>
         <Link className="card-name" to={`/san-pham/${alias}`}>
           <span className="home2-product-card__brand">{brand}</span>
+          {englishName && <small className="product-card-english-name">{englishName}</small>}
           <a
             className="home2-product-card__name"
             href={`/san-pham/${alias}`}

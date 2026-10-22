@@ -14,6 +14,7 @@ export default function CreateProduct() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: "",
+    englishname: "",
     brand_id: "",
     sku: "",
     barcode: "",
@@ -188,6 +189,18 @@ export default function CreateProduct() {
               value={formData.name}
               onChange={handleChange}
               required
+            />
+          </div>
+          <div className="pb-3">
+            <label htmlFor="englishname" className="form-label">
+              Tên sản phẩm (tiếng Anh)
+            </label>
+            <input
+              id="englishname"
+              name="englishname"
+              className="form-control"
+              value={formData.englishname}
+              onChange={handleChange}
             />
           </div>
           <div className="row">

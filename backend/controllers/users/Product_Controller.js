@@ -83,7 +83,8 @@ const getProducts = async (req, res) => {
     }
     if (search) {
       values.push(`%${search}%`);
-      conditions.push(`product.name ILIKE $${paramIndex++}`);
+      conditions.push(`(product.name ILIKE $${paramIndex} OR product.englishname ILIKE $${paramIndex})`);
+      paramIndex++;
     }
 
     const whereClause = conditions.join(" AND ");

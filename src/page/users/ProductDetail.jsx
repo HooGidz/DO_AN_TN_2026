@@ -1,5 +1,5 @@
 import axios from "axios";
-import { Children, useEffect, useMemo, useRef, useState } from "react";
+import { Children, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 
 const API_URL = (
@@ -314,14 +314,14 @@ function ProductDetail() {
       <div className="product-shell">
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
           <Link to="/user/trang-chu">Trang chủ</Link>
-          <span>›</span>
-          <span>Sức Khỏe - Làm Đẹp</span>
-          <span>›</span>
-          <span>Chăm Sóc Da Mặt</span>
-          <span>›</span>
-          <span>Dưỡng Ẩm</span>
-          <span>›</span>
-          <span>Kem / Gel / Dầu Dưỡng</span>
+          {(selectedProduct.categoryPaths?.[0] || []).map((category) => (
+            <Fragment key={category.category_id}>
+              <span>›</span>
+              <Link to={`/user/danh-muc/${encodeURIComponent(category.alias)}`}>
+                {category.categoryname}
+              </Link>
+            </Fragment>
+          ))}
           <span>›</span>
           <strong>{selectedProduct.name}</strong>
         </nav>
@@ -394,7 +394,7 @@ function ProductDetail() {
                   {selectedProduct.name}
                 </h1>
                 <p className="product-subtitle">
-                  {selectedProduct.description || ""}
+                  {selectedProduct.englishname || ""}
                 </p>
                 <p className="product-codes">
                   Số công bố: 8662/22/CBMP-QLD <span>|</span> Mã sản phẩm:
@@ -636,7 +636,7 @@ function ShippingWidget() {
     [
       "shield",
       "Cam kết 100% chính hãng",
-      "Hasaki đền bù 100% hàng giả nếu bạn phát hiện",
+      "HooGi đền bù 100% hàng giả nếu bạn phát hiện",
     ],
     ["truck", "Giao hàng miễn phí", "Đơn từ 60.000đ toàn quốc"],
     ["refresh", "Đổi trả trong 30 ngày", "Đổi trả dễ dàng, nhanh chóng"],

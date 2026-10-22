@@ -151,6 +151,7 @@ const parseCategoryIds = (value) => {
 
 const parseProductData = (body) => ({
 	name: typeof body.name === 'string' ? body.name.trim() : '',
+	englishname: typeof body.englishname === 'string' ? body.englishname.trim() || null : null,
 	brandId: body.brand_id === '' || body.brand_id === undefined || body.brand_id === null ? null : Number(body.brand_id),
 	sku: body.sku?.trim() || null,
 	barcode: body.barcode?.trim() || null,
@@ -206,8 +207,8 @@ const createProduct = async (req, res) => {
 		client = await pool.connect();
 		await client.query('BEGIN');
 		const result = await client.query(
-			'INSERT INTO tbl_product (name, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24) RETURNING product_id',
-			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/products/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
+			'INSERT INTO tbl_product (name, englishname, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)',
+			[data.name, data.englishname, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/products/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
 		);
 		const productId = result.rows[0].product_id;
 		await client.query(
@@ -252,8 +253,8 @@ const updateProduct = async (req, res) => {
 
 		const image = req.file ? `/media/products/${req.file.filename}` : current.rows[0].imagemain;
 		await client.query(
-			'UPDATE tbl_product SET name = $1, alias = $2, sku = $3, barcode = $4, size = $5, skintype = $6, ingredients = $7, origin = $8, expirydate = $9, productfunction = $10, usageguide = $11, description = $12, detail = $13, imagemain = $14, price = $15, pricesale = $16, quantity = $17, unit = $18, provider_id = $19, isnew = $20, isbestseller = $21, isactive = $22, star = $23, brand_id = $24, updatedat = CURRENT_TIMESTAMP WHERE product_id = $25',
-			[data.name, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, image, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId, req.params.id]
+			'UPDATE tbl_product SET name = $1, englishname = $2, alias = $3, sku = $4, barcode = $5, size = $6, skintype = $7, ingredients = $8, origin = $9, expirydate = $10, productfunction = $11, usageguide = $12, description = $13, detail = $14, imagemain = $15, price = $16, pricesale = $17, quantity = $18, unit = $19, provider_id = $20, isnew = $21, isbestseller = $22, isactive = $23, star = $24, brand_id = $25, updatedat = CURRENT_TIMESTAMP WHERE product_id = $26',
+			[data.name, data.englishname, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, image, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId, req.params.id]
 		);
 		await client.query('DELETE FROM tbl_product_category_mapping WHERE product_id = $1', [req.params.id]);
 		await client.query(
