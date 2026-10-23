@@ -71,7 +71,7 @@ export default function AllUser() {
                                     <td><span className={`badge ${isActive ? 'bg-label-primary' : 'bg-label-danger'}`}>{isActive ? 'Hoạt động' : 'Ngừng hoạt động'}</span></td>
                                     <td>
                                         <div className="d-flex justify-content-center gap-2">
-                                            <Link to={`/admin/edit-user/${userId}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
+                                            <Link to={`/admin/users/${userId}/edit`} className="btn btn-sm btn-outline-primary">Sửa</Link>
                                             <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(userId)}>Xóa</button>
                                         </div>
                                     </td>

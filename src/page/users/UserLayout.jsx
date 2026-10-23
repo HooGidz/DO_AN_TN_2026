@@ -1,16 +1,110 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
+import UserAuth from "../../component/UserAuth";
 
 // const { home2PopularSearches } = globalThis.HogiCustom;
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
+function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
+  if (user) {
+    return (
+      <div className="auth-dropdown" role="menu" aria-label="Tài khoản">
+        <p className="auth-dropdown__label" style={{ fontWeight: "bold", marginBottom: "8px" , textAlign: "center" }}>
+          Xin chào, {user.fullname || user.username}
+        </p>
+        <button
+          className="auth-dropdown__submit"
+          type="button"
+          onClick={onLogout}
+          style={{ backgroundColor: "#ff7b35" }}
+        >
+          Đăng xuất
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="auth-dropdown" role="menu" aria-label="Tùy chọn đăng nhập">
+      <p className="auth-dropdown__label">Đăng nhập với</p>
+      <div className="auth-dropdown__social">
+        <button
+          className="auth-dropdown__facebook"
+          type="button"
+          onClick={onOpenAuth}
+        >
+          {/* <span aria-hidden="true">f</span> */}
+          <img
+            width="36"
+            height="36"
+            src="https://img.icons8.com/color/48/facebook.png"
+            alt="facebook"
+          />
+          Facebook
+        </button>
+        <button
+          className="auth-dropdown__google"
+          type="button"
+          onClick={onOpenAuth}
+        >
+          {/* <span aria-hidden="true">G</span> */}
+          <img
+            width="24"
+            height="24"
+            src="https://img.icons8.com/color/48/google-logo.png"
+            alt="google-logo"
+          />
+          Đăng nhập bằng Google
+        </button>
+      </div>
+      <div className="auth-dropdown__divider">Hoặc đăng nhập với HooGi.vn</div>
+      <button
+        className="auth-dropdown__submit"
+        type="button"
+        onClick={onOpenAuth}
+      >
+        Đăng nhập
+      </button>
+      <p className="auth-dropdown__register">
+        Bạn chưa có tài khoản?{" "}
+        <button type="button" onClick={onOpenRegister}>
+          ĐĂNG KÝ NGAY
+        </button>
+      </p>
+    </div>
+  );
+}
+
+function UserHeader({
+  searchInput,
+  setSearchInput,
+  setSearchTerm,
+  cartCount,
+  onOpenAuth,
+  onOpenRegister,
+}) {
   const [menus, setMenus] = useState([]);
   const [categories, setCategories] = useState([]);
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showAuthDropdown, setShowAuthDropdown] = useState(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("hogi_user");
+      if (stored) {
+        setUser(JSON.parse(stored));
+      }
+    } catch {}
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem("hogi_user_token");
+    localStorage.removeItem("hogi_user");
+    window.location.reload();
+  };
 
   const fetchCategories = () => {
     if (categories.length > 0) return;
@@ -168,21 +262,43 @@ function UserHeader({ searchInput, setSearchInput, setSearchTerm, cartCount }) {
           </form>
         </div>
         <div className="home2-header__actions">
-          <a href="/admin/login">
-            <span className="home2-action-icon" aria-hidden="true">
-              <img
-                width="18"
-                height="18"
-                src="https://img.icons8.com/material-rounded/24/FFFFFF/user.png"
-                alt="user"
+          <div
+            className="auth-dropdown-wrapper"
+            onMouseEnter={() => setShowAuthDropdown(true)}
+            onMouseLeave={() => setShowAuthDropdown(false)}
+          >
+            <button
+              className="auth-account-trigger"
+              type="button"
+              onClick={() => {
+                if (!user) onOpenAuth();
+              }}
+              aria-expanded={showAuthDropdown}
+              aria-haspopup="menu"
+            >
+              <span className="home2-action-icon" aria-hidden="true">
+                <img
+                  width="18"
+                  height="18"
+                  src="https://img.icons8.com/material-rounded/24/FFFFFF/user.png"
+                  alt=""
+                />
+              </span>
+              <small>
+                {user ? user.fullname || user.username : "Đăng nhập / Đăng ký"}
+                <br />
+                {user && <span>{user.email}</span>}
+              </small>
+            </button>
+            {showAuthDropdown && (
+              <AuthDropdown
+                user={user}
+                onOpenAuth={onOpenAuth}
+                onOpenRegister={onOpenRegister}
+                onLogout={handleLogout}
               />
-            </span>
-            <small>
-              Đăng nhập / Đăng ký
-              <br />
-              Tài khoản
-            </small>
-          </a>
+            )}
+          </div>
           <a href="#home2-footer">
             <span className="home2-action-icon" aria-hidden="true">
               <img
@@ -1068,6 +1184,8 @@ function UserLayout() {
   const [cartCount, setCartCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
 
   return (
     <div className="home2-layout">
@@ -1076,6 +1194,14 @@ function UserLayout() {
         setSearchInput={setSearchInput}
         setSearchTerm={setSearchTerm}
         cartCount={cartCount}
+        onOpenAuth={() => {
+          setAuthMode("login");
+          setIsAuthOpen(true);
+        }}
+        onOpenRegister={() => {
+          setAuthMode("register");
+          setIsAuthOpen(true);
+        }}
       />
       <Outlet
         context={{
@@ -1089,6 +1215,12 @@ function UserLayout() {
       />
       <UserFooter />
       <ScrollToTopButton />
+      <UserAuth
+        key={authMode}
+        isOpen={isAuthOpen}
+        initialMode={authMode}
+        onClose={() => setIsAuthOpen(false)}
+      />
     </div>
   );
 }
