@@ -13,7 +13,7 @@ const {
 	deleteProductReview,
 } = require('../../controllers/admin/ProductReview_Controller');
 
-const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'product-reviews');
+const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media', 'product-reviews');
 fs.mkdirSync(uploadDirectory, { recursive: true });
 const upload = multer({
 	storage: multer.diskStorage({

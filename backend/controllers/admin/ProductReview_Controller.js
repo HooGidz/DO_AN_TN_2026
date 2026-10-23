@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const pool = require('../../db');
-const uploadDirectory = path.join(__dirname, '..', 'public', 'media', 'product-reviews');
+const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media', 'product-reviews');
 
 const removeUploadedFile = (file) => {
 	if (!file) return;

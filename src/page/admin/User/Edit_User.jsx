@@ -16,6 +16,7 @@ export default function EditUser() {
     fullname: "",
     phone: "",
     email: "",
+    gender: "Nam",
     birthday: "",
     role_id: "",
     isactive: true,
@@ -51,6 +52,7 @@ export default function EditUser() {
           fullname: user.fullname ?? user.FullName ?? "",
           phone: user.phone ?? user.Phone ?? "",
           email: user.email ?? user.Email ?? "",
+          gender: user.gender ?? user.Gender ?? "Nam",
           birthday: (user.birthday ?? user.Birthday ?? "")
             .toString()
             .slice(0, 10),
@@ -215,6 +217,19 @@ export default function EditUser() {
             <div id="birthday-help" className="form-text">
               Chọn ngày trên lịch hoặc nhập ngày sinh; không chọn ngày trong
               tương lai.
+            </div>
+            <div className="col-md-6 pb-3">
+              <span className="form-label d-block">Giới tính</span>
+              <div className="d-flex gap-3 pt-2">
+                <label className="form-check">
+                  <input name="gender" type="radio" value="Nam" className="form-check-input" checked={form.gender === "Nam"} onChange={handleChange} />
+                  <span className="form-check-label">Nam</span>
+                </label>
+                <label className="form-check">
+                  <input name="gender" type="radio" value="Nữ" className="form-check-input" checked={form.gender === "Nữ"} onChange={handleChange} />
+                  <span className="form-check-label">Nữ</span>
+                </label>
+              </div>
             </div>
           </div>
           <div className="col-md-6 pb-3">

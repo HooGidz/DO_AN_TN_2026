@@ -54,25 +54,27 @@ export default function AllUser() {
             {message && <div className="alert alert-info" role="status">{message}</div>}
             <div className="table-responsive text-nowrap">
                 <table className="table text-center align-middle">
-                    <thead><tr><th>STT</th><th>Tên tài khoản</th><th>Tên đầy đủ</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>STT</th><th>Tên tài khoản</th><th>Tên đầy đủ</th><th>Giới tính</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody className="table-border-bottom-0">
-                        {isLoading ? <tr><td colSpan="6">Đang tải dữ liệu...</td></tr> : users.length === 0 ? <tr><td colSpan="6">Chưa có tài khoản nào.</td></tr> : users.map((user, index) => {
+                        {isLoading ? <tr><td colSpan="7">Đang tải dữ liệu...</td></tr> : users.length === 0 ? <tr><td colSpan="7">Chưa có tài khoản nào.</td></tr> : users.map((user, index) => {
                             const userId = user.account_id ?? user.Account_ID;
                             const roleId = user.role_id ?? user.Role_ID;
                             const role = roles.find((item) => String(item.role_id) === String(roleId));
                             const isActive = (user.isactive ?? user.IsActive) === true || Number(user.isactive ?? user.IsActive) === 1;
                             const avatar = user.avatar ?? user.Avatar;
+                            const gender = user.gender ?? user.Gender;
                             return (
                                 <tr key={userId}>
                                     <td>{index + 1}</td>
                                     <td><div className="d-flex align-items-center justify-content-center gap-2">{avatar && <img src={`${API_URL}${avatar}`} alt="" width="36" height="36" className="rounded-circle" style={{ objectFit: 'cover' }} />}<strong>{user.username ?? user.Username}</strong></div></td>
                                     <td>{user.fullname ?? user.FullName}</td>
+                                    <td>{gender || '—'}</td>
                                     <td>{role?.rolename ?? role?.RoleName ?? (Number(roleId) === 1 ? 'Admin' : 'User')}</td>
                                     <td><span className={`badge ${isActive ? 'bg-label-primary' : 'bg-label-danger'}`}>{isActive ? 'Hoạt động' : 'Ngừng hoạt động'}</span></td>
                                     <td>
                                         <div className="d-flex justify-content-center gap-2">
                                             <Link to={`/admin/users/${userId}/edit`} className="btn btn-sm btn-outline-primary">Sửa</Link>
-                                            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(userId)}>Xóa</button>
+                                            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(user)}>Xóa</button>
                                         </div>
                                     </td>
                                 </tr>

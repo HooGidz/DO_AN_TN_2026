@@ -6,7 +6,7 @@ import { authFetch as fetch } from '../apiFetch';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const today = new Date();
 const MAX_BIRTHDAY = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-const initialForm = { username: '', password: '', fullname: '', phone: '', email: '', birthday: '', role_id: '', isactive: true };
+const initialForm = { username: '', password: '', fullname: '', phone: '', email: '', gender: 'Nam', birthday: '', role_id: '', isactive: true };
 
 export default function CreateUser() {
     const navigate = useNavigate();
@@ -66,6 +66,7 @@ export default function CreateUser() {
                     <div className="col-md-6 pb-3"><label htmlFor="fullname" className="form-label">Tên đầy đủ</label><input id="fullname" name="fullname" className="form-control" value={form.fullname} onChange={handleChange} required /></div>
                     <div className="col-md-6 pb-3"><label htmlFor="phone" className="form-label">Số điện thoại</label><input id="phone" name="phone" type="tel" className="form-control" value={form.phone} onChange={handleChange} /></div>
                     <div className="col-md-6 pb-3"><label htmlFor="email" className="form-label">Email</label><input id="email" name="email" type="email" className="form-control" value={form.email} onChange={handleChange} /></div>
+                    <div className="col-md-6 pb-3"><span className="form-label d-block">Giới tính</span><div className="d-flex gap-3 pt-2"><label className="form-check"><input name="gender" type="radio" value="Nam" className="form-check-input" checked={form.gender === 'Nam'} onChange={handleChange} /> <span className="form-check-label">Nam</span></label><label className="form-check"><input name="gender" type="radio" value="Nữ" className="form-check-input" checked={form.gender === 'Nữ'} onChange={handleChange} /> <span className="form-check-label">Nữ</span></label></div></div>
                     <div className="col-md-6 pb-3"><label htmlFor="birthday" className="form-label">Ngày sinh</label><input id="birthday" name="birthday" type="date" lang="vi" max={MAX_BIRTHDAY} aria-describedby="birthday-help" className="form-control" value={form.birthday} onChange={handleChange} /><div id="birthday-help" className="form-text">Chọn ngày trên lịch hoặc nhập ngày sinh; không chọn ngày trong tương lai.</div></div>
                     <div className="col-md-6 pb-3"><label htmlFor="image" className="form-label">Ảnh đại diện</label><input id="image" name="image" type="file" accept="image/*" className="form-control" onChange={handleImageChange} />{preview && <img src={preview} alt="Xem trước ảnh đại diện" className="mt-2 rounded" width="100" height="100" style={{ objectFit: 'cover' }} />}</div>
                     <div className="col-md-6 pb-3"><label htmlFor="role_id" className="form-label">Vai trò</label><select id="role_id" name="role_id" className="form-select" value={form.role_id} onChange={handleChange} required><option value="">Chọn vai trò</option>{roles.map((role) => <option key={role.role_id} value={role.role_id}>{role.rolename ?? role.RoleName}</option>)}</select></div>
