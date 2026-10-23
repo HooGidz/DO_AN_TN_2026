@@ -46,3 +46,4 @@ router.put('/:id', uploadReviewImage, renameUploadedFile(['reviewername'], 'revi
 router.delete('/:id', deleteProductReview);
 
 module.exports = router;
+module.exports.uploadReviewImage = uploadReviewImage;

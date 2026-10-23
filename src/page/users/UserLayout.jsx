@@ -1211,6 +1211,10 @@ function UserLayout() {
           setSearchInput,
           searchTerm,
           setSearchTerm,
+          onOpenAuth: () => {
+            setAuthMode("login");
+            setIsAuthOpen(true);
+          },
         }}
       />
       <UserFooter />

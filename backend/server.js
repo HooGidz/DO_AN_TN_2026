@@ -25,6 +25,10 @@ app.use('/api/products', userProductRoutes);
 
 const productDetailRoutes = require('./routes/users/ProductDetail_Route');
 app.use('/api/product-detail', productDetailRoutes);
+const userProductReviewRoutes = require('./routes/users/ProductReview_Route');
+app.use('/api/product-review', userProductReviewRoutes);
+const userProductQaRoutes = require('./routes/users/ProductQA_Route');
+app.use('/api/product-qa', userProductQaRoutes);
 
 
 // Admin Routes

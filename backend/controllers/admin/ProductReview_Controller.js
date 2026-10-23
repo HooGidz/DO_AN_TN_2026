@@ -105,9 +105,10 @@ const createProductReview = async (req, res) => {
 	}
 
 	try {
+		const accountId = req.user?.account_id ?? review.accountId;
 		const result = await pool.query(
 			'INSERT INTO tbl_productreview (product_id, account_id, order_id, reviewername, phone, email, createddate, reviewcontent, images, isverifiedpurchase, reply, replydate, star, isactive) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamp, CURRENT_TIMESTAMP), $8, $9, $10, $11, CASE WHEN NULLIF(BTRIM($11), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, $12, $13) RETURNING *',
-			[review.productId, review.accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, req.file ? `/media/product-reviews/${req.file.filename}` : null, review.isVerifiedPurchase, review.reply, review.star, review.isActive]
+			[review.productId, accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, req.file ? `/media/product-reviews/${req.file.filename}` : null, review.isVerifiedPurchase, review.reply, review.star, review.isActive]
 		);
 		res.status(201).json(result.rows[0]);
 	} catch (err) {

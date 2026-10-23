@@ -254,23 +254,16 @@
   flex-direction: column;
   gap: 12px;
 }
-/* .auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-} */
- /* Chuyển hướng xếp các phần tử từ dọc (column) sang ngang (row) */
+
 .auth-field {
   display: flex !important;
-  flex-direction: row !important;      /* Xếp các thẻ con theo hàng ngang */
-  align-items: center !important;       /* Căn giữa theo chiều dọc */
-  justify-content: space-between !important; /* Phân bổ đều khoảng cách */
+  flex-direction: row !important; 
+  align-items: center !important; 
+  justify-content: space-between !important;
   width: 100% !important;
-  gap: 10px !important;                  /* Khoảng cách giữa các thẻ con */
+  gap: 10px !important; 
 }
 
-/* Đảm bảo ô input/select bên trong tự động co giãn vừa vặn */
 .auth-field input,
 .auth-field select,
 .auth-field > div {
@@ -307,6 +300,87 @@
   border-color: #287454;
   box-shadow: 0 0 0 3px rgb(0 104 56 / 12%);
 }
+
+/* Thank you popup modal */
+.thankyou-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  animation: thankyou-fade-in 0.2s ease-out;
+}
+
+.thankyou-modal {
+  background: #ffffff;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 20px;
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  position: relative;
+  animation: thankyou-scale-up 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.thankyou-icon-wrapper {
+  width: 72px;
+  height: 72px;
+  background: #e6f4ea;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  color: #137333;
+  font-size: 36px;
+}
+
+.thankyou-modal h3 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #202124;
+  margin: 0 0 10px;
+}
+
+.thankyou-modal p {
+  font-size: 15px;
+  color: #5f6368;
+  line-height: 1.5;
+  margin: 0 0 24px;
+}
+
+.thankyou-btn {
+  background: #008848;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.2s;
+}
+
+.thankyou-btn:hover {
+  background: #006e39;
+}
+
+@keyframes thankyou-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes thankyou-scale-up {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
 .auth-form-options,
 .auth-check,
 .auth-radio {
@@ -2128,28 +2202,28 @@
   border-radius: 9px;
   background: #f7ddd4;
   display: flex;
-  align-items: center; /* Căn giữa theo chiều dọc */
-  justify-content: center; /* Căn giữa theo chiều ngang */
+  align-items: center; 
+  justify-content: center; 
 }
 
 .home2-deal-meter > span {
-  position: absolute; /* Phải dùng absolute để nằm đè dưới chữ */
+  position: absolute;
   top: 0;
   left: 0;
   height: 100%;
-  background: #ff6b35; /* Hoặc mã màu cam bạn muốn: #f16b47 */
+  background: #ff6b35;
   border-radius: inherit;
-  z-index: 1; /* Nằm bên dưới chữ */
+  z-index: 1; 
 }
 
 .home2-deal-meter b {
   position: relative;
-  z-index: 2; /* Đảm bảo chữ nổi lên trên thanh cam */
-  color: #ffffff; /* Chữ màu trắng */
+  z-index: 2;
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  background: transparent; /* Xóa bỏ background trắng cũ nếu có */
+  background: transparent; 
 }
 
 .home2-add-cart:hover {
@@ -4321,7 +4395,7 @@
 .rating-row a {
   color: #555;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 .rating-row i {
   height: 14px;
@@ -4457,7 +4531,7 @@
   border-radius: 6px;
   color: #fff;
   min-height: 46px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -4474,7 +4548,7 @@
 }
 .buy-actions small {
   display: block;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 400;
   opacity: 0.9;
 }
@@ -5266,7 +5340,7 @@
 }
 .review-score span {
   color: #ed6c25;
-  font-size: 13px;
+  font-size: 16px;
 }
 .review-score small {
   display: block;
@@ -5773,4 +5847,189 @@
   font-weight: 600;
   color: #566a7f;
   margin-bottom: 1rem;
+}
+.review-form-container {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 20px;
+  margin-top: 15px;
+  margin-bottom: 20px;
+  border: 1px solid #e5e7eb;
+}
+
+.review-form-group {
+  margin-bottom: 16px;
+}
+
+.review-form-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.review-form-stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.review-form-stars button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #d1d5db;
+  font-size: 24px;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.review-form-stars button.active,
+.review-form-stars button:hover {
+  color: #ff6600;
+}
+
+.review-form-star-label {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ff6600;
+}
+
+.review-textarea-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.review-textarea-header span {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.review-form-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  color: #1f2937;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.review-form-textarea:focus {
+  border-color: #007a33;
+}
+
+.review-upload-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.review-upload-label {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.review-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #007a33;
+  color: #007a33;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.review-upload-btn:hover {
+  background: #f0fdf4;
+}
+
+.review-previews {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.review-preview-thumb {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #d1d5db;
+}
+
+.review-preview-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.review-preview-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.review-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.review-cancel-btn {
+  background: none;
+  border: none;
+  color: #007a33;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.review-submit-btn {
+  background: #007a33;
+  color: #ffffff;
+  border: none;
+  border-radius: 20px;
+  font-weight: 600;
+  padding: 8px 32px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.review-submit-btn:hover {
+  background: #005f28;
 }
