@@ -56,6 +56,7 @@ import UserLayout from './page/users/UserLayout';
 import Home from './page/users/Home.jsx';
 import Product from './page/users/Product.jsx';
 import ProductDetail from './page/users/ProductDetail.jsx';
+import Service from './page/users/Service.jsx';
 
 function App() {
   return (
@@ -67,6 +68,7 @@ function App() {
           <Route path="user/trang-chu" element={<Home />} />
           <Route path="user/danh-muc/:alias" element={<Product />} />
           <Route path="san-pham/:alias" element={<ProductDetail />} />
+          <Route path="user/dich-vu" element={<Service />} />
         </Route>
 
         {/* Các route khác của người dùng có thể được thêm vào đây */}

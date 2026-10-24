@@ -1592,43 +1592,46 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
       <h3 className="text-base font-bold text-gray-800 mb-3">
         Dịch vụ gợi ý cho bạn
       </h3>
-      <div className="flex flex-col">
-        {services.map((service) => {
-          const price = Number(service.pricesale ?? service.price ?? 0);
-          return (
-            <div
-              key={service.service_id}
-              className="clinic-service-widget-item"
-            >
-              <div className="clinic-service-widget-image">
-                <img
-                  src={imageUrl(service.imagemain)}
-                  alt={service.servicename}
-                />
-                <span className="clinic-service-widget-badge">
-                  {service.badgetext || "HASAKI CLINIC"}
-                </span>
-              </div>
-              <div className="clinic-service-widget-content">
-                <div className="clinic-service-widget-price">
-                  {formatPrice(price)}
-                </div>
-                <h4 className="clinic-service-widget-name">
-                  {service.servicename}
-                </h4>
-                <div className="clinic-service-widget-meta">
-                  <span className="star-badge">
-                    ★ {service.star || "4.9"}
-                  </span>
-                  <span>
-                    <img width="12" height="12" src="https://img.icons8.com/color/48/alarm-clock--v1.png" alt="alarm-clock--v1"/>{service.duration || service.sessions || "1 lần / 60 phút"}
+      <Link to="/user/dich-vu">
+        <div className="flex flex-col">
+          {services.map((service) => {
+            const price = Number(service.pricesale ?? service.price ?? 0);
+            return (
+              <div
+                key={service.service_id}
+                className="clinic-service-widget-item"
+              >
+                <div className="clinic-service-widget-image">
+                  <img
+                    src={imageUrl(service.imagemain)}
+                    alt={service.servicename}
+                  />
+                  <span className="clinic-service-widget-badge">
+                    {service.badgetext || "HASAKI CLINIC"}
                   </span>
                 </div>
+                <div className="clinic-service-widget-content">
+                  <div className="clinic-service-widget-price">
+                    {formatPrice(price)}
+                  </div>
+                  <h4 className="clinic-service-widget-name">
+                    {service.servicename}
+                  </h4>
+                  <div className="clinic-service-widget-meta">
+                    <span className="star-badge">
+                      ★ {service.star || "4.9"}
+                    </span>
+                    <span>
+                      <img width="12" height="12" src="https://img.icons8.com/color/48/alarm-clock--v1.png" alt="alarm-clock--v1"/>{service.duration || service.sessions || "1 lần / 60 phút"}
+                    </span>
+                  </div>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </Link>
+      
       <span className="text-xs text-gray-500 hover:text-[#006838] cursor-pointer text-center block pt-1 font-medium">
         Xem thêm
       </span>
