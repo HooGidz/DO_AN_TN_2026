@@ -140,6 +140,26 @@ export default function Service() {
       {/* Sidebar Left */}
         <aside>
           <div className="service-inline-9">
+            <h3 className="service-inline-10">Danh mục</h3>
+            <ul className="service-inline-11">
+              <li className="service-tab">
+                <Link to="/user/dich-vu/bang-gia" className="service-inline-13">
+                  <span>Giới thiệu</span>
+                </Link>
+              </li>
+              <li className="service-tab">
+                <Link to="/user/dich-vu/bang-gia" className="service-inline-13">
+                  <span>Bảng giá</span>
+                </Link>
+              </li>
+              <li className="service-tab">
+                <Link to="/user/dich-vu/bang-gia" className="service-inline-13">
+                  <span>Cẩm nang</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+          <div className="service-inline-9">
             <h3 className="service-inline-10">HooGi Clinic & Spa</h3>
             <ul className="service-inline-11">
               <li className={`service-inline-12 ${!selectedCategory ? "service-tab-active" : ""}`}>

@@ -15,12 +15,44 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           Xin chào, {user.fullname || user.username}
         </p>
         <button
-          className="auth-dropdown__submit"
+          className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
           onClick={onLogout}
-          style={{ backgroundColor: "#ff7b35" }}
         >
-          Đăng xuất
+          <span className="auth-dropdown__action-icon" aria-hidden="true">👤</span>
+          <span>Tài khoản của bạn</span>
+        </button>
+        <button
+          className="auth-dropdown__submit auth-dropdown__account-action"
+          type="button"
+          onClick={onLogout}
+        >
+          <span className="auth-dropdown__action-icon" aria-hidden="true">📦</span>
+          <span>Quản lý đơn hàng</span>
+        </button>
+        <button
+          className="auth-dropdown__submit auth-dropdown__account-action"
+          type="button"
+          onClick={onLogout}
+        >
+          <span className="auth-dropdown__action-icon" aria-hidden="true">❤️</span>
+          <span>Sản phẩm yêu thích</span>
+        </button>
+        <button
+          className="auth-dropdown__submit auth-dropdown__account-action"
+          type="button"
+          onClick={onLogout}
+        >
+          <span className="auth-dropdown__action-icon" aria-hidden="true">📍</span>
+          <span>Địa chỉ giao hàng</span>
+        </button>
+        <button
+          className="auth-dropdown__submit auth-dropdown__account-action auth-dropdown__logout"
+          type="button"
+          onClick={onLogout}
+        >
+          <span className="auth-dropdown__action-icon" aria-hidden="true">↪</span>
+          <span>Đăng xuất</span>
         </button>
       </div>
     );

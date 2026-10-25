@@ -23,8 +23,8 @@ app.use('/api/layout', layoutRoutes);
 const userProductRoutes = require('./routes/users/Product_Route');
 app.use('/api/products', userProductRoutes);
 
-const serviceRoutes = require('./routes/users/Service_Route');
-app.use('/api/services', serviceRoutes);
+const priceServiceRoutes = require('./routes/users/PriceService_Route');
+app.use('/api/price-service', priceServiceRoutes);
 
 const productDetailRoutes = require('./routes/users/ProductDetail_Route');
 app.use('/api/product-detail', productDetailRoutes);
