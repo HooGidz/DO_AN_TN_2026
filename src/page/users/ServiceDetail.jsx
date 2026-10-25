@@ -1,0 +1,1053 @@
+import axios from "axios";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useOutletContext, useParams } from "react-router-dom";
+
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const SERVICE_TABS = [
+  ["section-mota", "Mô tả"],
+  ["section-thongso", "Thông số"],
+  ["section-danhgia", "Đánh giá"],
+  ["section-hoidap", "Hỏi đáp"],
+];
+
+function imageUrl(path) {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  return path.startsWith("/") ? `${API_URL}${path}` : `${API_URL}/${path}`;
+}
+
+function getInitials(name) {
+  if (!name) return "?";
+  const parts = String(name).trim().split(/\s+/);
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function scrollToProductSection(sectionId) {
+  const section = document.getElementById(sectionId);
+  if (!section) return;
+  const stickyHeight =
+    document.querySelector(".sticky-purchase-bar")?.getBoundingClientRect()
+      .height || 0;
+  const top =
+    section.getBoundingClientRect().top + window.scrollY - stickyHeight - 8;
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+}
+
+function ServiceDetail() {
+  const { alias } = useParams();
+  const { onOpenAuth = () => {} } = useOutletContext() || {};
+  const [service, setService] = useState(null);
+  const [relatedServices, setRelatedServices] = useState([]);
+  const [suggestedProducts, setSuggestedProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("section-mota");
+  const [isDetailExpanded, setIsDetailExpanded] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const [user] = useState(() => {
+    try {
+      const stored = localStorage.getItem("hogi_user");
+      return stored ? JSON.parse(stored) : null;
+    } catch (error) {
+      console.error("Không thể đọc thông tin người dùng:", error);
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const loadService = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await axios.get(
+          `${API_URL}/api/services/detail/${encodeURIComponent(alias)}`,
+        );
+        if (response.data?.success) {
+          setService(response.data.data.service);
+          setRelatedServices(response.data.data.relatedServices || []);
+          setSuggestedProducts(response.data.data.suggestedProducts || []);
+        }
+      } catch (error) {
+        console.error("Không thể tải chi tiết dịch vụ:", error);
+        setError("Không thể tải thông tin dịch vụ.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadService();
+  }, [alias]);
+
+  useEffect(() => {
+    if (!service) return undefined;
+
+    const sections = SERVICE_TABS.map(([sectionId]) =>
+      document.getElementById(sectionId),
+    ).filter(Boolean);
+    if (!sections.length) return undefined;
+
+    const stickyBar = document.querySelector(".service-sticky-bar");
+    const stickyHeight = stickyBar?.getBoundingClientRect().height || 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleSections = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (first, second) =>
+              first.boundingClientRect.top - second.boundingClientRect.top,
+          );
+
+        if (visibleSections[0]) {
+          setActiveTab(visibleSections[0].target.id);
+        }
+      },
+      {
+        rootMargin: `-${stickyHeight + 8}px 0px -65% 0px`,
+        threshold: [0, 0.1, 0.5],
+      },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [service]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowStickyBar(window.scrollY > 650);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const handleAuthAction = (callback) => {
+    if (!user) {
+      onOpenAuth();
+    } else if (callback) {
+      callback();
+    }
+  };
+
+  const formatPrice = (value) =>
+    `${Number(value || 0).toLocaleString("vi-VN")} đ`;
+
+  const scrollToSection = (sectionId) => {
+    setActiveTab(sectionId);
+    scrollToProductSection(sectionId);
+  };
+
+  if (loading)
+    return (
+      <div className="product-page">
+        <div className="product-shell product-loading">Đang tải...</div>
+      </div>
+    );
+  if (error || !service)
+    return (
+      <div className="product-page">
+        <div className="product-shell product-error">
+          {error || "Không tìm thấy dịch vụ."}
+        </div>
+      </div>
+    );
+
+  return (
+    <main className="product-page service-detail-page">
+      <div className="product-shell">
+        <nav className="product-breadcrumb">
+          <Link to="/user/trang-chu">Trang chủ</Link>
+          <span>›</span>
+          <Link to="/user/dich-vu">Dịch vụ</Link>
+          <span>›</span>
+          <strong>{service.servicename}</strong>
+        </nav>
+
+        <div
+          className={`sticky-purchase-bar service-sticky-bar ${
+            showStickyBar ? "is-visible" : ""
+          }`}
+          aria-hidden={!showStickyBar}
+        >
+          <div className="sticky-purchase-main">
+            <div className="sticky-product-summary">
+              <img src={imageUrl(service.imagemain)} alt="" />
+              <div className="sticky-product-info">
+                <strong>{service.servicename}</strong>
+                <div className="sticky-product-price-inline">
+                  <strong>
+                    {formatPrice(service.pricesale || service.price)}
+                  </strong>
+                  {service.pricesale &&
+                    Number(service.price) > Number(service.pricesale) && (
+                      <del>{formatPrice(service.price)}</del>
+                    )}
+                </div>
+              </div>
+            </div>
+            <button type="button" onClick={() => handleAuthAction()}>
+              ĐẶT HẸN NGAY
+            </button>
+          </div>
+          <nav className="sticky-purchase-tabs" aria-label="Điều hướng dịch vụ">
+            {SERVICE_TABS.map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                className={activeTab === key ? "active" : ""}
+                onClick={() => scrollToSection(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="product-layout">
+          <section className="product-main">
+            <div className="product-card">
+              <div className="gallery">
+                <div className="gallery-stage">
+                  {/* <div className="service-badge-top">AN TOÀN THẬT - HIỆU QUẢ THẬT</div> */}
+                  <img
+                    className="main-product-image"
+                    src={imageUrl(service.imagemain)}
+                    alt={service.servicename}
+                  />
+                  <div
+                    className="gallery-actions"
+                    style={{ justifyContent: "center", marginTop: "20px" }}
+                  >
+                    <button>
+                      <i className="fa fa-share"></i> Chia sẻ
+                    </button>
+                    <button>
+                      <i className="fa fa-heart"></i> Thêm vào yêu thích
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div className="purchase-info">
+                {/* <div className="brand-label">HASAKI CLINIC</div> */}
+                <h1 className="service-title">{service.servicename}</h1>
+                <p className="product-subtitle">{service.subtitle || ""}</p>
+
+                <div className="rating-row">
+                  <b>
+                    {service.star || "4.8"} <span>★</span>
+                  </b>
+                  <a>{service.reviewCount || 0} đánh giá</a>
+                  <i />
+                  <a>{service.questionCount || 0} hỏi đáp</a>
+                  <i />
+                  <span style={{ fontSize: "12px", color: "#666" }}>
+                    {Number(service.bookingcount || 2187).toLocaleString(
+                      "vi-VN",
+                    )}{" "}
+                    người mua{" "}
+                  </span>
+                </div>
+
+                <div className="price-row">
+                  <strong
+                    style={{
+                      color: "#e85016",
+                      fontSize: "24px",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    {formatPrice(service.pricesale || service.price)}
+                    <span style={{ fontSize: "14px", color: "#666" }}>
+                      {" "}
+                      (Đã bao gồm VAT)
+                    </span>
+                  </strong>
+                </div>
+                {service.pricesale && (
+                  <div
+                    style={{
+                      fontSize: "14px",
+                      color: "#333",
+                      marginBottom: "15px",
+                    }}
+                  >
+                    Giá gốc: <del>{formatPrice(service.price)}</del>
+                  </div>
+                )}
+                <div>
+                  ⏱ {service.sessions ? `${service.sessions}` : "1 Lần"}{" "}
+                  {service.duration ? `| ${service.duration}` : ""}
+                </div>
+                {/*
+                <div className="branch-selector">
+                  <label style={{display: 'block', fontWeight: 'bold', marginBottom: '8px'}}>Chi nhánh áp dụng:</label>
+                  <select className="service-booking-input" style={{paddingLeft: '10px'}}>
+                    <option>Hệ thống toàn quốc</option>
+                    <option>Hà Nội</option>
+                    <option>TP. Hồ Chí Minh</option>
+                  </select>
+                </div> */}
+
+                <div
+                  className="buy-actions"
+                  style={{ gridTemplateColumns: "1fr" }}
+                >
+                  <button
+                    className="book-cta-btn"
+                    onClick={() => handleAuthAction()}
+                  >
+                    ĐẶT HẸN NGAY
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <section
+              className="description-card content-panel"
+              id="section-mota"
+            >
+              <nav
+                className="description-tabs"
+                aria-label="Điều hướng nội dung dịch vụ"
+              >
+                {SERVICE_TABS.map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={activeTab === key ? "active" : ""}
+                    onClick={() => scrollToSection(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div className="description-content">
+                <div
+                  className={`product-detail-collapsible ${
+                    isDetailExpanded ? "is-expanded" : ""
+                  }`}
+                >
+                  <div
+                    className="product-rich-detail service-mota-content"
+                    dangerouslySetInnerHTML={{
+                      __html: (
+                        service.description ||
+                        service.subtitle ||
+                        "Chưa có mô tả dịch vụ."
+                      ).replace(/&nbsp;/g, " "),
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="product-detail-toggle"
+                  onClick={() => setIsDetailExpanded((expanded) => !expanded)}
+                  aria-expanded={isDetailExpanded}
+                >
+                  {isDetailExpanded ? "Thu gọn" : "Xem thêm"}
+                  <span aria-hidden="true">
+                    <img
+                      width="18"
+                      height="18"
+                      src={
+                        isDetailExpanded
+                          ? "https://img.icons8.com/ios-glyphs/30/1677c8/circled-chevron-up.png"
+                          : "https://img.icons8.com/ios-glyphs/30/1677c8/circled-chevron-down.png"
+                      }
+                      alt=""
+                    />
+                  </span>
+                </button>
+                <div className="notice-box">
+                  <h3>
+                    Liên hệ HOTLINE MIỄN PHÍ: 1800 6324 (Nhấn phím 2) để được tư
+                    vấn và đặt hẹn nhanh nhất
+                  </h3>
+                  <h3>HOOGI CLINIC - AN TOÀN THẬT, HIỆU QUẢ THẬT</h3>
+                  <ul>
+                    <li>Khám da miễn phí với Bác sĩ da liễu</li>
+                    <li>
+                      Công nghệ chính hãng, được FDA Hoa Kỳ chứng nhận an toàn,
+                      hiệu quả{" "}
+                    </li>
+                    <li>Quy trình điều trị chuẩn Y khoa </li>
+                  </ul>
+                  <h3 className="pt-3">
+                    Làm sao để phân biệt hàng có trộn hay không?
+                  </h3>
+                  <ul>
+                    <li>
+                      Hàng trộn sẽ không thể{" "}
+                      <strong>xuất hoá đơn GTGT (VAT) 100%</strong> được do có
+                      hàng không nguồn gốc trong đó.
+                    </li>
+                    <li>
+                      Tại HooGi, 100% hàng bán ra sẽ được{" "}
+                      <strong>xuất hoá đơn GTGT</strong> cho dù khách hàng có
+                      lấy hay không. Nếu có nhu cầu lấy hoá đơn GTGT, quý khách
+                      vui lòng cung cấp thông tin xuất hóa đơn trong vòng 30
+                      phút sau khi nhận hàng và trước 22h30 cùng ngày. 30 phút
+                      sau khi giao hàng thành công, hệ thống HooGi sẽ tự động
+                      xuất hết hoá đơn cho những hàng hoá mà khách hàng không
+                      đăng kí lấy hoá đơn.
+                    </li>
+                    <li>
+                      Do <strong>100%</strong> hàng hóa bán ra đều được xuất hết
+                      hóa đơn GTGT trong ngày nên đảm bảo 100% hàng tại HooGi là
+                      hàng chính hãng có nguồn gốc rõ ràng.
+                    </li>
+                  </ul>
+                </div>
+                {/* <div className="notice-box" style={{ backgroundColor: "#eaf5ee", borderColor: "#287454" }}>
+                  <h3 style={{ color: "#287454" }}>Cam kết từ HooGi</h3>
+                  <ul>
+                    <li>Bảo hành hiệu quả lên đến 5 năm bằng văn bản.</li>
+                    <li>100% bác sĩ/chuyên viên giàu kinh nghiệm thực hiện.</li>
+                    <li>Công nghệ hiện đại đạt tiêu chuẩn FDA Hoa Kỳ.</li>
+                  </ul>
+                </div> */}
+                {service.video_url && (
+                  <div
+                    className="video-container"
+                    style={{ marginTop: "20px" }}
+                  >
+                    <iframe
+                      width="100%"
+                      height="400"
+                      src={service.video_url}
+                      title="Service Video"
+                      frameBorder="0"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section
+              className="description-card content-panel"
+              id="section-thongso"
+            >
+              <h2 className="panel-title">Thông số dịch vụ</h2>
+              <div className="description-content">
+                <table className="specification-table">
+                  <tbody>
+                    <tr>
+                      <th>Tên dịch vụ</th>
+                      <td>{service.servicename}</td>
+                    </tr>
+                    <tr>
+                      <th>Danh mục</th>
+                      <td>{service.categoryname || "HooGi Clinic & Spa"}</td>
+                    </tr>
+                    <tr>
+                      <th>Số lần thực hiện</th>
+                      <td>{service.sessions || "1 Lần"}</td>
+                    </tr>
+                    <tr>
+                      <th>Thời lượng</th>
+                      <td>{service.duration || "Theo tình trạng da"}</td>
+                    </tr>
+                    <tr>
+                      <th>Giá dịch vụ</th>
+                      <td>{formatPrice(service.pricesale || service.price)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <ReviewsSection
+              reviews={service.reviews || []}
+              user={user}
+              onOpenAuth={onOpenAuth}
+            />
+
+            <QuestionsSection
+              questions={service.questions || []}
+              productId={service.service_id}
+              user={user}
+              onOpenAuth={onOpenAuth}
+            />
+          </section>
+
+          <aside className="product-sidebar">
+            <div className="sidebar-card shipping-card">
+              <h2>AN TOÀN THẬT - HIỆU QUẢ THẬT</h2>
+              <div className="benefit">
+                <span className="benefit-icon">
+                  <img
+                    class="shrink-0"
+                    width="65"
+                    height="65"
+                    alt=""
+                    src="https://media.hcdn.vn/hsk/icons/img_quality_12_100x100.png"
+                    loading="eager"
+                  ></img>
+                </span>
+                <p>
+                  <b>Khám & tư vấn miễn phí với Bác sĩ</b>
+                </p>
+              </div>
+              <div className="benefit">
+                <span className="benefit-icon">
+                  <img
+                    class="shrink-0"
+                    width="65"
+                    height="65"
+                    alt=""
+                    src="https://media.hcdn.vn/hsk/icons/img_quality_11_100x100.png"
+                    loading="eager"
+                  ></img>
+                </span>
+                <p>
+                  <b>Công nghệ hiện đại đạt chuẩn FDA Hoa Kỳ</b>
+                </p>
+              </div>
+              <div className="benefit">
+                <span className="benefit-icon">
+                  <img
+                    class="shrink-0"
+                    width="65"
+                    height="65"
+                    alt=""
+                    src="https://media.hcdn.vn/hsk/icons/img_quality_13_100x100.png"
+                    loading="eager"
+                  ></img>
+                </span>
+                <p>
+                  <b>Hệ thống chi nhánh toàn quốc</b>
+                </p>
+              </div>
+              {/* <button className="more-button">Xem thêm</button> */}
+            </div>
+
+            <div className="sidebar-card related-card">
+              <h2>Dịch vụ xem cùng</h2>
+              {relatedServices.map((item) => (
+                <Link
+                  to={`/user/dich-vu/${encodeURIComponent(item.alias || item.service_id)}`}
+                  key={item.service_id}
+                  className="related-item-vertical"
+                >
+                  <div className="related-image-container">
+                    <img
+                      src={imageUrl(item.imagemain)}
+                      alt={item.servicename}
+                    />
+                    <div className="related-badge-banner">
+                      <b>BÁC SĨ DA LIỄU</b>
+                      <span>
+                        {item.badgetext || "Tư vấn chăm sóc da miễn phí"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="related-price">
+                    {formatPrice(item.pricesale || item.price)}
+                  </div>
+                  <div className="related-name">{item.servicename}</div>
+                  <div className="related-metrics-row">
+                    <span className="related-star-badge">
+                      ★ {item.star || "5.0"} ({item.reviewcount || 0})
+                    </span>
+                    <span className="related-sales">
+                      🛒{" "}
+                      {item.bookingcount
+                        ? Number(item.bookingcount).toLocaleString("vi-VN")
+                        : "234.5k"}{" "}
+                      người mua
+                    </span>
+                  </div>
+                  <div className="related-duration">
+                    ⏱ {item.sessions || "1 Lần"} | {item.duration || "54 phút"}
+                  </div>
+                </Link>
+              ))}
+              <button className="more-button">Xem thêm</button>
+            </div>
+          </aside>
+        </div>
+
+        <SuggestedServiceProducts
+          products={suggestedProducts}
+          formatPrice={formatPrice}
+        />
+      </div>
+    </main>
+  );
+}
+
+export default ServiceDetail;
+
+function SuggestedServiceProducts({ products, formatPrice }) {
+  const [activePage, setActivePage] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const pauseAutoSlide = useRef(false);
+
+  const itemsPerPage = viewportWidth <= 720 ? 2 : viewportWidth <= 1050 ? 3 : 6;
+  const pages = Array.from(
+    { length: Math.ceil(products.length / itemsPerPage) },
+    (_, page) => products.slice(page * itemsPerPage, (page + 1) * itemsPerPage),
+  );
+  const visiblePage = pages.length ? activePage % pages.length : 0;
+
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", updateViewportWidth);
+    return () => window.removeEventListener("resize", updateViewportWidth);
+  }, []);
+
+  useEffect(() => {
+    if (pages.length < 2) return undefined;
+    const interval = window.setInterval(() => {
+      if (!pauseAutoSlide.current) {
+        setActivePage((page) => (page + 1) % pages.length);
+      }
+    }, 6000);
+    return () => window.clearInterval(interval);
+  }, [pages.length]);
+
+  if (!products.length) return null;
+
+  return (
+    <div
+      className="suggested-section"
+      style={{ marginTop: "40px" }}
+      onMouseEnter={() => {
+        pauseAutoSlide.current = true;
+      }}
+      onMouseLeave={() => {
+        pauseAutoSlide.current = false;
+      }}
+    >
+      <div className="section-heading">
+        <h2>Có thể bạn thích</h2>
+      </div>
+      <div className="suggested-carousel">
+        {pages.length > 1 && (
+          <button
+            type="button"
+            className="suggested-carousel-btn suggested-carousel-btn--left"
+            onClick={() =>
+              setActivePage((page) => (page - 1 + pages.length) % pages.length)
+            }
+            aria-label="Sản phẩm trước"
+          >
+            ‹
+          </button>
+        )}
+        <div className="suggested-carousel-viewport">
+          <div
+            className="suggested-carousel-track"
+            style={{ transform: `translateX(-${visiblePage * 100}%)` }}
+          >
+            {pages.map((pageItems, pageIndex) => (
+              <div
+                className="suggested-carousel-page"
+                key={pageIndex}
+                style={{
+                  gridTemplateColumns: `repeat(${itemsPerPage}, minmax(0, 1fr))`,
+                }}
+              >
+                {pageItems.map((item) => (
+                  <Link
+                    to={`/san-pham/${encodeURIComponent(item.alias)}`}
+                    key={item.product_id}
+                  >
+                    <div key={item.product_id} className="suggested-item">
+                      <div className="suggested-image">
+                        <img src={imageUrl(item.imagemain)} alt={item.name} />
+                        {item.discountPercent > 0 && (
+                          <span>-{item.discountPercent}%</span>
+                        )}
+                      </div>
+                      <div className="suggested-prices">
+                        <strong>
+                          {formatPrice(item.pricesale || item.price)}
+                        </strong>
+                      </div>
+                      <p>{item.name}</p>
+                      <button type="button" className="service-book-button">
+                        THÊM VÀO GIỎ
+                      </button>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        {pages.length > 1 && (
+          <button
+            type="button"
+            className="suggested-carousel-btn suggested-carousel-btn--right"
+            onClick={() => setActivePage((page) => (page + 1) % pages.length)}
+            aria-label="Sản phẩm tiếp theo"
+          >
+            ›
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ReviewsSection({ reviews, user, onOpenAuth }) {
+  const [filter, setFilter] = useState("Tất cả");
+  const [currentPage, setCurrentPage] = useState(1);
+  const REVIEWS_PER_PAGE = 5;
+
+  const averageStar = useMemo(() => {
+    if (!reviews.length) return "0";
+    return (
+      reviews.reduce((sum, review) => sum + Number(review.star || 0), 0) /
+      reviews.length
+    ).toFixed(1);
+  }, [reviews]);
+
+  const filteredReviews = useMemo(() => {
+    if (filter === "Tất cả") return reviews;
+    const star = Number.parseInt(filter, 10);
+    return reviews.filter((review) => Number(review.star) === star);
+  }, [filter, reviews]);
+
+  const totalPages = Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE);
+  const paginatedReviews = filteredReviews.slice(
+    (currentPage - 1) * REVIEWS_PER_PAGE,
+    currentPage * REVIEWS_PER_PAGE,
+  );
+
+  const changeFilter = (value) => {
+    setFilter(value);
+    setCurrentPage(1);
+  };
+
+  return (
+    <section className="content-section review-section" id="section-danhgia">
+      <div className="section-heading">
+        <h2>
+          Đánh giá <small>({reviews.length})</small>
+        </h2>
+        <button
+          type="button"
+          className="outline-button"
+          onClick={() =>
+            user
+              ? alert("Chức năng gửi đánh giá dịch vụ đang được cập nhật.")
+              : onOpenAuth()
+          }
+        >
+          Viết đánh giá
+        </button>
+      </div>
+
+      <div className="review-summary">
+        <div className="review-score">
+          <strong>{averageStar}</strong>
+          <span>/ 5 ★</span>
+          <small>{reviews.length} đánh giá</small>
+        </div>
+        <div className="review-filters">
+          {["Tất cả", "5 sao", "4 sao", "3 sao", "2 sao", "1 sao"].map(
+            (item) => (
+              <button
+                type="button"
+                className={filter === item ? "active" : ""}
+                key={item}
+                onClick={() => changeFilter(item === "Tất cả" ? item : item[0])}
+              >
+                {item}
+              </button>
+            ),
+          )}
+        </div>
+      </div>
+
+      <div className="review-list">
+        {paginatedReviews.length === 0 ? (
+          <p
+            className="no-reviews"
+            style={{ padding: "20px", textAlign: "center", color: "#666" }}
+          >
+            Hiện chưa có đánh giá nào phù hợp.
+          </p>
+        ) : (
+          paginatedReviews.map((review, index) => (
+            <article
+              className="review-item"
+              key={
+                review.productreview_id ||
+                review.review_id ||
+                review.id ||
+                index
+              }
+            >
+              <div className="review-author">
+                <span className="avatar">
+                  {(review.reviewername || review.account_fullname || "?")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </span>
+                <div>
+                  <b>
+                    {review.reviewername ||
+                      review.account_fullname ||
+                      "Khách hàng"}
+                  </b>
+                  <small>
+                    {review.createddate
+                      ? new Date(review.createddate).toLocaleDateString("vi-VN")
+                      : ""}{" "}
+                    {review.isverifiedpurchase && <em>✓ Đã mua hàng</em>}
+                  </small>
+                </div>
+              </div>
+              <div className="review-stars">
+                {"★".repeat(Number(review.star) || 0)}
+              </div>
+              <p>{review.reviewcontent || review.content}</p>
+              {review.images && (
+                <img src={imageUrl(review.images)} alt="Review" />
+              )}
+              {review.reply && (
+                <div className="admin-reply">
+                  <b>HooGi</b>
+                  <span>{review.reply}</span>
+                  <small style={{ color: "#9c9898", fontSize: "12px" }}>
+                    {review.replydate
+                      ? new Date(review.replydate).toLocaleString("vi-VN")
+                      : ""}
+                  </small>
+                </div>
+              )}
+            </article>
+          ))
+        )}
+      </div>
+
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button
+            type="button"
+            disabled={currentPage === 1}
+            onClick={() => {
+              setCurrentPage((page) => page - 1);
+              scrollToProductSection("section-danhgia");
+            }}
+          >
+            Trước
+          </button>
+          {[...Array(totalPages)].map((_, index) => (
+            <button
+              type="button"
+              key={index + 1}
+              className={currentPage === index + 1 ? "active" : ""}
+              onClick={() => {
+                setCurrentPage(index + 1);
+                scrollToProductSection("section-danhgia");
+              }}
+            >
+              {index + 1}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={currentPage === totalPages}
+            onClick={() => {
+              setCurrentPage((page) => page + 1);
+              scrollToProductSection("section-danhgia");
+            }}
+          >
+            Tiếp
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function QuestionsSection({ questions, productId, user, onOpenAuth }) {
+  const [questionText, setQuestionText] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showThankYouPopup, setShowThankYouPopup] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const QUESTIONS_PER_PAGE = 5;
+
+  const handleSubmitQuestion = async (e) => {
+    e.preventDefault();
+    setErrorMessage("");
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+    if (!questionText.trim()) return;
+
+    try {
+      await axios.post(
+        `${API_URL}/api/product-qa`,
+        {
+          service_id: productId,
+          account_id: user.account_id,
+          question: questionText,
+          isactive: true,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("hogi_user_token") || ""}`,
+          },
+        },
+      );
+      setQuestionText("");
+      setShowThankYouPopup(true);
+    } catch (err) {
+      console.error(err);
+      setErrorMessage(
+        err?.response?.data?.message ||
+          "Có lỗi xảy ra khi gửi câu hỏi. Vui lòng thử lại sau.",
+      );
+    }
+  };
+
+  const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
+  const paginatedQuestions = questions.slice(
+    (currentPage - 1) * QUESTIONS_PER_PAGE,
+    currentPage * QUESTIONS_PER_PAGE,
+  );
+
+  return (
+    <section className="content-section questions-section" id="section-hoidap">
+      <div className="section-heading">
+        <h2>
+          Hỏi đáp <small>({questions.length})</small>
+        </h2>
+      </div>
+      <form className="question-form" onSubmit={handleSubmitQuestion}>
+        <input
+          style={{ backgroundColor: "#FFFFFF" }}
+          placeholder="Nhập câu hỏi của bạn về dịch vụ..."
+          value={questionText}
+          onChange={(e) => setQuestionText(e.target.value)}
+        />
+        <button type="submit">Gửi câu hỏi</button>
+      </form>
+      {errorMessage && (
+        <div style={{ color: "#dc3545", marginTop: "8px", fontSize: "14px" }}>
+          {errorMessage}
+        </div>
+      )}
+      {paginatedQuestions.map((item, index) => {
+        const userName =
+          item.account_fullname || item.account_username || "Khách hàng";
+        return (
+          <article
+            className="question-item"
+            key={item.qa_id || item.id || index}
+          >
+            <div className="qa-item-header">
+              <div className="qa-avatar">{getInitials(userName)}</div>
+              <div className="question-body">
+                <div className="qa-user-name">{userName}</div>
+                <div className="qa-question-content">{item.question}</div>
+                <div className="qa-meta">
+                  <span className="qa-date">
+                    {item.createdat
+                      ? new Date(item.createdat).toLocaleString("vi-VN", {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : ""}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {item.answer && (
+              <div className="answer-wrapper">
+                <div className="answer-shop-name">HooGi</div>
+                <div className="answer-content">{item.answer}</div>
+                <div className="qa-meta">
+                  <span className="qa-date">
+                    {item.answeredat
+                      ? new Date(item.answeredat).toLocaleString("vi-VN", {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : ""}
+                  </span>
+                </div>
+              </div>
+            )}
+          </article>
+        );
+      })}
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button
+            disabled={currentPage === 1}
+            onClick={() => {
+              setCurrentPage(currentPage - 1);
+              scrollToProductSection("section-hoidap");
+            }}
+          >
+            Trước
+          </button>
+          {[...Array(totalPages)].map((_, i) => (
+            <button
+              key={i + 1}
+              className={currentPage === i + 1 ? "active" : ""}
+              onClick={() => {
+                setCurrentPage(i + 1);
+                scrollToProductSection("section-hoidap");
+              }}
+            >
+              {i + 1}
+            </button>
+          ))}
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => {
+              setCurrentPage(currentPage + 1);
+              scrollToProductSection("section-hoidap");
+            }}
+          >
+            Tiếp
+          </button>
+        </div>
+      )}
+
+      {showThankYouPopup && (
+        <div className="thankyou-modal-overlay">
+          <div className="thankyou-modal">
+            <div className="thankyou-icon-wrapper">✓</div>
+            <h3>Cảm ơn câu hỏi của bạn!</h3>
+            <p>
+              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên
+              phản hồi sớm nhất.
+            </p>
+            <button
+              type="button"
+              className="thankyou-btn"
+              onClick={() => {
+                setShowThankYouPopup(false);
+                window.location.reload();
+              }}
+            >
+              Hoàn tất
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1592,13 +1592,13 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
       <h3 className="text-base font-bold text-gray-800 mb-3">
         Dịch vụ gợi ý cho bạn
       </h3>
-      <Link to="/user/dich-vu">
-        <div className="flex flex-col">
-          {services.map((service) => {
+      <div className="flex flex-col">
+        {services.map((service) => {
             const price = Number(service.pricesale ?? service.price ?? 0);
             return (
-              <div
+              <Link
                 key={service.service_id}
+                to={`/user/dich-vu/${encodeURIComponent(service.alias || service.service_id)}`}
                 className="clinic-service-widget-item"
               >
                 <div className="clinic-service-widget-image">
@@ -1626,11 +1626,10 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
                     </span>
                   </div>
                 </div>
-              </div>
+              </Link>
             );
-          })}
-        </div>
-      </Link>
+        })}
+      </div>
       
       <span className="text-xs text-gray-500 hover:text-[#006838] cursor-pointer text-center block pt-1 font-medium">
         Xem thêm

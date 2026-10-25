@@ -892,7 +892,7 @@ function UserFooter() {
 
           <section className="home2-footer__column home2-footer__column--partners">
             <h2>HỢP TÁC &amp; LIÊN KẾT</h2>
-            <a href="#home2-clinic">HooGi Clinic</a>
+            <a href="/user/dich-vu">HooGi Clinic</a>
             <a href="#home2-clinic">DermaHair</a>
             <div className="home2-footer__socials" aria-label="Mạng xã hội">
               <a href="https://www.facebook.com/" aria-label="Facebook">

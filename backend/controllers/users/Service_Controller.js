@@ -39,6 +39,7 @@ const getServices = async (req, res) => {
     let query = `
       SELECT 
         service.service_id AS "service_id", 
+        service.alias AS "alias",
         service.category_id AS "category_id", 
         service.servicename AS "servicename", 
         service.subtitle AS "subtitle", 
@@ -147,7 +148,77 @@ const getSuggestedServices = async (req, res) => {
   }
 };
 
-module.exports = { getServices, getServiceCategories, getSuggestedServices };
+const getServiceDetail = async (req, res) => {
+  try {
+    const { alias } = req.params;
 
+    // Get single service by alias or service_id
+    const serviceQuery = `
+      SELECT 
+        service.service_id AS "service_id", 
+        service.category_id AS "category_id", 
+        service.servicename AS "servicename", 
+        service.subtitle AS "subtitle", 
+        service.price AS "price", 
+        service.pricesale AS "pricesale", 
+        service.imagemain AS "imagemain", 
+        service.badgetext AS "badgetext", 
+        service.description AS "description", 
+        service.sessions AS "sessions",
+        service.star AS "star", 
+        service.duration AS "duration", 
+        service.bookingcount AS "bookingcount",
+        category.categoryname AS "categoryname",
+        category.alias AS "categoryalias"
+      FROM tbl_clinicservice service 
+      LEFT JOIN tbl_cliniccategory category ON category.category_id = service.category_id 
+      WHERE (service.alias = $1 OR service.service_id::text = $1 OR service.servicename ILIKE $1) AND service.isactive = TRUE
+      LIMIT 1
+    `;
+    const serviceResult = await pool.query(serviceQuery, [alias]);
+
+    if (serviceResult.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Dịch vụ không tồn tại" });
+    }
+
+    const service = serviceResult.rows[0];
+
+    // Fetch related services
+    const relatedQuery = `
+      SELECT service_id, alias, servicename, price, pricesale, imagemain, bookingcount, badgetext
+      FROM tbl_clinicservice
+      WHERE category_id = $1 AND service_id != $2 AND isactive = TRUE
+      LIMIT 4
+    `;
+    const relatedResult = await pool.query(relatedQuery, [service.category_id, service.service_id]);
+
+    // Fetch suggested products
+    const productsQuery = `
+      SELECT product_id, name, price, pricesale, imagemain
+      FROM tbl_product
+      WHERE isactive = TRUE
+      LIMIT 5
+    `;
+    const productsResult = await pool.query(productsQuery);
+
+    res.json({
+      success: true,
+      data: {
+        service: {
+          ...service,
+          reviews: [],
+          questions: []
+        },
+        relatedServices: relatedResult.rows,
+        suggestedProducts: productsResult.rows
+      }
+    });
+  } catch (err) {
+    console.error("Lỗi khi lấy chi tiết dịch vụ:", err.message);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+module.exports = { getServices, getServiceCategories, getSuggestedServices, getServiceDetail };
 
 

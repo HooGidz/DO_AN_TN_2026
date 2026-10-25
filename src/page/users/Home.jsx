@@ -917,13 +917,12 @@ function Home_2() {
               ) : (
                 <p className="home2-state">Hiện chưa có dịch vụ phòng khám.</p>
               )}
-              <button
+              <Link
                 className="home2-clinic__all"
-                type="button"
-                onClick={() => setActiveClinicTab("prices")}
+                to="/user/dich-vu"
               >
                 Khám phá dịch vụ <span aria-hidden="true">›</span>
-              </button>
+              </Link>
             </div>
           ) : (
             <div

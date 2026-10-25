@@ -11,7 +11,8 @@ export default function Service() {
   const [appliedPriceTo, setAppliedPriceTo] = useState("");
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
-  const [currentCategoryName, setCurrentCategoryName] = useState("HooGi Clinic & Spa");
+  const [currentCategoryName, setCurrentCategoryName] =
+    useState("HooGi Clinic & Spa");
   const [list, setServices] = useState([]);
   const [totalServices, setTotalServices] = useState(0);
   const [limit, setLimit] = useState("9");
@@ -31,18 +32,19 @@ export default function Service() {
   for (let i = 0; i < suggestedList.length; i += itemsPerPage) {
     suggestedPages.push(suggestedList.slice(i, i + itemsPerPage));
   }
-  const currentSuggestedItems = suggestedPages[activeSuggestedPage] || suggestedList.slice(0, itemsPerPage);
+  const currentSuggestedItems =
+    suggestedPages[activeSuggestedPage] || suggestedList.slice(0, itemsPerPage);
 
   useEffect(() => {
     fetch(`${API_URL}/api/services/categories`)
       .then((res) => res.json())
       .then((res) => {
         if (res.success && res.data && res.data.length > 0) {
-          const formatted = res.data.map(cat => ({
+          const formatted = res.data.map((cat) => ({
             id: cat.category_id,
             alias: cat.alias,
             name: cat.categoryname,
-            count: cat.count || 0
+            count: cat.count || 0,
           }));
           setCategories(formatted);
         }
@@ -75,7 +77,9 @@ export default function Service() {
           setServices(res.data);
           setTotalServices(res.total || 0);
           if (selectedCategory) {
-            const found = categories.find(c => c.alias === selectedCategory || c.id == selectedCategory);
+            const found = categories.find(
+              (c) => c.alias === selectedCategory || c.id == selectedCategory,
+            );
             if (found) setCurrentCategoryName(found.name);
           } else {
             setCurrentCategoryName("HooGi Clinic & Spa");
@@ -83,7 +87,15 @@ export default function Service() {
         }
       })
       .catch((err) => console.error("Lỗi tải dịch vụ:", err));
-  }, [tab, selectedCategory, appliedPriceFrom, appliedPriceTo, limit, page, categories]);
+  }, [
+    tab,
+    selectedCategory,
+    appliedPriceFrom,
+    appliedPriceTo,
+    limit,
+    page,
+    categories,
+  ]);
 
   const totalPages = Math.ceil(totalServices / Number(limit)) || 1;
   // Helper function to resolve image URL
@@ -104,29 +116,34 @@ export default function Service() {
   };
 
   const newsList = [
-    { id: 1, title: "Kem chống nắng bị mốc là gì, xử lý thế nào an toàn?", img: "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=150" },
-    { id: 2, title: "Kem chống nắng ung thư: Sự thật và cách dùng đúng?", img: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=150" },
-    { id: 3, title: "Kem chống nắng giả là gì, nhận biết thế nào cho đúng?", img: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=150" }
+    {
+      id: 1,
+      title: "Kem chống nắng bị mốc là gì, xử lý thế nào an toàn?",
+      img: "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=150",
+    },
+    {
+      id: 2,
+      title: "Kem chống nắng ung thư: Sự thật và cách dùng đúng?",
+      img: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=150",
+    },
+    {
+      id: 3,
+      title: "Kem chống nắng giả là gì, nhận biết thế nào cho đúng?",
+      img: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=150",
+    },
   ];
 
-
   return (
-    <div
-      className="container service-inline-1"
-    >
+    <div className="container service-inline-1">
       <div className="service-inline-2">
         <Link to="/" className="service-inline-3">
           Trang chủ
         </Link>
         <span className="service-inline-4">›</span>
-        <span className="service-inline-5">
-          {currentCategoryName}
-        </span>
+        <span className="service-inline-5">{currentCategoryName}</span>
       </div>
 
-      <div
-        className="service-inline-6"
-      >
+      <div className="service-inline-6">
         <img
           src="/backend/public/media/banners/1787211720369-dieu-tri-da-chuan-y-khoa-1-1787215476.jpg"
           alt="Banner"
@@ -134,10 +151,8 @@ export default function Service() {
         />
       </div>
 
-      <div
-        className="service-inline-8"
-      >
-      {/* Sidebar Left */}
+      <div className="service-inline-8">
+        {/* Sidebar Left */}
         <aside>
           <div className="service-inline-9">
             <h3 className="service-inline-10">Danh mục</h3>
@@ -162,15 +177,40 @@ export default function Service() {
           <div className="service-inline-9">
             <h3 className="service-inline-10">HooGi Clinic & Spa</h3>
             <ul className="service-inline-11">
-              <li className={`service-inline-12 ${!selectedCategory ? "service-tab-active" : ""}`}>
-                <Link to="#" onClick={(e) => { e.preventDefault(); setPage(1); setSelectedCategory(""); setCurrentCategoryName("HooGi Clinic & Spa"); }} className="service-inline-13">
+              <li
+                className={`service-inline-12 ${!selectedCategory ? "service-tab-active" : ""}`}
+              >
+                <Link
+                  to="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setPage(1);
+                    setSelectedCategory("");
+                    setCurrentCategoryName("HooGi Clinic & Spa");
+                  }}
+                  className="service-inline-13"
+                >
                   <span>Tất cả dịch vụ</span>
-                  <span className="service-inline-14">({categories.reduce((acc, c) => acc + Number(c.count), 0)})</span>
+                  <span className="service-inline-14">
+                    ({categories.reduce((acc, c) => acc + Number(c.count), 0)})
+                  </span>
                 </Link>
               </li>
               {categories.map((cat, idx) => (
-                <li key={idx} className={`service-inline-12 ${selectedCategory === cat.alias ? "service-tab-active" : ""}`}>
-                  <Link to="#" onClick={(e) => { e.preventDefault(); setPage(1); setSelectedCategory(cat.alias); setCurrentCategoryName(cat.name); }} className="service-inline-13">
+                <li
+                  key={idx}
+                  className={`service-inline-12 ${selectedCategory === cat.alias ? "service-tab-active" : ""}`}
+                >
+                  <Link
+                    to="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setPage(1);
+                      setSelectedCategory(cat.alias);
+                      setCurrentCategoryName(cat.name);
+                    }}
+                    className="service-inline-13"
+                  >
                     <span>{cat.name}</span>
                     <span className="service-inline-14">({cat.count})</span>
                   </Link>
@@ -181,11 +221,23 @@ export default function Service() {
           <div className="service-inline-15">
             <h3 className="service-inline-16">Khoảng Giá</h3>
             <div className="service-inline-17">
-              <input type="text" placeholder="đ TỪ" value={priceFrom} onChange={(e) => setPriceFrom(formatPriceInput(e.target.value))} className="service-inline-18" />
+              <input
+                type="text"
+                placeholder="đ TỪ"
+                value={priceFrom}
+                onChange={(e) => setPriceFrom(formatPriceInput(e.target.value))}
+                className="service-inline-18"
+              />
               <span className="service-inline-19">-</span>
-              <input type="text" placeholder="đ ĐẾN" value={priceTo} onChange={(e) => setPriceTo(formatPriceInput(e.target.value))} className="service-inline-20" />
+              <input
+                type="text"
+                placeholder="đ ĐẾN"
+                value={priceTo}
+                onChange={(e) => setPriceTo(formatPriceInput(e.target.value))}
+                className="service-inline-20"
+              />
             </div>
-            <button 
+            <button
               className="service-inline-21"
               onClick={() => {
                 setPage(1);
@@ -214,13 +266,21 @@ export default function Service() {
           {/* Toolbar */}
           <div className="service-inline-28">
             <div className="service-inline-29">
-              <h1 className="service-inline-30">{currentCategoryName} <span className="service-inline-31">({totalServices})</span></h1>
+              <h1 className="service-inline-30">
+                {currentCategoryName}{" "}
+                <span className="service-inline-31">({totalServices})</span>
+              </h1>
               <div className="service-inline-32">
-                <span className="service-inline-33">Hiển thị {list.length}</span>
-                <select 
+                <span className="service-inline-33">
+                  Hiển thị {list.length}
+                </span>
+                <select
                   className="service-inline-34"
                   value={limit}
-                  onChange={(e) => { setPage(1); setLimit(e.target.value); }}
+                  onChange={(e) => {
+                    setPage(1);
+                    setLimit(e.target.value);
+                  }}
                 >
                   <option value="9">9</option>
                   <option value="27">27</option>
@@ -233,11 +293,14 @@ export default function Service() {
                 { id: "moinhat", label: "Mới nhất" },
                 { id: "banchay", label: "Bán chạy" },
                 { id: "giathap", label: "Giá thấp đến cao" },
-                { id: "giacao", label: "Giá cao đến thấp" }
+                { id: "giacao", label: "Giá cao đến thấp" },
               ].map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => { setPage(1); setTab(t.id); }}
+                  onClick={() => {
+                    setPage(1);
+                    setTab(t.id);
+                  }}
                   className={`service-inline-36 ${tab === t.id ? "service-tab-active" : ""}`}
                 >
                   {t.label}
@@ -248,70 +311,82 @@ export default function Service() {
 
           <div className="service-inline-37">
             {list.map((item) => (
-              <div key={item.service_id} className="service-inline-38">
-                <div>
-                  <div className="service-inline-39">{item.categoryname || "Hasaki Clinic"}</div>
-                  <h3 className="service-inline-40">{item.servicename}</h3>
-                  <div className="service-inline-41">
-                    {/* <div className="service-inline-42">{item.badgetext || "AN TOÀN THẬT - HIỆU QUẢ THẬT"}</div> */}
-                    <img src={getImageUrl(item.imagemain)} alt={item.servicename} className="service-inline-43" />
-                  </div>
-                  <div className="service-inline-44">
-                    {/* <span>👤 1.000+ người mua</span> */}
-                    <span className="service-inline-45"> {item.star} ★</span>
-                  </div>
-                  <div
-                    className="service-inline-46"
-                  >
-                    <span
-                      className="service-inline-47"
-                    >
-                      {item.price ? Number(item.price).toLocaleString('vi-VN') + ' đ' : ''}
-                    </span>
-                    <span
-                      className="service-inline-48"
-                    >
-                      {item.pricesale ? Number(item.pricesale).toLocaleString('vi-VN') + ' đ' : ''}
-                    </span>
-                  </div>
-                  <div
-                    className="service-inline-49"
-                  >
-                    ⏱ {item.sessions ? `${item.sessions}` : '1 Lần'} {item.duration ? `| ${item.duration}` : ''}
-                  </div>
-                  <p
-                    className="service-inline-50"
-                  >
-                    {item.subtitle || item.description || "Dịch vụ thẩm mỹ cao cấp"}{" "}
-                    {/* <Link to="#" className="service-inline-51">
+              <Link
+                to={`/user/dich-vu/${encodeURIComponent(item.alias || item.service_id)}`}
+                className="service-service-link"
+              >
+                <div key={item.service_id} className="service-inline-38">
+                  <div>
+                    <div className="service-inline-39">
+                      {item.categoryname || "Hasaki Clinic"}
+                    </div>
+                    <h3 className="service-inline-40">{item.servicename}</h3>
+                    <div className="service-inline-41">
+                      {/* <div className="service-inline-42">{item.badgetext || "AN TOÀN THẬT - HIỆU QUẢ THẬT"}</div> */}
+                      <Link
+                        to={`/user/dich-vu/${encodeURIComponent(item.alias || item.service_id)}`}
+                        aria-label={`Xem chi tiết ${item.servicename}`}
+                      >
+                        <img
+                          src={getImageUrl(item.imagemain)}
+                          alt={item.servicename}
+                          className="service-inline-43"
+                        />
+                      </Link>
+                    </div>
+                    <div className="service-inline-44">
+                      {/* <span>👤 1.000+ người mua</span> */}
+                      <span className="service-inline-45"> {item.star} ★</span>
+                    </div>
+                    <div className="service-inline-46">
+                      <span className="service-inline-47">
+                        {item.price
+                          ? Number(item.price).toLocaleString("vi-VN") + " đ"
+                          : ""}
+                      </span>
+                      <span className="service-inline-48">
+                        {item.pricesale
+                          ? Number(item.pricesale).toLocaleString("vi-VN") +
+                            " đ"
+                          : ""}
+                      </span>
+                    </div>
+                    <div className="service-inline-49">
+                      ⏱ {item.sessions ? `${item.sessions}` : "1 Lần"}{" "}
+                      {item.duration ? `| ${item.duration}` : ""}
+                    </div>
+                    <p className="service-inline-50">
+                      {item.subtitle ||
+                        item.description ||
+                        "Dịch vụ thẩm mỹ cao cấp"}{" "}
+                      {/* <Link to="#" className="service-inline-51">
                       Xem thêm
                     </Link> */}
-                  </p>
+                    </p>
+                  </div>
+                  <div className="service-inline-52">
+                    <button className="service-inline-53">1800 6324</button>
+                    <button className="service-inline-54">📅 Đặt hẹn</button>
+                  </div>
                 </div>
-                <div
-                  className="service-inline-52"
-                >
-                  <button
-                    className="service-inline-53"
-                  >
-                    1800 6324
-                  </button>
-                  <button
-                    className="service-inline-54"
-                  >
-                    📅 Đặt hẹn
-                  </button>
-                </div>
-              </div>
+              </Link>
             ))}
           </div>
           {totalPages > 1 && (
-            <div className="pagination" style={{ display: 'flex', justifyContent: 'center', margin: '20px 0', gap: '5px' }}>
+            <div
+              className="pagination"
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                margin: "20px 0",
+                gap: "5px",
+              }}
+            >
               <button
                 disabled={page <= 1}
                 onClick={() => {
                   setPage((p) => Math.max(p - 1, 1));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
                 ‹
@@ -322,9 +397,13 @@ export default function Service() {
                   className={page === p ? "active" : ""}
                   onClick={() => {
                     setPage(p);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  style={page === p ? { backgroundColor: '#ec6c23', color: '#fff' } : {}}
+                  style={
+                    page === p
+                      ? { backgroundColor: "#ec6c23", color: "#fff" }
+                      : {}
+                  }
                 >
                   {p}
                 </button>
@@ -333,7 +412,7 @@ export default function Service() {
                 disabled={page >= totalPages}
                 onClick={() => {
                   setPage((p) => Math.min(p + 1, totalPages));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
                 ›
@@ -344,41 +423,49 @@ export default function Service() {
       </div>
       {/* Suggested Section */}
       <div className="service-inline-55 suggested-carousel">
-        <h2 className="service-inline-56">
-          GỢI Ý DÀNH RIÊNG CHO BẠN
-        </h2>
+        <h2 className="service-inline-56">GỢI Ý DÀNH RIÊNG CHO BẠN</h2>
         {suggestedPages.length > 1 && (
-          <button 
-            type="button" 
-            className="suggested-carousel-btn suggested-carousel-btn--left" 
-            onClick={() => setActiveSuggestedPage((p) => (p - 1 + suggestedPages.length) % suggestedPages.length)}
+          <button
+            type="button"
+            className="suggested-carousel-btn suggested-carousel-btn--left"
+            onClick={() =>
+              setActiveSuggestedPage(
+                (p) => (p - 1 + suggestedPages.length) % suggestedPages.length,
+              )
+            }
             aria-label="Sản phẩm trước"
-          >‹</button>
+          >
+            ‹
+          </button>
         )}
         <div className="suggested-carousel-viewport">
-          <div 
+          <div
             className="suggested-carousel-track"
             style={{ transform: `translateX(-${activeSuggestedPage * 100}%)` }}
           >
             {suggestedPages.map((pageItems, pageIndex) => (
-              <div 
+              <div
                 className="suggested-carousel-page service-inline-57"
                 key={pageIndex}
-                style={{ gridTemplateColumns: `repeat(${itemsPerPage}, minmax(0, 1fr))` }}
+                style={{
+                  gridTemplateColumns: `repeat(${itemsPerPage}, minmax(0, 1fr))`,
+                }}
               >
                 {pageItems.map((sug) => (
                   <div key={sug.id} className="service-inline-58">
                     <div>
-                      <div className="service-inline-59">
-                        {sug.badge}
-                      </div>
-                      <img src={getImageUrl(sug.img)} alt="" className="service-inline-60" />
+                      <div className="service-inline-59">{sug.badge}</div>
+                      <img
+                        src={getImageUrl(sug.img)}
+                        alt=""
+                        className="service-inline-60"
+                      />
                       <div className="service-inline-61">{sug.price}</div>
-                      <div className="service-inline-62">
-                        {sug.title}
-                      </div>
+                      <div className="service-inline-62">{sug.title}</div>
                       <div className="service-inline-63">
-                        <span className="service-inline-64">{sug.rating} ★ ({sug.reviews})</span>
+                        <span className="service-inline-64">
+                          {sug.rating} ★ ({sug.reviews})
+                        </span>
                         <span>🛒 {sug.sales}</span>
                       </div>
                       {sug.progress && (
@@ -387,9 +474,7 @@ export default function Service() {
                         </div>
                       )}
                     </div>
-                    <div className="service-inline-67">
-                      ⏱ {sug.time}
-                    </div>
+                    <div className="service-inline-67">⏱ {sug.time}</div>
                   </div>
                 ))}
               </div>
@@ -397,15 +482,18 @@ export default function Service() {
           </div>
         </div>
         {suggestedPages.length > 1 && (
-          <button 
-            type="button" 
-            className="suggested-carousel-btn suggested-carousel-btn--right" 
-            onClick={() => setActiveSuggestedPage((p) => (p + 1) % suggestedPages.length)}
+          <button
+            type="button"
+            className="suggested-carousel-btn suggested-carousel-btn--right"
+            onClick={() =>
+              setActiveSuggestedPage((p) => (p + 1) % suggestedPages.length)
+            }
             aria-label="Sản phẩm tiếp theo"
-          >›</button>
+          >
+            ›
+          </button>
         )}
       </div>
-
     </div>
   );
 }
