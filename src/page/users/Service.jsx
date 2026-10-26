@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -15,8 +15,9 @@ export default function Service() {
     useState("HooGi Clinic & Spa");
   const [list, setServices] = useState([]);
   const [totalServices, setTotalServices] = useState(0);
-  const [limit, setLimit] = useState("9");
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [limit, setLimit] = useState(searchParams.get("limit") || "9");
+  const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
 
   const formatPriceInput = (val) => {
     if (!val) return "";
@@ -32,9 +33,6 @@ export default function Service() {
   for (let i = 0; i < suggestedList.length; i += itemsPerPage) {
     suggestedPages.push(suggestedList.slice(i, i + itemsPerPage));
   }
-  const currentSuggestedItems =
-    suggestedPages[activeSuggestedPage] || suggestedList.slice(0, itemsPerPage);
-
   useEffect(() => {
     fetch(`${API_URL}/api/services/categories`)
       .then((res) => res.json())
@@ -95,6 +93,23 @@ export default function Service() {
     limit,
     page,
     categories,
+  ]);
+
+  useEffect(() => {
+    const params = {};
+    if (selectedCategory) params.category = selectedCategory;
+    if (appliedPriceFrom) params.priceFrom = appliedPriceFrom;
+    if (appliedPriceTo) params.priceTo = appliedPriceTo;
+    if (limit !== "9") params.limit = limit;
+    if (page > 1) params.page = String(page);
+    setSearchParams(params, { replace: true });
+  }, [
+    selectedCategory,
+    appliedPriceFrom,
+    appliedPriceTo,
+    limit,
+    page,
+    setSearchParams,
   ]);
 
   const totalPages = Math.ceil(totalServices / Number(limit)) || 1;

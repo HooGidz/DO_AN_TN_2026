@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -16,14 +16,17 @@ const getImageUrl = (image) => {
 export default function Product() {
   const { setCartCount } = useOutletContext() || { setCartCount: () => {} };
   const { alias } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [currentCategory, setCurrentCategory] = useState(null);
   const [breadcrumbs, setBreadcrumbs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState("Sản phẩm mới");
+  const [sort, setSort] = useState(searchParams.get("sort") || "Mới nhất");
   const [price, setPrice] = useState(["", ""]);
   const [tempPrice, setTempPrice] = useState(["", ""]);
+  const [limit, setLimit] = useState(searchParams.get("limit") || "10");
+  const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
 
   const formatPriceInput = (val) => {
     if (!val) return "";
@@ -54,7 +57,23 @@ export default function Product() {
     setSelectedSkinType("");
     setSelectedSize("");
     setSelectedOrigin("");
+    setPage(1);
   }, [alias]);
+
+  useEffect(() => {
+    const params = {};
+    if (alias) params.category = alias;
+    if (selectedBrand) params.brand = selectedBrand;
+    if (selectedSkinType) params.skintype = selectedSkinType;
+    if (selectedSize) params.size = selectedSize;
+    if (selectedOrigin) params.origin = selectedOrigin;
+    if (price[0]) params.minPrice = cleanPrice(price[0]);
+    if (price[1]) params.maxPrice = cleanPrice(price[1]);
+    if (sort) params.sort = sort;
+    if (limit && limit !== "10") params.limit = limit;
+    if (page && page > 1) params.page = page;
+    setSearchParams(params, { replace: true });
+  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page]);
 
   // 2. FETCH CẢ DỮ LIỆU SẢN PHẨM, BRANDS, SKIN TYPES, SIZES, ORIGINS VÀ BEST SELLERS
   useEffect(() => {
@@ -82,6 +101,8 @@ export default function Product() {
 
         // Thêm sắp xếp
         if (sort) queryParams.push(`sort=${encodeURIComponent(sort)}`);
+        if (limit) queryParams.push(`limit=${limit}`);
+        if (page) queryParams.push(`page=${page}`);
 
         const queryString = queryParams.length
           ? `?${queryParams.join("&")}`
@@ -162,11 +183,13 @@ export default function Product() {
     return () => {
       active = false;
     };
-  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort]);
+  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page]);
 
   const categoryTitle =
     currentCategory?.categoryname ||
     (alias ? alias.replace(/-/g, " ") : "Sức Khỏe - Làm Đẹp");
+
+  const totalPages = Math.ceil(totalProducts / Number(limit)) || 1;
 
   return (
     <main className="catalog-page">
@@ -234,7 +257,23 @@ export default function Product() {
           <h1>
             {categoryTitle} ({totalProducts.toLocaleString("vi-VN")})
           </h1>
-          <span>Hiển thị 40</span>
+          <div className="service-inline-32">
+            <span className="service-inline-33">
+              Hiển thị {products.length}
+            </span>
+            <select
+              className="service-inline-34"
+              value={limit}
+              onChange={(e) => {
+                setPage(1);
+                setLimit(e.target.value);
+              }}
+            >
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
         </div>
         
         <div className="catalog-layout">
@@ -388,7 +427,7 @@ export default function Product() {
               <div className="catalog-loading">Đang tải sản phẩm...</div>
             ) : (
               <div className="catalog-grid">
-                {products.slice(0, 40).map((p, i) => (
+                {products.map((p, i) => (
                   <Card
                     product={p}
                     index={i}
@@ -398,17 +437,45 @@ export default function Product() {
                 ))}
               </div>
             )}
-            <nav className="catalog-pagination">
-              <button>‹</button>
-              {[1, 2, 3, 4, 5].map((x) => (
-                <button className={x === 1 ? "active" : ""} key={x}>
-                  {x}
+            {totalPages > 1 && (
+              <nav className="catalog-pagination">
+                <button
+                  disabled={page <= 1}
+                  onClick={() => {
+                    setPage((p) => Math.max(p - 1, 1));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  ‹
                 </button>
-              ))}
-              <em>...</em>
-              <button>190</button>
-              <button>›</button>
-            </nav>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    className={page === p ? "active" : ""}
+                    onClick={() => {
+                      setPage(p);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    style={
+                      page === p
+                        ? { backgroundColor: "#ec6c23", color: "#fff" }
+                        : {}
+                    }
+                  >
+                    {p}
+                  </button>
+                ))}
+                <button
+                  disabled={page >= totalPages}
+                  onClick={() => {
+                    setPage((p) => Math.min(p + 1, totalPages));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  ›
+                </button>
+              </nav>
+            )}
           </section>
         </div>
         {/* <section className="recently-viewed">

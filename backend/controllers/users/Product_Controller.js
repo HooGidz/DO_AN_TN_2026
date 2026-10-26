@@ -203,7 +203,7 @@ const getProducts = async (req, res) => {
       orderBy = "ORDER BY COALESCE(product.pricesale, product.price) DESC";
     } else if (sort === "Bán chạy") {
       orderBy = "ORDER BY product.isbestseller DESC, product.product_id DESC";
-    } else if (sort === "Sản phẩm mới") {
+    } else if (sort === "Sản phẩm mới" || sort === "Mới nhất") {
       orderBy = "ORDER BY product.isnew DESC, product.product_id DESC";
     }
 
