@@ -6,9 +6,11 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function CreateProductQA() {
   const navigate = useNavigate();
-  const [options, setOptions] = useState({ products: [], accounts: [] });
+  const [options, setOptions] = useState({ products: [], services: [], accounts: [] });
+  const [targetType, setTargetType] = useState("product");
   const [formData, setFormData] = useState({
     product_id: "",
+    service_id: "",
     account_id: "",
     username: "",
     email: "",
@@ -63,9 +65,12 @@ export default function CreateProductQA() {
 
   return (
     <QaForm
-      title="Thêm câu hỏi sản phẩm"
+      title="Thêm câu hỏi"
       formData={formData}
       options={options}
+      targetType={targetType}
+      setTargetType={setTargetType}
+      setFormData={setFormData}
       message={message}
       saving={saving}
       onChange={handleChange}
@@ -80,6 +85,9 @@ export function QaForm({
   title,
   formData,
   options,
+  targetType,
+  setTargetType,
+  setFormData,
   message,
   saving,
   onChange,
@@ -93,25 +101,84 @@ export function QaForm({
       {message && <div className="alert alert-danger">{message}</div>}
       <form onSubmit={onSubmit}>
         <div className="mb-3">
-          <label className="form-label" htmlFor="product_id">
-            Sản phẩm
-          </label>
-          <select
-            id="product_id"
-            name="product_id"
-            className="form-select"
-            value={formData.product_id}
-            onChange={onChange}
-            required
-          >
-            <option value="">-- Chọn sản phẩm --</option>
-            {options.products.map((product) => (
-              <option key={product.product_id} value={product.product_id}>
-                {product.name} (#{product.product_id})
-              </option>
-            ))}
-          </select>
+          <label className="form-label">Loại liên kết mục</label>
+          <div className="d-flex gap-3">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="targetTypeRadio"
+                id="qa_target_product"
+                value="product"
+                checked={targetType === "product"}
+                onChange={() => {
+                  setTargetType("product");
+                  setFormData((c) => ({ ...c, service_id: "" }));
+                }}
+              />
+              <label className="form-check-label" htmlFor="qa_target_product">Sản phẩm</label>
+            </div>
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="targetTypeRadio"
+                id="qa_target_service"
+                value="service"
+                checked={targetType === "service"}
+                onChange={() => {
+                  setTargetType("service");
+                  setFormData((c) => ({ ...c, product_id: "" }));
+                }}
+              />
+              <label className="form-check-label" htmlFor="qa_target_service">Dịch vụ</label>
+            </div>
+          </div>
         </div>
+
+        {targetType === "product" ? (
+          <div className="mb-3">
+            <label className="form-label" htmlFor="product_id">
+              Sản phẩm
+            </label>
+            <select
+              id="product_id"
+              name="product_id"
+              className="form-select"
+              value={formData.product_id}
+              onChange={onChange}
+              required
+            >
+              <option value="">-- Chọn sản phẩm --</option>
+              {options.products?.map((product) => (
+                <option key={product.product_id} value={product.product_id}>
+                  {product.name} (#{product.product_id})
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="mb-3">
+            <label className="form-label" htmlFor="service_id">
+              Dịch vụ
+            </label>
+            <select
+              id="service_id"
+              name="service_id"
+              className="form-select"
+              value={formData.service_id}
+              onChange={onChange}
+              required
+            >
+              <option value="">-- Chọn dịch vụ --</option>
+              {options.services?.map((service) => (
+                <option key={service.service_id} value={service.service_id}>
+                  {service.servicename} (#{service.service_id})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="row">
           <div className="col-md-6 mb-3">
             <label className="form-label" htmlFor="account_id">

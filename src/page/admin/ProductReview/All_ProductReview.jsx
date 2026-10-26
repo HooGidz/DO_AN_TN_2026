@@ -1,41 +1,67 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { authFetch as fetch } from '../apiFetch';
+import { authFetch as fetch } from "../apiFetch";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getImageUrl = (imagePath) => {
-  if (!imagePath) return '';
+  if (!imagePath) return "";
   if (/^https?:\/\//i.test(imagePath)) return imagePath;
-  return `${API_URL}${imagePath.startsWith('/') ? imagePath : `/${imagePath}`}`;
+  return `${API_URL}${imagePath.startsWith("/") ? imagePath : `/${imagePath}`}`;
 };
 
 export default function AllProductReview() {
   const [reviews, setReviews] = useState([]);
+  const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/api/product-review`)
+    const query = filter === "ALL" ? "" : `?type=${filter}`;
+    fetch(`${API_URL}/api/product-review${query}`)
       .then(async (response) => {
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(data?.message || 'Không thể tải danh sách đánh giá');
+        if (!response.ok)
+          throw new Error(data?.message || "Không thể tải danh sách đánh giá");
         return data;
       })
-      .then((data) => { if (active) setReviews(Array.isArray(data) ? data : []); })
-      .catch((error) => { if (active) setMessage(error.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+      .then((data) => {
+        if (active) setReviews(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (active) setMessage(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [filter]);
+
+  const handleFilterChange = (nextFilter) => {
+    setLoading(true);
+    setMessage("");
+    setFilter(nextFilter);
+  };
 
   const handleDelete = async (reviewId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa đánh giá này không?')) return;
+    if (!window.confirm("Bạn có chắc chắn muốn xóa đánh giá này không?"))
+      return;
     try {
-      const response = await fetch(`${API_URL}/api/product-review/${reviewId}`, { method: 'DELETE' });
+      const response = await fetch(
+        `${API_URL}/api/product-review/${reviewId}`,
+        { method: "DELETE" },
+      );
       const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.message || 'Xóa đánh giá thất bại');
-      setReviews((current) => current.filter((item) => String(item.productreview_id) !== String(reviewId)));
+      if (!response.ok)
+        throw new Error(result?.message || "Xóa đánh giá thất bại");
+      setReviews((current) =>
+        current.filter(
+          (item) => String(item.productreview_id) !== String(reviewId),
+        ),
+      );
     } catch (error) {
       window.alert(error.message);
     }
@@ -44,16 +70,39 @@ export default function AllProductReview() {
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1>Quản lý đánh giá sản phẩm</h1>
-        <Link to="/admin/create-product-review" className="btn btn-primary">Thêm đánh giá</Link>
+        <h1>Quản lý đánh giá</h1>
+        <Link to="/admin/create-product-review" className="btn btn-primary">
+          Thêm đánh giá
+        </Link>
       </div>
-      {message && <div className="alert alert-danger" role="alert">{message}</div>}
+      {message && (
+        <div className="alert alert-danger" role="alert">
+          {message}
+        </div>
+      )}
+      <div className="btn-group mb-3" role="group" aria-label="Lọc loại đánh giá">
+        {[
+          { value: "ALL", label: "Tất cả" },
+          { value: "product", label: "Sản phẩm" },
+          { value: "service", label: "Dịch vụ" },
+        ].map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            className={`btn ${filter === tab.value ? "btn-primary" : "btn-outline-primary"}`}
+            aria-pressed={filter === tab.value}
+            onClick={() => handleFilterChange(tab.value)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       <div className="table-responsive">
         <table className="table text-center align-middle">
           <thead>
             <tr>
               <th>STT</th>
-              <th>Sản phẩm</th>
+              <th>SẢN PHẨM / DỊCH VỤ</th>
               <th>Tài khoản</th>
               <th>Mã đơn hàng</th>
               {/* <th>Người đánh giá</th> */}
@@ -69,34 +118,116 @@ export default function AllProductReview() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="16" className="text-center">Đang tải dữ liệu...</td></tr>
-            ) : reviews.length === 0 ? (
-              <tr><td colSpan="16" className="text-center">Chưa có đánh giá.</td></tr>
-            ) : reviews.map((review, index) => (
-              <tr key={review.productreview_id}>
-                <td>{index + 1}</td>
-                <td>{review.product_name || (review.product_id ? `Sản phẩm #${review.product_id}` : '—')}</td>
-                <td>{review.account_fullname || review.account_username || (review.account_id ? `Tài khoản #${review.account_id}` : '—')}</td>
-                <td>{review.order_id ? ` ${review.order_id}` : '—'}</td>
-                {/* <td>{review.reviewername || '—'}</td> */}
-                <td>{review.createddate ? new Date(review.createddate).toLocaleString('vi-VN') : '—'}</td>
-                <td className="text-wrap" style={{ minWidth: '220px', maxWidth: '360px' }}>{review.reviewcontent || '—'}</td>
-                <td>{review.images ? <img src={getImageUrl(review.images)} alt={`Ảnh đánh giá ${review.productreview_id}`} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : '—'}</td>
-                <td>{review.isverifiedpurchase ? 'Có' : 'Không'}</td>
-                <td className="text-wrap" style={{ minWidth: '180px', maxWidth: '300px' }}>
-                  {review.reply || '—'}
-                  {review.replydate && <small className="d-block text-muted">{new Date(review.replydate).toLocaleString('vi-VN')}</small>}
-                </td>
-                <td>{review.star ?? '—'}</td>
-                <td>{review.isactive ? <span className="badge bg-label-primary">Hiển thị</span> : <span className="badge bg-label-secondary">Ẩn</span>}</td>
-                <td>
-                  <div className="d-flex justify-content-center gap-2">
-                    <Link to={`/admin/edit-product-review/${review.productreview_id}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
-                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(review.productreview_id)}>Xóa</button>
-                  </div>
+              <tr>
+                <td colSpan="16" className="text-center">
+                  Đang tải dữ liệu...
                 </td>
               </tr>
-            ))}
+            ) : reviews.length === 0 ? (
+              <tr>
+                <td colSpan="16" className="text-center">
+                  Chưa có đánh giá.
+                </td>
+              </tr>
+            ) : (
+              reviews.map((review, index) => (
+                <tr key={review.productreview_id}>
+                  <td>{index + 1}</td>
+                  <td>
+                    <div className="fw-semibold">
+                      {review.item_name ||
+                        review.product_name ||
+                        review.service_name ||
+                        (review.product_id
+                          ? `Sản phẩm #${review.product_id}`
+                          : review.service_id
+                            ? `Dịch vụ #${review.service_id}`
+                            : "—")}
+                    </div>
+                    <div className="mt-1">
+                      {review.service_id || review.target_type === "service" ? (
+                        <span className="badge bg-label-info">Dịch vụ</span>
+                      ) : (
+                        <span className="badge bg-label-primary">Sản phẩm</span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    {review.account_fullname ||
+                      review.account_username ||
+                      (review.account_id
+                        ? `Tài khoản #${review.account_id}`
+                        : "—")}
+                  </td>
+                  <td>{review.order_id ? ` ${review.order_id}` : "—"}</td>
+                  {/* <td>{review.reviewername || '—'}</td> */}
+                  <td>
+                    {review.createddate
+                      ? new Date(review.createddate).toLocaleString("vi-VN")
+                      : "—"}
+                  </td>
+                  <td
+                    className="text-wrap"
+                    style={{ minWidth: "220px", maxWidth: "360px" }}
+                  >
+                    {review.reviewcontent || "—"}
+                  </td>
+                  <td>
+                    {review.images ? (
+                      <img
+                        src={getImageUrl(review.images)}
+                        alt={`Ảnh đánh giá ${review.productreview_id}`}
+                        style={{
+                          width: 64,
+                          height: 64,
+                          objectFit: "cover",
+                          borderRadius: 4,
+                        }}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td>{review.isverifiedpurchase ? "Có" : "Không"}</td>
+                  <td
+                    className="text-wrap"
+                    style={{ minWidth: "180px", maxWidth: "300px" }}
+                  >
+                    {review.reply || "—"}
+                    {review.replydate && (
+                      <small className="d-block text-muted">
+                        {new Date(review.replydate).toLocaleString("vi-VN")}
+                      </small>
+                    )}
+                  </td>
+                  <td>{review.star ?? "—"}</td>
+                  <td>
+                    {review.isactive ? (
+                      <span className="badge bg-label-primary">Hiển thị</span>
+                    ) : (
+                      <span className="badge bg-label-secondary">Ẩn</span>
+                    )}
+                  </td>
+                  <td>
+                    <div className="d-flex justify-content-center gap-2">
+                      <Link
+                        to={`/admin/edit-product-review/${review.productreview_id}`}
+                        className="btn btn-sm btn-outline-primary"
+                      >
+                        Sửa
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => handleDelete(review.productreview_id)}
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

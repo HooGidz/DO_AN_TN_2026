@@ -123,7 +123,9 @@ export default function EditUser() {
 
   return (
     <div className="p-3">
-      <h1 className="mb-3">Sửa thông tin tài khoản</h1>
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h1>Sửa thông tin tài khoản</h1>
+      </div>
       {message && (
         <div className="alert alert-danger" role="alert">
           {message}
@@ -222,11 +224,25 @@ export default function EditUser() {
               <span className="form-label d-block">Giới tính</span>
               <div className="d-flex gap-3 pt-2">
                 <label className="form-check">
-                  <input name="gender" type="radio" value="Nam" className="form-check-input" checked={form.gender === "Nam"} onChange={handleChange} />
+                  <input
+                    name="gender"
+                    type="radio"
+                    value="Nam"
+                    className="form-check-input"
+                    checked={form.gender === "Nam"}
+                    onChange={handleChange}
+                  />
                   <span className="form-check-label">Nam</span>
                 </label>
                 <label className="form-check">
-                  <input name="gender" type="radio" value="Nữ" className="form-check-input" checked={form.gender === "Nữ"} onChange={handleChange} />
+                  <input
+                    name="gender"
+                    type="radio"
+                    value="Nữ"
+                    className="form-check-input"
+                    checked={form.gender === "Nữ"}
+                    onChange={handleChange}
+                  />
                   <span className="form-check-label">Nữ</span>
                 </label>
               </div>

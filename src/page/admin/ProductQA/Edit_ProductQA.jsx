@@ -9,9 +9,11 @@ export default function EditProductQA() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [options, setOptions] = useState({ products: [], accounts: [] });
+  const [options, setOptions] = useState({ products: [], services: [], accounts: [] });
+  const [targetType, setTargetType] = useState("product");
   const [formData, setFormData] = useState({
     product_id: "",
+    service_id: "",
     account_id: "",
     username: "",
     email: "",
@@ -42,8 +44,11 @@ export default function EditProductQA() {
             optionsData.message || "Không thể tải dữ liệu lựa chọn",
           );
         setOptions(optionsData);
+        const isService = Boolean(qa.service_id);
+        setTargetType(isService ? "service" : "product");
         setFormData({
           product_id: qa.product_id ?? "",
+          service_id: qa.service_id ?? "",
           account_id: qa.account_id ?? "",
           username: qa.username ?? "",
           email: qa.email ?? "",
@@ -104,11 +109,14 @@ export default function EditProductQA() {
     <QaForm
       title={
         searchParams.get("reply") === "1"
-          ? "Phản hồi câu hỏi sản phẩm"
-          : "Sửa câu hỏi sản phẩm"
+          ? "Phản hồi câu hỏi"
+          : "Sửa câu hỏi"
       }
       formData={formData}
       options={options}
+      targetType={targetType}
+      setTargetType={setTargetType}
+      setFormData={setFormData}
       message={message}
       saving={saving}
       onChange={handleChange}

@@ -74,7 +74,7 @@ export default function CreateBlog() {
 
   return (
     <div className="p-3">
-      <div className="pb-2">
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Thêm bài viết</h1>
       </div>
 

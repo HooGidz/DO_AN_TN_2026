@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { authFetch as fetch } from '../apiFetch';
+import { authFetch as fetch } from "../apiFetch";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -34,16 +34,20 @@ export default function MenuPage() {
 
   const handleDelete = async (menuId) => {
     const confirmed = window.confirm(
-      "Bạn có chắc chắn muốn xoá menu này không?"
+      "Bạn có chắc chắn muốn xoá menu này không?",
     );
 
     if (!confirmed) return;
 
     try {
-      const response = await fetch(`${API_URL}/api/menu/${menuId}`, { method: "DELETE" });
+      const response = await fetch(`${API_URL}/api/menu/${menuId}`, {
+        method: "DELETE",
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.message || "Không thể xoá menu");
-      setAllMenu((menus) => menus.filter((menu) => (menu.menu_id ?? menu.Menu_ID) !== menuId));
+      setAllMenu((menus) =>
+        menus.filter((menu) => (menu.menu_id ?? menu.Menu_ID) !== menuId),
+      );
       setMessage("Xoá menu thành công");
     } catch (error) {
       setMessage(error.message);
@@ -53,15 +57,28 @@ export default function MenuPage() {
   const menuTree = useMemo(() => {
     const childrenByParent = new Map();
     const getMenuId = (menu) => menu.menu_id ?? menu.Menu_ID;
-    const getParentId = (menu) => menu.parent_id ?? menu.parentid ?? menu.Parent_ID ?? menu.ParentID;
-    const sortMenus = (menus) => menus.sort((first, second) => {
-      const positionDifference = Number(first.position ?? first.Position ?? 0) - Number(second.position ?? second.Position ?? 0);
-      return positionDifference || Number(getMenuId(first)) - Number(getMenuId(second));
-    });
+    const getParentId = (menu) =>
+      menu.parent_id ?? menu.parentid ?? menu.Parent_ID ?? menu.ParentID;
+    const sortMenus = (menus) =>
+      menus.sort((first, second) => {
+        const positionDifference =
+          Number(first.position ?? first.Position ?? 0) -
+          Number(second.position ?? second.Position ?? 0);
+        return (
+          positionDifference ||
+          Number(getMenuId(first)) - Number(getMenuId(second))
+        );
+      });
 
     allMenu.forEach((menu) => {
       const parentId = getParentId(menu);
-      const key = parentId === null || parentId === undefined || parentId === 0 || parentId === '0' ? 'root' : String(parentId);
+      const key =
+        parentId === null ||
+        parentId === undefined ||
+        parentId === 0 ||
+        parentId === "0"
+          ? "root"
+          : String(parentId);
       const children = childrenByParent.get(key) || [];
       children.push(menu);
       childrenByParent.set(key, children);
@@ -81,61 +98,92 @@ export default function MenuPage() {
     });
   };
 
-  const renderMenuRows = (menus, level = 0, rowNumber = { value: 0 }) => menus.flatMap((menu) => {
-    const menuId = menuTree.getMenuId(menu);
-    const children = menuTree.childrenByParent.get(String(menuId)) || [];
-    const isExpanded = expandedMenus.has(String(menuId));
-    const name = menu.name ?? menu.Name;
-    const description = menu.description ?? menu.Description;
-    const position = menu.position ?? menu.Position;
-    const isActive = menu.isactive ?? menu.IsActive;
-    if (level === 0) rowNumber.value += 1;
+  const renderMenuRows = (menus, level = 0, rowNumber = { value: 0 }) =>
+    menus.flatMap((menu) => {
+      const menuId = menuTree.getMenuId(menu);
+      const children = menuTree.childrenByParent.get(String(menuId)) || [];
+      const isExpanded = expandedMenus.has(String(menuId));
+      const name = menu.name ?? menu.Name;
+      const description = menu.description ?? menu.Description;
+      const position = menu.position ?? menu.Position;
+      const isActive = menu.isactive ?? menu.IsActive;
+      if (level === 0) rowNumber.value += 1;
 
-    const row = (
-      <tr key={menuId}>
-        <td>{level === 0 ? rowNumber.value : ''}</td>
-        <td>
-          <div className="d-flex align-items-center" style={{ paddingLeft: `${level * 28}px` }}>
-            {children.length > 0 ? (
+      const row = (
+        <tr key={menuId}>
+          <td>{level === 0 ? rowNumber.value : ""}</td>
+          <td>
+            <div
+              className="d-flex align-items-center"
+              style={{ paddingLeft: `${level * 28}px` }}
+            >
+              {children.length > 0 ? (
+                <button
+                  type="button"
+                  className="btn p-0 me-2"
+                  style={{ width: "30px", height: "30px", fontSize: "1.25rem" }}
+                  onClick={() => toggleMenu(menuId)}
+                  aria-label={
+                    isExpanded ? `Thu gọn ${name}` : `Mở rộng ${name}`
+                  }
+                >
+                  <i
+                    className={`bx ${isExpanded ? "bx-chevron-down" : "bx-chevron-right"}`}
+                  ></i>
+                </button>
+              ) : (
+                <span style={{ width: "24px" }} />
+              )}
+              {level > 0 && (
+                <span className="me-2" aria-hidden="true">
+                  &#8226;
+                </span>
+              )}
+              <i className="fab fa-angular fa-lg text-danger me-2"></i>
+              <strong>{name}</strong>
+            </div>
+          </td>
+          <td>{description}</td>
+          <td>{position}</td>
+          <td>
+            {isActive == 1 || isActive === true ? (
+              <span className="badge bg-label-primary me-1">Hoạt động</span>
+            ) : (
+              <span className="badge bg-label-danger me-1">
+                Ngừng hoạt động
+              </span>
+            )}
+          </td>
+          <td>
+            <div className="d-flex justify-content-center gap-2">
+              <Link
+                to={`/admin/edit-menu/${menuId}`}
+                className="btn btn-sm btn-outline-primary"
+              >
+                Sửa
+              </Link>
               <button
                 type="button"
-                className="btn p-0 me-2"
-                style={{ width: '30px', height: '30px', fontSize: '1.25rem' }}
-                onClick={() => toggleMenu(menuId)}
-                aria-label={isExpanded ? `Thu gọn ${name}` : `Mở rộng ${name}`}
+                className="btn btn-sm btn-outline-danger"
+                onClick={() => handleDelete(menuId)}
               >
-                <i className={`bx ${isExpanded ? "bx-chevron-down" : "bx-chevron-right"}`}></i>
+                Xóa
               </button>
-            ) : <span style={{ width: '24px' }} />}
-            {level > 0 && <span className="me-2" aria-hidden="true">&#8226;</span>}
-            <i className="fab fa-angular fa-lg text-danger me-2"></i>
-            <strong>{name}</strong>
-          </div>
-        </td>
-        <td>{description}</td>
-        <td>{position}</td>
-        <td>
-          {isActive == 1 || isActive === true ? (
-            <span className="badge bg-label-primary me-1">Hoạt động</span>
-          ) : (
-            <span className="badge bg-label-danger me-1">Ngừng hoạt động</span>
-          )}
-        </td>
-        <td>
-          <div className="d-flex justify-content-center gap-2">
-            <Link to={`/admin/edit-menu/${menuId}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
-            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(menuId)}>Xóa</button>
-          </div>
-        </td>
-      </tr>
-    );
+            </div>
+          </td>
+        </tr>
+      );
 
-    return isExpanded ? [row, ...renderMenuRows(children, level + 1, rowNumber)] : [row];
-  });
+      return isExpanded
+        ? [row, ...renderMenuRows(children, level + 1, rowNumber)]
+        : [row];
+    });
 
   return (
     <div className="p-3">
-      <h1>Quản lý thanh menu</h1>
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h1>Quản lý thanh menu</h1>
+      </div>
 
       {/* Nút thêm mới */}
       <Link to="/admin/create-menu">
@@ -178,11 +226,12 @@ export default function MenuPage() {
                   Chưa có dữ liệu menu.
                 </td>
               </tr>
-            ) : renderMenuRows(menuTree.childrenByParent.get("root") || [])}
+            ) : (
+              renderMenuRows(menuTree.childrenByParent.get("root") || [])
+            )}
           </tbody>
         </table>
       </div>
     </div>
   );
 }
-

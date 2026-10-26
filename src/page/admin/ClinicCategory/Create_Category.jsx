@@ -63,7 +63,7 @@ export default function CreateClinicCategory() {
 
   return (
     <div className="p-3">
-      <div className="pb-2">
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Thêm danh mục dịch vụ</h1>
       </div>
 

@@ -20,8 +20,9 @@ const toDateTimeLocal = (value) => {
 export default function EditProductReview() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [options, setOptions] = useState({ products: [], accounts: [], orders: [] });
-  const [formData, setFormData] = useState({ product_id: '', account_id: '', order_id: '', reviewername: '', phone: '', email: '', createddate: '', reviewcontent: '', isverifiedpurchase: false, reply: '', replydate: '', star: '', isactive: true });
+  const [options, setOptions] = useState({ products: [], services: [], accounts: [], orders: [] });
+  const [targetType, setTargetType] = useState('product');
+  const [formData, setFormData] = useState({ product_id: '', service_id: '', account_id: '', order_id: '', reviewername: '', phone: '', email: '', createddate: '', reviewcontent: '', isverifiedpurchase: false, reply: '', replydate: '', star: '', isactive: true });
   const [imageFile, setImageFile] = useState(null);
   const [storedImage, setStoredImage] = useState('');
   const [previewImage, setPreviewImage] = useState('');
@@ -46,8 +47,11 @@ export default function EditProductReview() {
     ])
       .then(([review, availableOptions]) => {
         if (!active) return;
+        const isService = Boolean(review.service_id);
+        setTargetType(isService ? 'service' : 'product');
         setFormData({
           product_id: String(review.product_id ?? ''),
+          service_id: String(review.service_id ?? ''),
           account_id: String(review.account_id ?? ''),
           order_id: String(review.order_id ?? ''),
           reviewername: review.reviewername ?? '',
@@ -63,7 +67,7 @@ export default function EditProductReview() {
         });
         setStoredImage(review.images ?? '');
         setPreviewImage(getImageUrl(review.images));
-        setOptions({ products: availableOptions.products || [], accounts: availableOptions.accounts || [], orders: availableOptions.orders || [] });
+        setOptions({ products: availableOptions.products || [], services: availableOptions.services || [], accounts: availableOptions.accounts || [], orders: availableOptions.orders || [] });
       })
       .catch((error) => { if (active) setMessage(error.message); })
       .finally(() => { if (active) setLoading(false); });
@@ -107,16 +111,63 @@ export default function EditProductReview() {
 
   return (
     <div className="p-3">
-      <h1 className="mb-3">Sửa đánh giá sản phẩm</h1>
+      <h1 className="mb-3">Sửa đánh giá</h1>
       {message && <div className="alert alert-danger" role="alert">{message}</div>}
       <form onSubmit={handleSubmit}>
         <div className="pb-3">
-          <label htmlFor="product_id" className="form-label">Sản phẩm</label>
-          <select id="product_id" name="product_id" className="form-select" value={formData.product_id} onChange={handleChange}>
-            <option value="">-- Không liên kết sản phẩm --</option>
-            {options.products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
-          </select>
+          <label className="form-label">Loại liên kết mục</label>
+          <div className="d-flex gap-3">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="targetType"
+                id="target_product"
+                value="product"
+                checked={targetType === 'product'}
+                onChange={() => {
+                  setTargetType('product');
+                  setFormData((c) => ({ ...c, service_id: '' }));
+                }}
+              />
+              <label className="form-check-label" htmlFor="target_product">Sản phẩm</label>
+            </div>
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="targetType"
+                id="target_service"
+                value="service"
+                checked={targetType === 'service'}
+                onChange={() => {
+                  setTargetType('service');
+                  setFormData((c) => ({ ...c, product_id: '' }));
+                }}
+              />
+              <label className="form-check-label" htmlFor="target_service">Dịch vụ</label>
+            </div>
+          </div>
         </div>
+
+        {targetType === 'product' ? (
+          <div className="pb-3">
+            <label htmlFor="product_id" className="form-label">Sản phẩm</label>
+            <select id="product_id" name="product_id" className="form-select" value={formData.product_id} onChange={handleChange}>
+              <option value="">-- Chọn sản phẩm --</option>
+              {options.products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
+            </select>
+          </div>
+        ) : (
+          <div className="pb-3">
+            <label htmlFor="service_id" className="form-label">Dịch vụ</label>
+            <select id="service_id" name="service_id" className="form-select" value={formData.service_id} onChange={handleChange}>
+              <option value="">-- Chọn dịch vụ --</option>
+              {options.services?.map((service) => <option key={service.service_id} value={service.service_id}>{service.servicename}</option>)}
+            </select>
+          </div>
+        )}
+
         <div className="pb-3">
           <label htmlFor="account_id" className="form-label">Tài khoản</label>
           <select id="account_id" name="account_id" className="form-select" value={formData.account_id} onChange={handleChange}>

@@ -98,7 +98,7 @@ export default function CreateClinic() {
 
   return (
     <div className="p-3">
-      <div className="pb-2">
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Thêm dịch vụ khám</h1>
       </div>
 

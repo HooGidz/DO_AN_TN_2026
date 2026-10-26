@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import RichTextEditor from '../../../component/RichTextEditor';
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import RichTextEditor from "../../../component/RichTextEditor";
 
-import { authFetch as fetch } from '../apiFetch';
+import { authFetch as fetch } from "../apiFetch";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -12,16 +12,16 @@ export default function EditBlog() {
 
   // States quản lý dữ liệu form
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    detail: '',
+    title: "",
+    description: "",
+    detail: "",
     isactive: true,
   });
 
   const [image, setImage] = useState(null); // File ảnh mới được chọn
-  const [previewImage, setPreviewImage] = useState(''); // Đường dẫn xem trước ảnh
+  const [previewImage, setPreviewImage] = useState(""); // Đường dẫn xem trước ảnh
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -29,21 +29,26 @@ export default function EditBlog() {
       try {
         const response = await fetch(`${API_URL}/api/blog/${id}`);
         if (!response.ok) {
-          throw new Error('Không thể tải thông tin bài viết');
+          throw new Error("Không thể tải thông tin bài viết");
         }
 
         const data = await response.json();
 
         setFormData({
-          title: data.title ?? data.Title ?? '',
-          description: data.description ?? data.Description ?? '',
-          detail: data.detail ?? data.Detail ?? '',
-          isactive: data.isactive == 1 || data.IsActive == 1 || data.isactive === true,
+          title: data.title ?? data.Title ?? "",
+          description: data.description ?? data.Description ?? "",
+          detail: data.detail ?? data.Detail ?? "",
+          isactive:
+            data.isactive == 1 || data.IsActive == 1 || data.isactive === true,
         });
 
         const currentImage = data.image || data.Image;
         if (currentImage) {
-          setPreviewImage(currentImage.startsWith('/') ? `${API_URL}${currentImage}` : `${API_URL}/media/blog/${currentImage}`);
+          setPreviewImage(
+            currentImage.startsWith("/")
+              ? `${API_URL}${currentImage}`
+              : `${API_URL}/media/blog/${currentImage}`,
+          );
         }
       } catch (err) {
         setMessage(err.message);
@@ -60,7 +65,7 @@ export default function EditBlog() {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === "checkbox" ? checked : value,
     }));
   };
 
@@ -76,28 +81,29 @@ export default function EditBlog() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setMessage('');
+    setMessage("");
 
     try {
       const data = new FormData();
-      data.append('title', formData.title);
-      data.append('description', formData.description);
-      data.append('detail', formData.detail);
-      data.append('isactive', formData.isactive ? 1 : 0);
+      data.append("title", formData.title);
+      data.append("description", formData.description);
+      data.append("detail", formData.detail);
+      data.append("isactive", formData.isactive ? 1 : 0);
 
       if (image) {
-        data.append('image', image);
+        data.append("image", image);
       }
 
       const response = await fetch(`${API_URL}/api/blog/${id}`, {
-        method: 'PUT',
+        method: "PUT",
         body: data,
       });
 
       const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.message || 'Cập nhật bài viết thất bại');
+      if (!response.ok)
+        throw new Error(result?.message || "Cập nhật bài viết thất bại");
 
-      navigate('/admin/blog');
+      navigate("/admin/blog");
     } catch (err) {
       setMessage(err.message);
     } finally {
@@ -109,11 +115,11 @@ export default function EditBlog() {
 
   return (
     <div className="p-3">
-      <div className="pb-2">
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Sửa bài viết</h1>
       </div>
 
-      <div style={{ padding: '0px 15px' }}>
+      <div style={{ padding: "0px 15px" }}>
         {message && (
           <div className="alert alert-danger" role="alert">
             {message}
@@ -155,10 +161,10 @@ export default function EditBlog() {
                   src={previewImage}
                   alt="Xem trước ảnh bài viết"
                   style={{
-                    height: '150px',
-                    width: '400px',
-                    objectFit: 'cover',
-                    borderRadius: '6px',
+                    height: "150px",
+                    width: "400px",
+                    objectFit: "cover",
+                    borderRadius: "6px",
                   }}
                 />
               </div>
@@ -186,7 +192,9 @@ export default function EditBlog() {
             <RichTextEditor
               id="detail"
               value={formData.detail}
-              onChange={(value) => setFormData((prev) => ({ ...prev, detail: value }))}
+              onChange={(value) =>
+                setFormData((prev) => ({ ...prev, detail: value }))
+              }
             />
           </div>
 
@@ -210,7 +218,7 @@ export default function EditBlog() {
               className="btn btn-primary"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Đang cập nhật...' : 'Cập nhật bài viết'}
+              {isSubmitting ? "Đang cập nhật..." : "Cập nhật bài viết"}
             </button>
             <button
               type="button"

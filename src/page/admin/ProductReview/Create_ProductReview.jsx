@@ -7,8 +7,9 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export default function CreateProductReview() {
   const navigate = useNavigate();
-  const [options, setOptions] = useState({ products: [], accounts: [], orders: [] });
-  const [formData, setFormData] = useState({ product_id: '', account_id: '', order_id: '', reviewername: '', phone: '', email: '', createddate: '', reviewcontent: '', isverifiedpurchase: '', reply: '', star: '5', isactive: true });
+  const [options, setOptions] = useState({ products: [], services: [], accounts: [], orders: [] });
+  const [targetType, setTargetType] = useState('product');
+  const [formData, setFormData] = useState({ product_id: '', service_id: '', account_id: '', order_id: '', reviewername: '', phone: '', email: '', createddate: '', reviewcontent: '', isverifiedpurchase: '', reply: '', star: '5', isactive: true });
   const [imageFile, setImageFile] = useState(null);
   const [previewImage, setPreviewImage] = useState('');
   const [loadingOptions, setLoadingOptions] = useState(true);
@@ -23,7 +24,7 @@ export default function CreateProductReview() {
         if (!response.ok) throw new Error(data?.message || 'Không thể tải dữ liệu lựa chọn');
         return data;
       })
-      .then((data) => { if (active) setOptions({ products: data.products || [], accounts: data.accounts || [], orders: data.orders || [] }); })
+      .then((data) => { if (active) setOptions({ products: data.products || [], services: data.services || [], accounts: data.accounts || [], orders: data.orders || [] }); })
       .catch((error) => { if (active) setMessage(error.message); })
       .finally(() => { if (active) setLoadingOptions(false); });
     return () => { active = false; };
@@ -64,16 +65,63 @@ export default function CreateProductReview() {
 
   return (
     <div className="p-3">
-      <h1 className="pb-2">Thêm đánh giá sản phẩm</h1>
+      <h1 className="pb-2">Thêm đánh giá</h1>
       {message && <div className="alert alert-danger" role="alert">{message}</div>}
       <form onSubmit={handleSubmit}>
         <div className="pb-3">
-          <label htmlFor="product_id" className="form-label">Sản phẩm</label>
-          <select id="product_id" name="product_id" className="form-select" value={formData.product_id} onChange={handleChange} disabled={loadingOptions}>
-            <option value="">-- Không liên kết sản phẩm --</option>
-            {options.products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
-          </select>
+          <label className="form-label">Loại liên kết mục</label>
+          <div className="d-flex gap-3">
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="targetType"
+                id="target_product"
+                value="product"
+                checked={targetType === 'product'}
+                onChange={() => {
+                  setTargetType('product');
+                  setFormData((c) => ({ ...c, service_id: '' }));
+                }}
+              />
+              <label className="form-check-label" htmlFor="target_product">Sản phẩm</label>
+            </div>
+            <div className="form-check">
+              <input
+                className="form-check-input"
+                type="radio"
+                name="targetType"
+                id="target_service"
+                value="service"
+                checked={targetType === 'service'}
+                onChange={() => {
+                  setTargetType('service');
+                  setFormData((c) => ({ ...c, product_id: '' }));
+                }}
+              />
+              <label className="form-check-label" htmlFor="target_service">Dịch vụ</label>
+            </div>
+          </div>
         </div>
+
+        {targetType === 'product' ? (
+          <div className="pb-3">
+            <label htmlFor="product_id" className="form-label">Sản phẩm</label>
+            <select id="product_id" name="product_id" className="form-select" value={formData.product_id} onChange={handleChange} disabled={loadingOptions}>
+              <option value="">-- Chọn sản phẩm --</option>
+              {options.products.map((product) => <option key={product.product_id} value={product.product_id}>{product.name}</option>)}
+            </select>
+          </div>
+        ) : (
+          <div className="pb-3">
+            <label htmlFor="service_id" className="form-label">Dịch vụ</label>
+            <select id="service_id" name="service_id" className="form-select" value={formData.service_id} onChange={handleChange} disabled={loadingOptions}>
+              <option value="">-- Chọn dịch vụ --</option>
+              {options.services?.map((service) => <option key={service.service_id} value={service.service_id}>{service.servicename}</option>)}
+            </select>
+          </div>
+        )}
+
         <div className="pb-3">
           <label htmlFor="account_id" className="form-label">Tài khoản</label>
           <select id="account_id" name="account_id" className="form-select" value={formData.account_id} onChange={handleChange} disabled={loadingOptions}>

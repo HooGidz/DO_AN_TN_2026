@@ -25,12 +25,13 @@ const removeReviewImage = (imagePath) => {
 
 const getProductReviewOptions = async (req, res) => {
 	try {
-		const [products, accounts, orders] = await Promise.all([
+		const [products, services, accounts, orders] = await Promise.all([
 			pool.query('SELECT product_id, name FROM tbl_product ORDER BY name'),
+			pool.query('SELECT service_id, servicename FROM tbl_clinicservice ORDER BY servicename'),
 			pool.query('SELECT account_id, username, fullname FROM tbl_account ORDER BY fullname NULLS LAST, username'),
 			pool.query('SELECT order_id, customername, createddate FROM tbl_order ORDER BY createddate DESC NULLS LAST, order_id DESC'),
 		]);
-		res.json({ products: products.rows, accounts: accounts.rows, orders: orders.rows });
+		res.json({ products: products.rows, services: services.rows, accounts: accounts.rows, orders: orders.rows });
 	} catch (err) {
 		console.error(err.message);
 		res.status(500).json({ message: 'Lỗi Server khi lấy dữ liệu lựa chọn đánh giá' });
@@ -39,8 +40,21 @@ const getProductReviewOptions = async (req, res) => {
 
 const getProductReviews = async (req, res) => {
 	try {
+		const conditions = [];
+		const values = [];
+		const addValue = (value) => {
+			values.push(value);
+			return `$${values.length}`;
+		};
+		if (req.query.type === 'product') {
+			conditions.push('review.product_id IS NOT NULL');
+		} else if (req.query.type === 'service') {
+			conditions.push('review.service_id IS NOT NULL');
+		}
+		const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 		const result = await pool.query(
-			'SELECT review.*, product.name AS product_name, account.fullname AS account_fullname, account.username AS account_username, purchase.customername AS order_customername FROM tbl_productreview review LEFT JOIN tbl_product product ON product.product_id = review.product_id LEFT JOIN tbl_account account ON account.account_id = review.account_id LEFT JOIN tbl_order purchase ON purchase.order_id = review.order_id ORDER BY review.createddate DESC NULLS LAST, review.productreview_id DESC'
+			`SELECT review.*, product.name AS product_name, service.servicename AS service_name, COALESCE(product.name, service.servicename) AS item_name, CASE WHEN review.product_id IS NOT NULL THEN 'product' WHEN review.service_id IS NOT NULL THEN 'service' ELSE 'product' END AS target_type, account.fullname AS account_fullname, account.username AS account_username, purchase.customername AS order_customername FROM tbl_productreview review LEFT JOIN tbl_product product ON product.product_id = review.product_id LEFT JOIN tbl_clinicservice service ON service.service_id = review.service_id LEFT JOIN tbl_account account ON account.account_id = review.account_id LEFT JOIN tbl_order purchase ON purchase.order_id = review.order_id ${where} ORDER BY review.createddate DESC NULLS LAST, review.productreview_id DESC`,
+			values
 		);
 		res.json(result.rows);
 	} catch (err) {
@@ -52,7 +66,7 @@ const getProductReviews = async (req, res) => {
 const getProductReviewById = async (req, res) => {
 	try {
 		const result = await pool.query(
-			'SELECT review.*, product.name AS product_name, account.fullname AS account_fullname, account.username AS account_username, purchase.customername AS order_customername FROM tbl_productreview review LEFT JOIN tbl_product product ON product.product_id = review.product_id LEFT JOIN tbl_account account ON account.account_id = review.account_id LEFT JOIN tbl_order purchase ON purchase.order_id = review.order_id WHERE review.productreview_id = $1',
+			'SELECT review.*, product.name AS product_name, service.servicename AS service_name, COALESCE(product.name, service.servicename) AS item_name, CASE WHEN review.product_id IS NOT NULL THEN \'product\' WHEN review.service_id IS NOT NULL THEN \'service\' ELSE \'product\' END AS target_type, account.fullname AS account_fullname, account.username AS account_username, purchase.customername AS order_customername FROM tbl_productreview review LEFT JOIN tbl_product product ON product.product_id = review.product_id LEFT JOIN tbl_clinicservice service ON service.service_id = review.service_id LEFT JOIN tbl_account account ON account.account_id = review.account_id LEFT JOIN tbl_order purchase ON purchase.order_id = review.order_id WHERE review.productreview_id = $1',
 			[req.params.id]
 		);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy đánh giá' });

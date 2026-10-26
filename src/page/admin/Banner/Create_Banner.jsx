@@ -74,7 +74,7 @@ export default function CreateBanner() {
 
   return (
     <div className="p-3">
-      <div className="pb-2">
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Thêm banner</h1>
       </div>
 

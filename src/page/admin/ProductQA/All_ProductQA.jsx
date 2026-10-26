@@ -12,6 +12,7 @@ export default function AllProductQA() {
     search: "",
     isapproved: "",
     isactive: "",
+    type: "ALL",
     page: 1,
   });
   const [pagination, setPagination] = useState({
@@ -33,6 +34,7 @@ export default function AllProductQA() {
       if (filters.search.trim()) params.set("search", filters.search.trim());
       if (filters.isapproved) params.set("isapproved", filters.isapproved);
       if (filters.isactive) params.set("isactive", filters.isactive);
+      if (filters.type && filters.type !== "ALL") params.set("type", filters.type);
       const response = await fetch(`${API_URL}/api/product-qa?${params}`);
       const data = await response.json().catch(() => null);
       if (!response.ok)
@@ -115,17 +117,40 @@ export default function AllProductQA() {
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1>Quản lý hỏi đáp sản phẩm</h1>
+        <h1>Quản lý hỏi đáp</h1>
         <Link to="/admin/create-product-qa" className="btn btn-primary">
           Thêm câu hỏi
         </Link>
       </div>
       {message && <div className="alert alert-danger">{message}</div>}
+      <div className="btn-group mb-3" role="group" aria-label="Lọc loại hỏi đáp">
+        {[
+          { value: "ALL", label: "Tất cả" },
+          { value: "product", label: "Sản phẩm" },
+          { value: "service", label: "Dịch vụ" },
+        ].map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            className={`btn ${filters.type === tab.value ? "btn-primary" : "btn-outline-primary"}`}
+            aria-pressed={filters.type === tab.value}
+            onClick={() =>
+              setFilters((current) => ({
+                ...current,
+                type: tab.value,
+                page: 1,
+              }))
+            }
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       <div className="row g-2 mb-3">
         <div className="col-md-5">
           <input
             className="form-control"
-            placeholder="Tìm sản phẩm, người hỏi, nội dung..."
+            placeholder="Tìm sản phẩm, dịch vụ, người hỏi, nội dung..."
             value={filters.search}
             onChange={(e) =>
               setFilters((current) => ({
@@ -176,7 +201,7 @@ export default function AllProductQA() {
           <thead>
             <tr>
               <th>STT</th>
-              <th>Sản phẩm</th>
+              <th>SẢN PHẨM / DỊCH VỤ</th>
               <th>Người hỏi</th>
               <th>Câu hỏi</th>
               <th>Phản hồi</th>
@@ -188,13 +213,13 @@ export default function AllProductQA() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="7" className="text-center">
+                <td colSpan="8" className="text-center">
                   Đang tải dữ liệu...
                 </td>
               </tr>
             ) : qas.length === 0 ? (
               <tr>
-                <td colSpan="7" className="text-center">
+                <td colSpan="8" className="text-center">
                   Chưa có câu hỏi.
                 </td>
               </tr>
@@ -202,7 +227,25 @@ export default function AllProductQA() {
               qas.map((qa, key) => (
                 <tr key={qa.qa_id}>
                   <td>{key + 1}</td>
-                  <td>{qa.product_name || `Sản phẩm #${qa.product_id}`}</td>
+                  <td>
+                    <div className="fw-semibold">
+                      {qa.item_name ||
+                        qa.product_name ||
+                        qa.service_name ||
+                        (qa.product_id
+                          ? `Sản phẩm #${qa.product_id}`
+                          : qa.service_id
+                            ? `Dịch vụ #${qa.service_id}`
+                            : "—")}
+                    </div>
+                    <div className="mt-1">
+                      {qa.service_id || qa.target_type === "service" ? (
+                        <span className="badge bg-label-info">Dịch vụ</span>
+                      ) : (
+                        <span className="badge bg-label-primary">Sản phẩm</span>
+                      )}
+                    </div>
+                  </td>
                   <td>
                     {qa.account_fullname ||
                       qa.username ||

@@ -5,11 +5,19 @@ const qaSelect = `
     qa.createdat AS createddate,
     (qa.answer IS NOT NULL AND BTRIM(qa.answer) <> '') AS isapproved,
     product.name AS product_name,
+    service.servicename AS service_name,
+    COALESCE(product.name, service.servicename) AS item_name,
+    CASE 
+      WHEN qa.product_id IS NOT NULL THEN 'product'
+      WHEN qa.service_id IS NOT NULL THEN 'service'
+      ELSE 'product'
+    END AS target_type,
     account.fullname AS account_fullname,
     account.username AS account_username,
     account.email AS account_email
   FROM tbl_productqa qa
   LEFT JOIN tbl_product product ON product.product_id = qa.product_id
+  LEFT JOIN tbl_clinicservice service ON service.service_id = qa.service_id
   LEFT JOIN tbl_account account ON account.account_id = qa.account_id
 `;
 
@@ -42,11 +50,12 @@ const validateQa = (qa) => {
 
 const getProductQaOptions = async (req, res) => {
   try {
-    const [products, accounts] = await Promise.all([
+    const [products, services, accounts] = await Promise.all([
       pool.query('SELECT product_id, name FROM tbl_product ORDER BY name'),
+      pool.query('SELECT service_id, servicename FROM tbl_clinicservice ORDER BY servicename'),
       pool.query('SELECT account_id, username, fullname, email FROM tbl_account ORDER BY fullname NULLS LAST, username'),
     ]);
-    res.json({ products: products.rows, accounts: accounts.rows });
+    res.json({ products: products.rows, services: services.rows, accounts: accounts.rows });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ message: 'Lỗi Server khi lấy dữ liệu lựa chọn hỏi đáp' });
@@ -64,9 +73,15 @@ const getProductQas = async (req, res) => {
       return `$${values.length}`;
     };
 
+    if (req.query.type === 'product') {
+      conditions.push('qa.product_id IS NOT NULL');
+    } else if (req.query.type === 'service') {
+      conditions.push('qa.service_id IS NOT NULL');
+    }
+
     if (req.query.search) {
       const search = addValue(`%${String(req.query.search).trim()}%`);
-      conditions.push(`(product.name ILIKE ${search} OR qa.question ILIKE ${search} OR COALESCE(qa.answer, '') ILIKE ${search} OR COALESCE(account.fullname, '') ILIKE ${search} OR COALESCE(account.username, '') ILIKE ${search})`);
+      conditions.push(`(product.name ILIKE ${search} OR COALESCE(service.servicename, '') ILIKE ${search} OR qa.question ILIKE ${search} OR COALESCE(qa.answer, '') ILIKE ${search} OR COALESCE(account.fullname, '') ILIKE ${search} OR COALESCE(account.username, '') ILIKE ${search})`);
     }
     if (req.query.isapproved !== undefined && req.query.isapproved !== '') {
       conditions.push(`(qa.answer IS NOT NULL AND BTRIM(qa.answer) <> '') = ${addValue(parseBoolean(req.query.isapproved, false))}`);
@@ -79,6 +94,7 @@ const getProductQas = async (req, res) => {
     const countResult = await pool.query(
       `SELECT COUNT(*) FROM tbl_productqa qa
        LEFT JOIN tbl_product product ON product.product_id = qa.product_id
+       LEFT JOIN tbl_clinicservice service ON service.service_id = qa.service_id
        LEFT JOIN tbl_account account ON account.account_id = qa.account_id ${where}`,
       values,
     );
