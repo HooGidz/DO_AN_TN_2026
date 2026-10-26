@@ -16,10 +16,10 @@ const getHomeData = async (req, res) => {
       clinicServices,
     ] = await Promise.all([
       pool.query(
-        'SELECT category_id AS "Category_ID", categoryname AS "CategoryName" FROM tbl_productcategory WHERE isactive = TRUE AND parent_id IS NULL ORDER BY category_id',
+        'SELECT category_id AS "Category_ID", categoryname AS "CategoryName", alias AS "Alias" FROM tbl_productcategory WHERE isactive = TRUE AND parent_id IS NULL ORDER BY category_id',
       ),
       pool.query(
-        'SELECT category_id AS "Category_ID", categoryname AS "CategoryName", parent_id AS "Parent_ID" FROM tbl_productcategory WHERE isactive = TRUE ORDER BY category_id',
+        'SELECT category_id AS "Category_ID", categoryname AS "CategoryName", parent_id, alias AS "Alias" FROM tbl_productcategory WHERE isactive = TRUE ORDER BY category_id',
       ),
       pool.query(
         'SELECT banner_id AS "Banner_ID", title AS "Name", image AS "Image" FROM tbl_banner WHERE isactive = TRUE ORDER BY position, banner_id',

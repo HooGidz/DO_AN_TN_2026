@@ -40,7 +40,7 @@ const getProductDetail = async (req, res) => {
         [product.product_id, product.brand_id, product.category_ids],
       ),
       pool.query(
-        `SELECT service_id, category_id, servicename, subtitle, price, pricesale, imagemain, badgetext, sessions, duration
+        `SELECT service_id, category_id, servicename, subtitle, price, pricesale, imagemain, badgetext, sessions, duration,bookingcount, star, alias
          FROM tbl_clinicservice
          WHERE isactive = TRUE
          ORDER BY service_id DESC LIMIT 5`

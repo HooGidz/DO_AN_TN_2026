@@ -46,7 +46,10 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
     <article
       className={`home2-product-card${compact ? " home2-product-card--compact" : ""}`}
     >
-      <Link className="home2-product-card__image" to={`/san-pham/${productAlias}`}>
+      <Link
+        className="home2-product-card__image"
+        to={`/san-pham/${productAlias}`}
+      >
         {image ? (
           <img
             src={image}
@@ -70,7 +73,9 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
         >
           {product.Name ?? product.name ?? "Sản phẩm"}
         </Link>
-        {(product.EnglishName || product.englishname || product.english_name) && (
+        {(product.EnglishName ||
+          product.englishname ||
+          product.english_name) && (
           <small className="product-card-english-name">
             {product.EnglishName || product.englishname || product.english_name}
           </small>
@@ -121,11 +126,12 @@ function GroupedCarousel({
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const pauseAutoSlide = useRef(false);
   const items = Children.toArray(children);
-  const itemsPerPage = viewportWidth <= 720
-    ? mobilePageSize
-    : viewportWidth <= 1050
-      ? tabletPageSize
-      : pageSize;
+  const itemsPerPage =
+    viewportWidth <= 720
+      ? mobilePageSize
+      : viewportWidth <= 1050
+        ? tabletPageSize
+        : pageSize;
   const pages = Array.from(
     { length: Math.ceil(items.length / itemsPerPage) },
     (_, page) => items.slice(page * itemsPerPage, (page + 1) * itemsPerPage),
@@ -143,7 +149,8 @@ function GroupedCarousel({
       pages.length < 2 ||
       (respectReducedMotion &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-    ) return undefined;
+    )
+      return undefined;
 
     const interval = window.setInterval(() => {
       if (!pauseAutoSlide.current) {
@@ -156,40 +163,54 @@ function GroupedCarousel({
   return (
     <div
       className={`home2-carousel${carouselClassName ? ` ${carouselClassName}` : ""}`}
-      onMouseEnter={pauseAutoSlideOnHover
-        ? () => {
-            pauseAutoSlide.current = true;
-          }
-        : undefined}
-      onMouseLeave={pauseAutoSlideOnHover
-        ? () => {
-            pauseAutoSlide.current = false;
-          }
-        : undefined}
-      onFocusCapture={pauseAutoSlideOnFocus
-        ? () => {
-            pauseAutoSlide.current = true;
-          }
-        : undefined}
-      onBlurCapture={pauseAutoSlideOnFocus
-        ? (event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
+      onMouseEnter={
+        pauseAutoSlideOnHover
+          ? () => {
+              pauseAutoSlide.current = true;
+            }
+          : undefined
+      }
+      onMouseLeave={
+        pauseAutoSlideOnHover
+          ? () => {
               pauseAutoSlide.current = false;
             }
-          }
-        : undefined}
+          : undefined
+      }
+      onFocusCapture={
+        pauseAutoSlideOnFocus
+          ? () => {
+              pauseAutoSlide.current = true;
+            }
+          : undefined
+      }
+      onBlurCapture={
+        pauseAutoSlideOnFocus
+          ? (event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                pauseAutoSlide.current = false;
+              }
+            }
+          : undefined
+      }
     >
       {pages.length > 1 && (
         <button
           className="home2-carousel__button home2-carousel__button--left"
           type="button"
           aria-label={`${label}: nhóm trước`}
-          onClick={() => setActivePage((page) => (page - 1 + pages.length) % pages.length)}
+          onClick={() =>
+            setActivePage((page) => (page - 1 + pages.length) % pages.length)
+          }
         >
           ‹
         </button>
       )}
-      <div className="home2-carousel__viewport" role="region" aria-label={label}>
+      <div
+        className="home2-carousel__viewport"
+        role="region"
+        aria-label={label}
+      >
         <div
           className="home2-carousel__track"
           style={{ transform: `translateX(-${visiblePage * 100}%)` }}
@@ -340,11 +361,16 @@ function Home_2() {
     data.clinicServices.forEach((service) => {
       const category = service.category ?? service.Category;
       const categoryId =
-        service.Category_ID ?? service.category_id ??
-        category?.Category_ID ?? category?.category_id;
+        service.Category_ID ??
+        service.category_id ??
+        category?.Category_ID ??
+        category?.category_id;
       const categoryName =
-        category?.CategoryName ?? category?.categoryname ??
-        service.CategoryName ?? service.categoryname ?? "Chưa phân loại";
+        category?.CategoryName ??
+        category?.categoryname ??
+        service.CategoryName ??
+        service.categoryname ??
+        "Chưa phân loại";
       const groupId = categoryId ?? categoryName;
 
       if (!groups.has(groupId)) {
@@ -359,17 +385,13 @@ function Home_2() {
     () =>
       data.featuredBrands
         .filter((brand) =>
-          Boolean(
-            brand.BrandProductImage ??
-              brand.brandprodcutimage,
-          ),
+          Boolean(brand.BrandProductImage ?? brand.brandprodcutimage),
         )
         .map((brand) => ({
           id: brand.Brand_ID ?? brand.brand_id,
           name: brand.BrandName ?? brand.brandname,
           logo: brand.Logo ?? brand.logo,
-          brandProductImage:
-            brand.BrandProductImage ?? brand.brandprodcutimage,
+          brandProductImage: brand.BrandProductImage ?? brand.brandprodcutimage,
         })),
     [data.featuredBrands],
   );
@@ -381,8 +403,7 @@ function Home_2() {
       id: brand.Brand_ID ?? brand.brand_id,
       name: brand.BrandName ?? brand.brandname,
       logo: brand.Logo ?? brand.logo,
-      brandProductImage:
-        brand.BrandProductImage ?? brand.brandprodcutimage,
+      brandProductImage: brand.BrandProductImage ?? brand.brandprodcutimage,
     }));
 
   const bannerItems = data.banners.length
@@ -460,9 +481,9 @@ function Home_2() {
                 className={`home2-hero__banner${index === activeBanner ? " is-active" : ""}`}
                 key={banner.Banner_ID ?? banner.Image ?? banner.image ?? index}
                 src={home2ImageUrl(banner.Image ?? banner.image, "banners")}
-                alt={index === activeBanner
-                  ? banner.Name || "Ưu đãi nổi bật"
-                  : ""}
+                alt={
+                  index === activeBanner ? banner.Name || "Ưu đãi nổi bật" : ""
+                }
                 aria-hidden={index !== activeBanner}
               />
             ))}
@@ -585,7 +606,7 @@ function Home_2() {
               </span>
             </div>
             <a href="#home2-products">
-              Xem tất cả <span>›</span>
+              {/* Xem tất cả <span>›</span> */}
             </a>
           </div>
           {flashProducts.length ? (
@@ -646,7 +667,7 @@ function Home_2() {
         <section className="home2-panel home2-shell" id="home2-categories">
           <div className="home2-section-head">
             <h2>Danh mục</h2>
-            <a href="#home2-products">Xem tất cả ›</a>
+            {/* <a href="/danh-muc">Xem tất cả ›</a> */}
           </div>
           <GroupedCarousel
             label="Danh mục sản phẩm"
@@ -656,9 +677,11 @@ function Home_2() {
             mobilePageSize={4}
           >
             {categoryItems.map((category) => (
-              <a
+              <Link
                 className="home2-category"
-                href="#home2-products"
+                to={`/user/danh-muc/${encodeURIComponent(
+                  category.Alias || category.alias,
+                )}`}
                 key={category.Category_ID ?? category.CategoryName}
               >
                 <span className="home2-category__image">
@@ -671,7 +694,7 @@ function Home_2() {
                 <span className="home2-category__name">
                   {category.CategoryName}
                 </span>
-              </a>
+              </Link>
             ))}
           </GroupedCarousel>
         </section>
@@ -679,7 +702,7 @@ function Home_2() {
         <section className="home2-panel home2-shell" id="home2-brands">
           <div className="home2-section-head">
             <h2>Thương hiệu</h2>
-            <a href="#home2-products">Xem tất cả ›</a>
+            {/* <a href="#home2-products">Xem tất cả ›</a> */}
           </div>
           {featuredBrands.length || otherBrands.length ? (
             <div
@@ -773,7 +796,7 @@ function Home_2() {
         <section className="home2-shell home2-rail-section" id="home2-best">
           <div className="home2-section-head">
             <h2>Bán chạy</h2>
-            <a href="#home2-products">Xem tất cả ›</a>
+            {/* <a href="#home2-products">Xem tất cả ›</a> */}
           </div>
           <ProductRail
             products={
@@ -787,7 +810,7 @@ function Home_2() {
         <section className="home2-shell home2-rail-section" id="home2-searches">
           <div className="home2-section-head">
             <h2>Top tìm kiếm</h2>
-            <a href="#home2-products">Khám phá ›</a>
+            {/* <a href="#home2-products">Khám phá ›</a> */}
           </div>
           <div className="home2-searches">
             {data.topRatedProducts.slice(0, 4).map((product, index) => (
@@ -827,7 +850,11 @@ function Home_2() {
         </section>
 
         <section className="home2-clinic home2-shell" id="home2-clinic">
-          <div className="home2-clinic__tabs" role="tablist" aria-label="Dịch vụ phòng khám">
+          <div
+            className="home2-clinic__tabs"
+            role="tablist"
+            aria-label="Dịch vụ phòng khám"
+          >
             <button
               id="clinic-tab"
               className={`home2-clinic__tab${activeClinicTab === "clinic" ? " is-active" : ""}`}
@@ -871,57 +898,86 @@ function Home_2() {
                     const serviceId =
                       service.Service_ID ?? service.service_id ?? index;
                     const serviceName =
-                      service.ServiceName ?? service.servicename ?? "Dịch vụ phòng khám";
+                      service.ServiceName ??
+                      service.servicename ??
+                      "Dịch vụ phòng khám";
                     const image = home2ImageUrl(
                       service.ImageMain ?? service.imagemain,
                       "clinic",
                     );
                     const priceSale = service.PriceSale ?? service.pricesale;
-                    const price = Number(priceSale) > 0
-                      ? priceSale
-                      : service.Price ?? service.price;
+                    const price =
+                      Number(priceSale) > 0
+                        ? priceSale
+                        : (service.Price ?? service.price);
                     const originalPrice = service.Price ?? service.price;
 
                     return (
-                      <article className="home2-clinic-card" key={serviceId}>
-                        <div className="home2-clinic-card__image">
+                      <Link
+                        to={`/user/dich-vu/${encodeURIComponent(service.Alias || service.alias || serviceId)}`}
+                        className="related-item-vertical"
+                        key={serviceId}
+                      >
+                        <div className="related-image-container">
                           {image && (
                             <img src={image} alt={serviceName} loading="lazy" />
                           )}
-                          <span className="home2-clinic-card__brand">
+                          <div className="related-badge-banner">
                             <b>BÁC SĨ DA LIỄU</b>
-                            <small>TƯ VẤN CHĂM SÓC DA MIỄN PHÍ</small>
-                          </span>
-                          <span className="home2-clinic-card__type">
-                            {service.BadgeText ?? service.badgetext ??
-                              service.CategoryName ?? service.categoryname ??
-                              "Dịch vụ phòng khám"}
-                          </span>
+                            <span>
+                              {service.BadgeText ||
+                                service.badgetext ||
+                                "Tư vấn chăm sóc da miễn phí"}
+                            </span>
+                          </div>
                         </div>
-                        <div className="home2-clinic-card__body">
-                          <strong>{formatHome2Price(price)}</strong>
+                        <div className="related-price">
+                          {formatHome2Price(price)}
                           {Number(originalPrice) > Number(price) && (
-                            <del>{formatHome2Price(originalPrice)}</del>
+                            <del
+                              style={{
+                                marginLeft: "8px",
+                                fontSize: "12px",
+                                color: "#999",
+                                fontWeight: 400,
+                              }}
+                            >
+                              {formatHome2Price(originalPrice)}
+                            </del>
                           )}
-                          <h3>{serviceName}</h3>
-                          <span className="home2-clinic-card__note">
-                            {service.Subtitle ?? service.subtitle ??
-                              service.Duration ?? service.duration ??
-                              "Thông tin dịch vụ tại phòng khám"}
+                        </div>
+                        <div className="related-name">{serviceName}</div>
+                        <div className="related-metrics-row">
+                          <span className="related-star-badge">
+                            ★ {service.Star || service.star || "5.0"} (
+                            {service.ReviewCount || service.reviewcount || 0})
+                          </span>
+                          <span className="related-sales">
+                            🛒{" "}
+                            {service.BookingCount || service.bookingcount
+                              ? Number(
+                                  service.BookingCount || service.bookingcount,
+                                ).toLocaleString("vi-VN")
+                              : "234.5k"}{" "}
+                            người mua
                           </span>
                         </div>
-                      </article>
+                        <div className="related-duration">
+                          ⏱ {service.Sessions || service.sessions || "1 Lần"} |{" "}
+                          {service.Duration || service.duration || "54 phút"}
+                        </div>
+                      </Link>
                     );
                   })}
                 </GroupedCarousel>
               ) : (
                 <p className="home2-state">Hiện chưa có dịch vụ phòng khám.</p>
               )}
-              <Link
-                className="home2-clinic__all"
-                to="/user/dich-vu"
-              >
-                Khám phá dịch vụ <span aria-hidden="true">›</span>
+              <Link to="/user/dich-vu">
+                {/* Khám phá dịch vụ <span aria-hidden="true">›</span> */}
+                <button class="home2-show-more" type="button">
+                  Khám phá dịch vụ
+                </button>
               </Link>
             </div>
           ) : (
@@ -958,9 +1014,10 @@ function Home_2() {
                             service.Service_ID ?? service.service_id ?? index;
                           const priceSale =
                             service.PriceSale ?? service.pricesale;
-                          const price = Number(priceSale) > 0
-                            ? priceSale
-                            : service.Price ?? service.price;
+                          const price =
+                            Number(priceSale) > 0
+                              ? priceSale
+                              : (service.Price ?? service.price);
 
                           return (
                             <div
@@ -968,7 +1025,8 @@ function Home_2() {
                               key={serviceId}
                             >
                               <span>
-                                {service.ServiceName ?? service.servicename ??
+                                {service.ServiceName ??
+                                  service.servicename ??
                                   "Dịch vụ phòng khám"}
                               </span>
                               <strong>{formatHome2Price(price)}</strong>
@@ -983,7 +1041,7 @@ function Home_2() {
                 <p className="home2-state">Hiện chưa có bảng giá dịch vụ.</p>
               )}
               <a className="home2-clinic__all" href="#home2-footer">
-                Xem tất cả <span aria-hidden="true">›</span>
+                {/* Xem tất cả <span aria-hidden="true">›</span> */}
               </a>
             </div>
           )}
@@ -995,16 +1053,48 @@ function Home_2() {
         >
           <div className="home2-shell">
             <a href="#home2-products">
-              <span><img width="48" height="48" src="https://img.icons8.com/arcade/64/for-you.png" alt="for-you"/></span> Gợi ý cho bạn
+              <span>
+                <img
+                  width="48"
+                  height="48"
+                  src="https://img.icons8.com/arcade/64/for-you.png"
+                  alt="for-you"
+                />
+              </span>{" "}
+              Gợi ý cho bạn
             </a>
             <a href="#home2-categories">
-              <span><img width="48" height="48" src="https://img.icons8.com/external-filled-line-andi-nur-abdillah/64/external-Make-Up-wedding-(filled-line)-filled-line-andi-nur-abdillah.png" alt="external-Make-Up-wedding-(filled-line)-filled-line-andi-nur-abdillah"/></span> Thiết bị làm đẹp
+              <span>
+                <img
+                  width="48"
+                  height="48"
+                  src="https://img.icons8.com/external-filled-line-andi-nur-abdillah/64/external-Make-Up-wedding-(filled-line)-filled-line-andi-nur-abdillah.png"
+                  alt="external-Make-Up-wedding-(filled-line)-filled-line-andi-nur-abdillah"
+                />
+              </span>{" "}
+              Thiết bị làm đẹp
             </a>
             <a href="#home2-categories">
-              <span><img width="48" height="48" src="https://img.icons8.com/color/48/defend-family--v2.png" alt="defend-family--v2"/></span> Gia dụng & đời sống
+              <span>
+                <img
+                  width="48"
+                  height="48"
+                  src="https://img.icons8.com/color/48/defend-family--v2.png"
+                  alt="defend-family--v2"
+                />
+              </span>{" "}
+              Gia dụng & đời sống
             </a>
             <a href="#home2-deals">
-              <span><img width="48" height="48" src="https://img.icons8.com/color/48/babys-room.png" alt="babys-room"/></span> Sản phẩm cho bé
+              <span>
+                <img
+                  width="48"
+                  height="48"
+                  src="https://img.icons8.com/color/48/babys-room.png"
+                  alt="babys-room"
+                />
+              </span>{" "}
+              Sản phẩm cho bé
             </a>
           </div>
         </nav>
@@ -1063,7 +1153,6 @@ function Home_2() {
             </p>
           )}
         </section>
-
       </main>
 
       {notice && (

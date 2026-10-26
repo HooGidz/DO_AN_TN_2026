@@ -71,6 +71,7 @@ const parseBoolean = (value, defaultValue = false) => {
 
 const parseProductReview = (body) => ({
 	productId: parseNullableId(body.product_id),
+	serviceId: parseNullableId(body.service_id),
 	accountId: parseNullableId(body.account_id),
 	orderId: parseNullableId(body.order_id),
 	name: typeof body.reviewername === 'string' && body.reviewername.trim() ? body.reviewername.trim() : null,
@@ -86,8 +87,9 @@ const parseProductReview = (body) => ({
 	isActive: parseBoolean(body.isactive, true),
 });
 
-const validateProductReview = ({ productId, accountId, orderId, email, createdDate, star }) => {
-	for (const [label, id] of [['Sản phẩm', productId], ['Tài khoản', accountId], ['Đơn hàng', orderId]]) {
+const validateProductReview = ({ productId, serviceId, accountId, orderId, email, createdDate, star }) => {
+	if (!productId && !serviceId) return 'Vui lòng chọn sản phẩm hoặc dịch vụ';
+	for (const [label, id] of [['Sản phẩm', productId], ['Dịch vụ', serviceId], ['Tài khoản', accountId], ['Đơn hàng', orderId]]) {
 		if (id !== null && (!Number.isInteger(id) || id < 1)) return `${label} không hợp lệ`;
 	}
 	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Email không hợp lệ';
@@ -97,7 +99,10 @@ const validateProductReview = ({ productId, accountId, orderId, email, createdDa
 };
 
 const createProductReview = async (req, res) => {
-	const review = parseProductReview(req.body);
+	const review = parseProductReview({
+		...req.body,
+		account_id: req.user?.account_id ?? req.body.account_id,
+	});
 	const validationError = validateProductReview(review);
 	if (validationError) {
 		removeUploadedFile(req.file);
@@ -107,14 +112,14 @@ const createProductReview = async (req, res) => {
 	try {
 		const accountId = req.user?.account_id ?? review.accountId;
 		const result = await pool.query(
-			'INSERT INTO tbl_productreview (product_id, account_id, order_id, reviewername, phone, email, createddate, reviewcontent, images, isverifiedpurchase, reply, replydate, star, isactive) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamp, CURRENT_TIMESTAMP), $8, $9, $10, $11, CASE WHEN NULLIF(BTRIM($11), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, $12, $13) RETURNING *',
-			[review.productId, accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, req.file ? `/media/product-reviews/${req.file.filename}` : null, review.isVerifiedPurchase, review.reply, review.star, review.isActive]
+			'INSERT INTO tbl_productreview (product_id, service_id, account_id, order_id, reviewername, phone, email, createddate, reviewcontent, images, isverifiedpurchase, reply, replydate, star, isactive) VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::timestamp, CURRENT_TIMESTAMP), $9, $10, $11, $12, CASE WHEN NULLIF(BTRIM($12), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, $13, $14) RETURNING *',
+			[review.productId, review.serviceId, accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, req.file ? `/media/product-reviews/${req.file.filename}` : null, review.isVerifiedPurchase, review.reply, review.star, review.isActive]
 		);
 		res.status(201).json(result.rows[0]);
 	} catch (err) {
 		removeUploadedFile(req.file);
 		console.error(err.message);
-		if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm, tài khoản hoặc đơn hàng đã chọn không tồn tại' });
+		if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm, dịch vụ, tài khoản hoặc đơn hàng đã chọn không tồn tại' });
 		res.status(500).json({ message: 'Lỗi Server khi thêm đánh giá' });
 	}
 };
@@ -138,15 +143,15 @@ const updateProductReview = async (req, res) => {
 			? `/media/product-reviews/${req.file.filename}`
 			: removeImage ? null : current.rows[0].images;
 		const result = await pool.query(
-			'UPDATE tbl_productreview SET product_id = $1, account_id = $2, order_id = $3, reviewername = $4, phone = $5, email = $6, createddate = $7::timestamp, reviewcontent = $8, images = $9, isverifiedpurchase = $10, reply = $11, replydate = CASE WHEN NULLIF(BTRIM($11), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, star = $12, isactive = $13 WHERE productreview_id = $14 RETURNING *',
-			[review.productId, review.accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, imagePath, review.isVerifiedPurchase, review.reply, review.star, review.isActive, req.params.id]
+			'UPDATE tbl_productreview SET product_id = $1, service_id = $2, account_id = $3, order_id = $4, reviewername = $5, phone = $6, email = $7, createddate = $8::timestamp, reviewcontent = $9, images = $10, isverifiedpurchase = $11, reply = $12, replydate = CASE WHEN NULLIF(BTRIM($12), \'\') IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END, star = $13, isactive = $14 WHERE productreview_id = $15 RETURNING *',
+			[review.productId, review.serviceId, review.accountId, review.orderId, review.name, review.phone, review.email, review.createdDate, review.content, imagePath, review.isVerifiedPurchase, review.reply, review.star, review.isActive, req.params.id]
 		);
 		if (req.file || removeImage) removeReviewImage(current.rows[0].images);
 		res.json(result.rows[0]);
 	} catch (err) {
 		removeUploadedFile(req.file);
 		console.error(err.message);
-		if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm, tài khoản hoặc đơn hàng đã chọn không tồn tại' });
+		if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm, dịch vụ, tài khoản hoặc đơn hàng đã chọn không tồn tại' });
 		res.status(500).json({ message: 'Lỗi Server khi cập nhật đánh giá' });
 	}
 };

@@ -239,7 +239,7 @@ function ServiceDetail() {
 
                 <div className="rating-row">
                   <b>
-                    {service.star || "4.8"} <span>★</span>
+                    {service.star || 0} <span>★</span>
                   </b>
                   <a>{service.reviewCount || 0} đánh giá</a>
                   <i />
@@ -464,13 +464,14 @@ function ServiceDetail() {
 
             <ReviewsSection
               reviews={service.reviews || []}
+              serviceId={service.service_id}
               user={user}
               onOpenAuth={onOpenAuth}
             />
 
             <QuestionsSection
               questions={service.questions || []}
-              productId={service.service_id}
+              serviceId={service.service_id}
               user={user}
               onOpenAuth={onOpenAuth}
             />
@@ -540,12 +541,12 @@ function ServiceDetail() {
                       src={imageUrl(item.imagemain)}
                       alt={item.servicename}
                     />
-                    <div className="related-badge-banner">
+                    {/* <div className="related-badge-banner">
                       <b>BÁC SĨ DA LIỄU</b>
                       <span>
                         {item.badgetext || "Tư vấn chăm sóc da miễn phí"}
                       </span>
-                    </div>
+                    </div> */}
                   </div>
                   <div className="related-price">
                     {formatPrice(item.pricesale || item.price)}
@@ -697,36 +698,98 @@ function SuggestedServiceProducts({ products, formatPrice }) {
   );
 }
 
-function ReviewsSection({ reviews, user, onOpenAuth }) {
+function ReviewsSection({
+  reviews,
+  serviceId,
+  user,
+  onWriteReview,
+  onOpenAuth,
+}) {
   const [filter, setFilter] = useState("Tất cả");
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [images, setImages] = useState([]);
+  const fileInputRef = useRef(null);
+  const [showThankYouPopup, setShowThankYouPopup] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const REVIEWS_PER_PAGE = 5;
-
-  const averageStar = useMemo(() => {
-    if (!reviews.length) return "0";
-    return (
-      reviews.reduce((sum, review) => sum + Number(review.star || 0), 0) /
-      reviews.length
-    ).toFixed(1);
-  }, [reviews]);
-
+  const averageStar = useMemo(
+    () =>
+      !reviews || reviews.length === 0
+        ? "0"
+        : (
+            reviews.reduce((sum, r) => sum + Number(r.star || 0), 0) /
+            reviews.length
+          ).toFixed(1),
+    [reviews],
+  );
   const filteredReviews = useMemo(() => {
     if (filter === "Tất cả") return reviews;
-    const star = Number.parseInt(filter, 10);
-    return reviews.filter((review) => Number(review.star) === star);
-  }, [filter, reviews]);
-
+    const starMatch = filter.match(/(\d+)/);
+    return starMatch
+      ? reviews.filter((r) => Number(r.star) === parseInt(starMatch[1], 10))
+      : reviews;
+  }, [reviews, filter]);
   const totalPages = Math.ceil(filteredReviews.length / REVIEWS_PER_PAGE);
   const paginatedReviews = filteredReviews.slice(
     (currentPage - 1) * REVIEWS_PER_PAGE,
     currentPage * REVIEWS_PER_PAGE,
   );
 
-  const changeFilter = (value) => {
-    setFilter(value);
-    setCurrentPage(1);
+  const starLabels = {
+    1: "Rất tệ",
+    2: "Tệ",
+    3: "Bình thường",
+    4: "Hài lòng",
+    5: "Rất hài lòng",
   };
 
+  const handleImageChange = (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+    const newImages = files.slice(0, 5 - images.length).map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+    setImages((prev) => [...prev, ...newImages].slice(0, 5));
+  };
+
+  const removeImage = (index) => {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+    try {
+      const formData = new FormData();
+      formData.append("service_id", serviceId);
+      formData.append("star", rating);
+      formData.append("reviewcontent", comment);
+      if (images[0]) formData.append("image", images[0].file);
+      await axios.post(`${API_URL}/api/product-review`, formData, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("hogi_user_token") || ""}`,
+        },
+      });
+      setShowReviewForm(false);
+      setComment("");
+      setImages([]);
+      setRating(5);
+      setShowThankYouPopup(true);
+    } catch (err) {
+      console.error(err);
+      alert(
+        err?.response?.data?.message ||
+          "Có lỗi xảy ra khi gửi đánh giá. Vui lòng thử lại.",
+      );
+    }
+  };
   return (
     <section className="content-section review-section" id="section-danhgia">
       <div className="section-heading">
@@ -736,16 +799,126 @@ function ReviewsSection({ reviews, user, onOpenAuth }) {
         <button
           type="button"
           className="outline-button"
-          onClick={() =>
-            user
-              ? alert("Chức năng gửi đánh giá dịch vụ đang được cập nhật.")
-              : onOpenAuth()
-          }
+          onClick={() => {
+            if (onWriteReview) onWriteReview();
+            setShowReviewForm(!showReviewForm);
+          }}
         >
           Viết đánh giá
         </button>
       </div>
-
+      {showReviewForm && (
+        <form className="review-form-container" onSubmit={handleSubmitReview}>
+          <div className="review-form-group">
+            <label className="review-form-label">Đánh giá dịch vụ này *</label>
+            <div className="review-form-stars">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  type="button"
+                  key={star}
+                  className={(hoverRating || rating) >= star ? "active" : ""}
+                  onClick={() => setRating(star)}
+                  onMouseEnter={() => setHoverRating(star)}
+                  onMouseLeave={() => setHoverRating(0)}
+                >
+                  ★
+                </button>
+              ))}
+              <span className="review-form-star-label">
+                {starLabels[hoverRating || rating]}
+              </span>
+            </div>
+          </div>
+          <div className="review-form-group">
+            <div className="review-textarea-header">
+              <label className="review-form-label" style={{ margin: 0 }}>
+                Mô tả nhận xét *
+              </label>
+              <span>Ký tự còn lại {2500 - comment.length}</span>
+            </div>
+            <textarea
+              className="review-form-textarea"
+              placeholder="Nhập mô tả tại đây"
+              maxLength={2500}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              required
+            />
+          </div>
+          <div className="review-form-group">
+            <div className="review-upload-section">
+              <span className="review-upload-label">
+                Thêm hình ảnh nếu có (Tối đa 5 hình)
+              </span>
+              <button
+                type="button"
+                className="review-upload-btn"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Thêm ảnh{" "}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                accept="image/*"
+                multiple
+                onChange={handleImageChange}
+              />
+            </div>
+            {images.length > 0 && (
+              <div className="review-previews">
+                {images.map((img, idx) => (
+                  <div key={idx} className="review-preview-thumb">
+                    <img src={img.preview} alt="preview" />
+                    <button
+                      type="button"
+                      className="review-preview-remove"
+                      onClick={() => removeImage(idx)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="review-form-actions">
+            <button
+              type="button"
+              className="review-cancel-btn"
+              onClick={() => setShowReviewForm(false)}
+            >
+              Bỏ qua
+            </button>
+            <button type="submit" className="review-submit-btn">
+              Gửi
+            </button>
+          </div>
+        </form>
+      )}
+      {showThankYouPopup && (
+        <div className="thankyou-modal-overlay">
+          <div className="thankyou-modal">
+            <div className="thankyou-icon-wrapper">
+              ✓
+            </div>
+            <h3>Cảm ơn đánh giá của bạn!</h3>
+            <p>Đánh giá của bạn đã được gửi thành công và sẽ được hiển thị sau khi kiểm duyệt.</p>
+            <button
+              type="button"
+              className="thankyou-btn"
+              onClick={() => {
+                setShowThankYouPopup(false);
+                window.location.reload();
+              }}
+            >
+              Hoàn tất
+            </button>
+          </div>
+        </div>
+      )}
       <div className="review-summary">
         <div className="review-score">
           <strong>{averageStar}</strong>
@@ -756,10 +929,12 @@ function ReviewsSection({ reviews, user, onOpenAuth }) {
           {["Tất cả", "5 sao", "4 sao", "3 sao", "2 sao", "1 sao"].map(
             (item) => (
               <button
-                type="button"
                 className={filter === item ? "active" : ""}
                 key={item}
-                onClick={() => changeFilter(item === "Tất cả" ? item : item[0])}
+                onClick={() => {
+                  setCurrentPage(1);
+                  setFilter(item);
+                }}
               >
                 {item}
               </button>
@@ -767,117 +942,84 @@ function ReviewsSection({ reviews, user, onOpenAuth }) {
           )}
         </div>
       </div>
-
       <div className="review-list">
         {paginatedReviews.length === 0 ? (
           <p
             className="no-reviews"
-            style={{ padding: "20px", textAlign: "center", color: "#666" }}
+            style={{ padding: "20px", textAlign: "center", color: "rgb(102, 102, 102)" }}
           >
             Hiện chưa có đánh giá nào phù hợp.
           </p>
         ) : (
-          paginatedReviews.map((review, index) => (
-            <article
-              className="review-item"
-              key={
-                review.productreview_id ||
-                review.review_id ||
-                review.id ||
-                index
-              }
-            >
-              <div className="review-author">
-                <span className="avatar">
-                  {(review.reviewername || review.account_fullname || "?")
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </span>
-                <div>
-                  <b>
-                    {review.reviewername ||
-                      review.account_fullname ||
-                      "Khách hàng"}
-                  </b>
-                  <small>
-                    {review.createddate
-                      ? new Date(review.createddate).toLocaleDateString("vi-VN")
-                      : ""}{" "}
-                    {review.isverifiedpurchase && <em>✓ Đã mua hàng</em>}
-                  </small>
+          paginatedReviews.map((review) => {
+            const reviewerName = review.reviewername || review.account_fullname || "Khách hàng";
+            return (
+              <article className="review-item" key={review.productreview_id || review.id}>
+                <div className="review-author">
+                  <span className="avatar">
+                    {getInitials(reviewerName)}
+                  </span>
+                  <div>
+                    <b>{reviewerName}</b>
+                    <small>
+                      {review.createddate
+                        ? new Date(review.createddate).toLocaleDateString("vi-VN")
+                        : ""}{" "}
+                      {review.isverifiedpurchase && <em>✓ Đã sử dụng dịch vụ</em>}
+                    </small>
+                  </div>
                 </div>
-              </div>
-              <div className="review-stars">
-                {"★".repeat(Number(review.star) || 0)}
-              </div>
-              <p>{review.reviewcontent || review.content}</p>
-              {review.images && (
-                <img src={imageUrl(review.images)} alt="Review" />
-              )}
-              {review.reply && (
-                <div className="admin-reply">
-                  <b>HooGi</b>
-                  <span>{review.reply}</span>
-                  <small style={{ color: "#9c9898", fontSize: "12px" }}>
-                    {review.replydate
-                      ? new Date(review.replydate).toLocaleString("vi-VN")
-                      : ""}
-                  </small>
-                </div>
-              )}
-            </article>
-          ))
+                <div className="review-stars">{"★".repeat(review.star || 0)}</div>
+                <p>{review.reviewcontent}</p>
+                {review.images && <img src={imageUrl(review.images)} alt="Review" />}
+                {review.reply && (
+                  <div className="admin-reply">
+                    <b>HooGi</b>
+                    <span>{review.reply}</span>
+                    <small style={{ color: "#9c9898", fontSize: "12px" }}>
+                      {review.replydate
+                        ? new Date(review.replydate).toLocaleString("vi-VN", {
+                            year: "numeric",
+                            month: "2-digit",
+                            day: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : ""}
+                    </small>
+                  </div>
+                )}
+              </article>
+            );
+          })
         )}
       </div>
-
       {totalPages > 1 && (
         <div className="pagination">
-          <button
-            type="button"
-            disabled={currentPage === 1}
-            onClick={() => {
-              setCurrentPage((page) => page - 1);
-              scrollToProductSection("section-danhgia");
-            }}
-          >
-            Trước
-          </button>
-          {[...Array(totalPages)].map((_, index) => (
+          {[...Array(totalPages)].map((_, i) => (
             <button
-              type="button"
-              key={index + 1}
-              className={currentPage === index + 1 ? "active" : ""}
+              key={i + 1}
+              className={currentPage === i + 1 ? "active" : ""}
               onClick={() => {
-                setCurrentPage(index + 1);
+                setCurrentPage(i + 1);
                 scrollToProductSection("section-danhgia");
               }}
             >
-              {index + 1}
+              {i + 1}
             </button>
           ))}
-          <button
-            type="button"
-            disabled={currentPage === totalPages}
-            onClick={() => {
-              setCurrentPage((page) => page + 1);
-              scrollToProductSection("section-danhgia");
-            }}
-          >
-            Tiếp
-          </button>
         </div>
       )}
     </section>
   );
 }
 
-function QuestionsSection({ questions, productId, user, onOpenAuth }) {
+function QuestionsSection({ questions, serviceId, user, onOpenAuth }) {
   const [questionText, setQuestionText] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [showThankYouPopup, setShowThankYouPopup] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const QUESTIONS_PER_PAGE = 5;
-
   const handleSubmitQuestion = async (e) => {
     e.preventDefault();
     setErrorMessage("");
@@ -886,13 +1028,11 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
       return;
     }
     if (!questionText.trim()) return;
-
     try {
       await axios.post(
         `${API_URL}/api/product-qa`,
         {
-          service_id: productId,
-          account_id: user.account_id,
+          service_id: serviceId,
           question: questionText,
           isactive: true,
         },
@@ -907,18 +1047,15 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
     } catch (err) {
       console.error(err);
       setErrorMessage(
-        err?.response?.data?.message ||
-          "Có lỗi xảy ra khi gửi câu hỏi. Vui lòng thử lại sau.",
+        err?.response?.data?.message || "Có lỗi xảy ra khi gửi câu hỏi.",
       );
     }
   };
-
   const totalPages = Math.ceil(questions.length / QUESTIONS_PER_PAGE);
   const paginatedQuestions = questions.slice(
     (currentPage - 1) * QUESTIONS_PER_PAGE,
     currentPage * QUESTIONS_PER_PAGE,
   );
-
   return (
     <section className="content-section questions-section" id="section-hoidap">
       <div className="section-heading">
@@ -940,68 +1077,45 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
           {errorMessage}
         </div>
       )}
-      {paginatedQuestions.map((item, index) => {
-        const userName =
-          item.account_fullname || item.account_username || "Khách hàng";
-        return (
-          <article
-            className="question-item"
-            key={item.qa_id || item.id || index}
-          >
-            <div className="qa-item-header">
-              <div className="qa-avatar">{getInitials(userName)}</div>
-              <div className="question-body">
-                <div className="qa-user-name">{userName}</div>
-                <div className="qa-question-content">{item.question}</div>
-                <div className="qa-meta">
-                  <span className="qa-date">
-                    {item.createdat
-                      ? new Date(item.createdat).toLocaleString("vi-VN", {
-                          year: "numeric",
-                          month: "2-digit",
-                          day: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : ""}
-                  </span>
-                </div>
+      {paginatedQuestions.map((item, index) => (
+        <article className="question-item" key={item.qa_id || item.id || index}>
+          <div className="qa-item-header">
+            <div className="qa-avatar">
+              {getInitials(
+                item.account_fullname || item.account_username || "Khách hàng",
+              )}
+            </div>
+            <div className="question-body">
+              <div className="qa-user-name">
+                {item.account_fullname || item.account_username || "Khách hàng"}
+              </div>
+              <div className="qa-question-content">{item.question}</div>
+              <div className="qa-meta">
+                <span>
+                  {item.createdat
+                    ? new Date(item.createdat).toLocaleString("vi-VN")
+                    : ""}
+                </span>
               </div>
             </div>
-
-            {item.answer && (
-              <div className="answer-wrapper">
-                <div className="answer-shop-name">HooGi</div>
-                <div className="answer-content">{item.answer}</div>
-                <div className="qa-meta">
-                  <span className="qa-date">
-                    {item.answeredat
-                      ? new Date(item.answeredat).toLocaleString("vi-VN", {
-                          year: "numeric",
-                          month: "2-digit",
-                          day: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : ""}
-                  </span>
-                </div>
+          </div>
+          {item.answer && (
+            <div className="answer-wrapper">
+              <div className="answer-shop-name">HooGi</div>
+              <div className="answer-content">{item.answer}</div>
+              <div className="qa-meta">
+                <span>
+                  {item.answeredat
+                    ? new Date(item.answeredat).toLocaleString("vi-VN")
+                    : ""}
+                </span>
               </div>
-            )}
-          </article>
-        );
-      })}
+            </div>
+          )}
+        </article>
+      ))}
       {totalPages > 1 && (
         <div className="pagination">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => {
-              setCurrentPage(currentPage - 1);
-              scrollToProductSection("section-hoidap");
-            }}
-          >
-            Trước
-          </button>
           {[...Array(totalPages)].map((_, i) => (
             <button
               key={i + 1}
@@ -1014,26 +1128,15 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
               {i + 1}
             </button>
           ))}
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => {
-              setCurrentPage(currentPage + 1);
-              scrollToProductSection("section-hoidap");
-            }}
-          >
-            Tiếp
-          </button>
         </div>
       )}
-
       {showThankYouPopup && (
         <div className="thankyou-modal-overlay">
           <div className="thankyou-modal">
             <div className="thankyou-icon-wrapper">✓</div>
             <h3>Cảm ơn câu hỏi của bạn!</h3>
             <p>
-              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên
-              phản hồi sớm nhất.
+              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên phản hồi sớm nhất.
             </p>
             <button
               type="button"

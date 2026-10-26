@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import React from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import AdminLayout from './page/admin/AdminLayout';
 import AdminDashboard from './page/admin/AdminDashboard';
 import AllUser from './page/admin/User/All_User';
@@ -63,6 +64,7 @@ import ServiceDetail from './page/users/ServiceDetail.jsx';
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route element={<UserLayout />}>
           <Route index element={<Home />} />
@@ -146,6 +148,16 @@ function App() {
       </Routes>
     </BrowserRouter>
   );
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  React.useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname]);
+
+  return null;
 }
 
 export default App;

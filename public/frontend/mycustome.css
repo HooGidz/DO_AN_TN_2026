@@ -1688,6 +1688,7 @@
 .home2 a {
   color: inherit;
   text-decoration: none;
+  margin-top: 3px;
 }
 
 .home2 button,
@@ -1964,7 +1965,7 @@
 .home2-carousel {
   position: relative;
   min-width: 0;
-  padding: 0 28px;
+  padding: 0 38px;
 }
 
 .home2-carousel__viewport {
@@ -1989,13 +1990,13 @@
   z-index: 2;
   top: 50%;
   display: grid;
-  width: 26px;
+  width: 34px;
   height: 34px;
   padding: 0;
   transform: translateY(-50%);
   place-items: center;
   border: 1px solid #e1e8e3;
-  border-radius: 30%;
+  border-radius: 50%;
   background: #fff;
 
 /* Service Detail Page Styles */
@@ -2101,7 +2102,7 @@
 }
 
 .home2-carousel__button:hover {
-  background: var(--home2-green);
+  background: #f2762a;
   color: #fff;
 }
 
@@ -2606,7 +2607,7 @@
 
 .home2-brands-grid-carousel {
   height: 100%;
-  padding: 0 24px;
+  padding: 0 36px;
 }
 
 .home2-brands-grid-carousel .home2-carousel__viewport,
@@ -2797,7 +2798,7 @@
 .home2-clinic__tabs {
   display: flex;
   align-items: stretch;
-  gap: 20px;
+  gap: 30px;
   min-height: 36px;
   margin-bottom: 16px;
   border-bottom: 1px solid #d9d9d9;
@@ -5008,15 +5009,14 @@
 .clinic-service-widget-image {
   position: relative;
   width: 100%;
-  height: 112px;
   overflow: hidden;
   border-radius: 9px;
   background: #f8fafc;
 }
 .clinic-service-widget-image img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  object-fit: contain;
   transition: transform 0.2s ease;
 }
 .clinic-service-widget-item:hover .clinic-service-widget-image img {
@@ -5038,7 +5038,7 @@
 }
 .clinic-service-widget-price {
   margin-bottom: 4px;
-  color: #dc2626;
+  color: #f26b21;
   font-size: 14px;
   font-weight: 700;
 }
@@ -5598,29 +5598,6 @@
   color: #555;
   font-size: 13px;
   line-height: 1.4;
-}
-
-.service-detail-page .review-section .review-item {
-  padding: 14px 0;
-  border-bottom: 1px solid #eee;
-  color: #333;
-}
-
-.service-detail-page .review-section .review-item:last-child {
-  border-bottom: 0;
-}
-
-.service-detail-page .review-section .review-stars {
-  display: inline-block;
-  margin: 5px 0;
-  color: #ed6c25;
-  font-size: 13px;
-}
-
-.service-detail-page .review-section .review-item p {
-  margin: 3px 0 0;
-  color: #555;
-  line-height: 1.5;
 }
 
 @media (max-width: 640px) {
@@ -8218,7 +8195,9 @@
 }
 
 /* Sidebar Service Cards */
-.service-detail-page .related-item-vertical {
+.service-detail-page .related-item-vertical,
+.product-detail-page .related-item-vertical,
+.related-item-vertical {
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -8234,7 +8213,9 @@
   padding: 6px;
 }
 
-.service-detail-page .related-item-vertical:hover {
+.service-detail-page .related-item-vertical:hover,
+.product-detail-page .related-item-vertical:hover,
+.related-item-vertical:hover {
   transform: translateY(-4px) !important;       
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08) !important; 
   border-color: #f26b21 !important;    
@@ -8243,17 +8224,25 @@
 
 /* Zoom nhẹ hình ảnh bên trong khi hover */
 .service-detail-page .related-item-vertical:hover .related-image-container img,
-.service-detail-page .related-item-vertical:hover img {
+.product-detail-page .related-item-vertical:hover .related-image-container img,
+.related-item-vertical:hover .related-image-container img,
+.service-detail-page .related-item-vertical:hover img,
+.product-detail-page .related-item-vertical:hover img,
+.related-item-vertical:hover img {
   transform: scale(1.04) !important;
   transition: transform 0.3s ease !important;
 }
 
 /* Đổi màu tên dịch vụ sang xanh khi hover */
-.service-detail-page .related-item-vertical:hover .related-name {
+.service-detail-page .related-item-vertical:hover .related-name,
+.product-detail-page .related-item-vertical:hover .related-name,
+.related-item-vertical:hover .related-name {
   color: #f26b21 !important;
 }
 
-.service-detail-page .related-image-container {
+.service-detail-page .related-image-container,
+.product-detail-page .related-image-container,
+.related-image-container {
   position: relative;
   width: 100%;
   height: 180px;
@@ -8261,13 +8250,17 @@
   overflow: hidden;
 }
 
-.service-detail-page .related-image-container img {
+.service-detail-page .related-image-container img,
+.product-detail-page .related-image-container img,
+.related-image-container img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  object-fit: contain;
 }
 
-.service-detail-page .related-badge-banner {
+.service-detail-page .related-badge-banner,
+.product-detail-page .related-badge-banner,
+.related-badge-banner {
   position: absolute;
   top: 0;
   left: 0;
@@ -8280,21 +8273,27 @@
   line-height: 1.2;
 }
 
-.service-detail-page .related-badge-banner b {
+.service-detail-page .related-badge-banner b,
+.product-detail-page .related-badge-banner b,
+.related-badge-banner b {
   display: block;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.5px;
 }
 
-.service-detail-page .related-price {
+.service-detail-page .related-price,
+.product-detail-page .related-price,
+.related-price {
   color: #ff6600;
   font-weight: 700;
   font-size: 16px;
   margin-top: 8px;
 }
 
-.service-detail-page .related-name {
+.service-detail-page .related-name,
+.product-detail-page .related-name,
+.related-name {
   font-size: 14px;
   font-weight: 500;
   color: #333333;
@@ -8306,14 +8305,18 @@
   overflow: hidden;
 }
 
-.service-detail-page .related-metrics-row {
+.service-detail-page .related-metrics-row,
+.product-detail-page .related-metrics-row,
+.related-metrics-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-top: 4px;
 }
 
-.service-detail-page .related-star-badge {
+.service-detail-page .related-star-badge,
+.product-detail-page .related-star-badge,
+.related-star-badge {
   background-color: #ff6600;
   color: #ffffff;
   padding: 2px 6px;
@@ -8322,12 +8325,16 @@
   font-weight: 600;
 }
 
-.service-detail-page .related-sales {
+.service-detail-page .related-sales,
+.product-detail-page .related-sales,
+.related-sales {
   font-size: 12px;
   color: #666666;
 }
 
-.service-detail-page .related-duration {
+.service-detail-page .related-duration,
+.product-detail-page .related-duration,
+.related-duration {
   color: #777777;
   font-size: 12px;
   margin-top: 6px;

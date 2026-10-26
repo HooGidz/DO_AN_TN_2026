@@ -26,6 +26,7 @@ const parseBoolean = (value, defaultValue = true) => {
 
 const parseQa = (body) => ({
   productId: parseId(body.product_id),
+  serviceId: parseId(body.service_id),
   accountId: parseId(body.account_id),
   question: typeof body.question === 'string' ? body.question.trim() : '',
   answer: typeof body.answer === 'string' ? body.answer.trim() : null,
@@ -33,7 +34,7 @@ const parseQa = (body) => ({
 });
 
 const validateQa = (qa) => {
-  if (!Number.isInteger(qa.productId) || qa.productId < 1) return 'Vui lòng chọn sản phẩm hợp lệ';
+  if ((!Number.isInteger(qa.productId) || qa.productId < 1) && (!Number.isInteger(qa.serviceId) || qa.serviceId < 1)) return 'Vui lòng chọn sản phẩm hoặc dịch vụ hợp lệ';
   if (!Number.isInteger(qa.accountId) || qa.accountId < 1) return 'Vui lòng chọn tài khoản người hỏi';
   if (!qa.question) return 'Nội dung câu hỏi không được để trống';
   return null;
@@ -108,21 +109,24 @@ const getProductQaById = async (req, res) => {
 };
 
 const createProductQa = async (req, res) => {
-  const qa = parseQa(req.body);
+  const qa = parseQa({
+    ...req.body,
+    account_id: req.user?.account_id ?? req.body.account_id,
+  });
   const validationError = validateQa(qa);
   if (validationError) return res.status(400).json({ message: validationError });
   try {
     const result = await pool.query(
       `INSERT INTO tbl_productqa
-        (product_id, account_id, question, answer, isactive, createdat)
-       VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP) RETURNING qa_id`,
-      [qa.productId, qa.accountId, qa.question, qa.answer || null, qa.isActive],
+        (product_id, service_id, account_id, question, answer, isactive, createdat)
+       VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP) RETURNING qa_id`,
+      [qa.productId, qa.serviceId, qa.accountId, qa.question, qa.answer || null, qa.isActive],
     );
     const created = await pool.query(`${qaSelect} WHERE qa.qa_id = $1`, [result.rows[0].qa_id]);
     res.status(201).json(created.rows[0]);
   } catch (err) {
     console.error(err.message);
-    if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm hoặc tài khoản không tồn tại' });
+    if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm, dịch vụ hoặc tài khoản không tồn tại' });
     res.status(500).json({ message: 'Lỗi Server khi thêm câu hỏi' });
   }
 };
@@ -152,18 +156,18 @@ const updateProductQa = async (req, res) => {
   if (validationError) return res.status(400).json({ message: validationError });
   try {
     const result = await pool.query(
-      `UPDATE tbl_productqa SET product_id = $1, account_id = $2,
-        question = $3, answer = $4, isactive = $5,
-        answeredat = CASE WHEN $4 IS NULL OR BTRIM($4) = '' THEN NULL ELSE CURRENT_TIMESTAMP END
-       WHERE qa_id = $6 RETURNING qa_id`,
-      [qa.productId, qa.accountId, qa.question, qa.answer || null, qa.isActive, req.params.id],
+      `UPDATE tbl_productqa SET product_id = $1, service_id = $2, account_id = $3,
+        question = $4, answer = $5, isactive = $6,
+        answeredat = CASE WHEN $5 IS NULL OR BTRIM($5) = '' THEN NULL ELSE CURRENT_TIMESTAMP END
+       WHERE qa_id = $7 RETURNING qa_id`,
+      [qa.productId, qa.serviceId, qa.accountId, qa.question, qa.answer || null, qa.isActive, req.params.id],
     );
     if (!result.rows.length) return res.status(404).json({ message: 'Không tìm thấy câu hỏi/đáp' });
     const updated = await pool.query(`${qaSelect} WHERE qa.qa_id = $1`, [req.params.id]);
     res.json(updated.rows[0]);
   } catch (err) {
     console.error(err.message);
-    if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm hoặc tài khoản không tồn tại' });
+    if (err.code === '23503') return res.status(400).json({ message: 'Sản phẩm, dịch vụ hoặc tài khoản không tồn tại' });
     res.status(500).json({ message: 'Lỗi Server khi cập nhật câu hỏi/đáp' });
   }
 };

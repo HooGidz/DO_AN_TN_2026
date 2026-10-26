@@ -1502,7 +1502,7 @@ function SuggestedProducts({ addToCart, products, formatPrice }) {
 
           return (
             <article className="suggested-item" key={item.product_id}>
-              <Link to={`/user/san-pham/${item.alias}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+              <Link to={`/san-pham/${item.alias}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                 <div className="suggested-image">
                   <img src={imageUrl(item.imagemain)} alt={item.name} />
                   {discount > 0 && <span>-{discount}%</span>}
@@ -1588,7 +1588,7 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
   if (!services || services.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-100 hover:border-emerald-600 transition-colors mb-4">
+    <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-100 hover:border-emerald-600 transition-colors mb-4 product-detail-page">
       <h3 className="text-base font-bold text-gray-800 mb-3">
         Dịch vụ gợi ý cho bạn
       </h3>
@@ -1599,32 +1599,32 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
               <Link
                 key={service.service_id}
                 to={`/user/dich-vu/${encodeURIComponent(service.alias || service.service_id)}`}
-                className="clinic-service-widget-item"
+                className="related-item-vertical"
               >
-                <div className="clinic-service-widget-image">
+                <div className="related-image-container">
                   <img
                     src={imageUrl(service.imagemain)}
                     alt={service.servicename}
                   />
-                  <span className="clinic-service-widget-badge">
-                    {service.badgetext || "HASAKI CLINIC"}
+                </div>
+                <div className="related-price">
+                  {formatPrice(price)}
+                </div>
+                <div className="related-name">{service.servicename}</div>
+                <div className="related-metrics-row">
+                  <span className="related-star-badge">
+                    ★ {service.star || "5.0"} ({service.reviewcount || 0})
+                  </span>
+                  <span className="related-sales">
+                    🛒{" "}
+                    {service.bookingcount
+                      ? Number(service.bookingcount).toLocaleString("vi-VN")
+                      : "234.5k"}{" "}
+                    người mua
                   </span>
                 </div>
-                <div className="clinic-service-widget-content">
-                  <div className="clinic-service-widget-price">
-                    {formatPrice(price)}
-                  </div>
-                  <h4 className="clinic-service-widget-name">
-                    {service.servicename}
-                  </h4>
-                  <div className="clinic-service-widget-meta">
-                    <span className="star-badge">
-                      ★ {service.star || "4.9"}
-                    </span>
-                    <span>
-                      <img width="12" height="12" src="https://img.icons8.com/color/48/alarm-clock--v1.png" alt="alarm-clock--v1"/>{service.duration || service.sessions || "1 lần / 60 phút"}
-                    </span>
-                  </div>
+                <div className="related-duration">
+                  ⏱ {service.sessions || "1 Lần"} | {service.duration || "54 phút"}
                 </div>
               </Link>
             );
