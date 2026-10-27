@@ -149,9 +149,30 @@ function UserAuth({
       }
 
       if (result?.token) {
-        localStorage.setItem("hogi_user_token", result.token);
+        localStorage.setItem("userToken", result.token);
         if (result.user) {
           localStorage.setItem("hogi_user", JSON.stringify(result.user));
+        }
+
+        // Merge guest cart if exists
+        const guestCart = localStorage.getItem("hogi_cart");
+        if (guestCart) {
+          try {
+            const items = JSON.parse(guestCart);
+            if (Array.isArray(items) && items.length > 0) {
+              await fetch(`${API_URL}/api/cart/merge`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${result.token}`,
+                },
+                body: JSON.stringify({ items }),
+              });
+            }
+          } catch (e) {
+            console.error("Merge cart failed", e);
+          }
+          localStorage.removeItem("hogi_cart");
         }
       }
 

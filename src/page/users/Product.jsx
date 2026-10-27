@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useCart } from "../../context/CartContext";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -14,7 +15,7 @@ const getImageUrl = (image) => {
 };
 
 export default function Product() {
-  const { setCartCount } = useOutletContext() || { setCartCount: () => {} };
+  const { addToCart } = useCart();
   const { alias } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
@@ -432,7 +433,14 @@ export default function Product() {
                     product={p}
                     index={i}
                     key={p.product_id ?? p.Product_ID ?? i}
-                    onCart={() => setCartCount((c) => c + 1)}
+                    onCart={async () => {
+                      const added = await addToCart(p);
+                      window.alert(
+                        added
+                          ? "Đã thêm sản phẩm vào giỏ hàng."
+                          : "Không thể thêm sản phẩm vào giỏ hàng.",
+                      );
+                    }}
                   />
                 ))}
               </div>

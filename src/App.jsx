@@ -1,5 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { CartProvider } from './context/CartContext';
+import AddToCartModal from './component/AddToCartModal';
 import AdminLayout from './page/admin/AdminLayout';
 import AdminDashboard from './page/admin/AdminDashboard';
 import AllUser from './page/admin/User/All_User';
@@ -60,23 +62,28 @@ import ProductDetail from './page/users/ProductDetail.jsx';
 import Service from './page/users/Service.jsx';
 import PriceService from './page/users/PriceService.jsx';
 import ServiceDetail from './page/users/ServiceDetail.jsx';
+import Cart from './page/users/Cart.jsx';
 
 function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <Routes>
-        <Route element={<UserLayout />}>
-          <Route index element={<Home />} />
-          <Route path="user" element={<Home />} />
-          <Route path="user/trang-chu" element={<Home />} />
-          <Route path="user/danh-muc/:alias" element={<Product />} />
-          <Route path="san-pham/:alias" element={<ProductDetail />} />
-          <Route path="user/dich-vu" element={<Service />} />
-          <Route path="user/clinic-spa" element={<Service />} />
-          <Route path="user/dich-vu/bang-gia" element={<PriceService />} />
-          <Route path="user/dich-vu/:alias" element={<ServiceDetail />} />
-        </Route>
+      <CartProvider>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<UserLayout />}>
+            <Route index element={<Home />} />
+            <Route path="user" element={<Home />} />
+            <Route path="user/trang-chu" element={<Home />} />
+            <Route path="user/danh-muc/:alias" element={<Product />} />
+            <Route path="san-pham/:alias" element={<ProductDetail />} />
+            <Route path="user/dich-vu" element={<Service />} />
+            <Route path="user/clinic-spa" element={<Service />} />
+            <Route path="user/dich-vu/bang-gia" element={<PriceService />} />
+            <Route path="user/dich-vu/:alias" element={<ServiceDetail />} />
+            <Route path="checkout/cart" element={<Cart />} />
+            <Route path="cart" element={<Cart />} />
+            <Route path="user/checkout/cart" element={<Cart />} />
+          </Route>
 
         {/* Các route khác của người dùng có thể được thêm vào đây */}
         
@@ -146,6 +153,8 @@ function App() {
         {/* Tự động chuyển hướng về /admin/login nếu truy cập trang không tồn tại */}
         {/* <Route path="*" element={<Navigate to="/admin/login" replace />} /> */}
       </Routes>
+        <AddToCartModal />
+      </CartProvider>
     </BrowserRouter>
   );
 }

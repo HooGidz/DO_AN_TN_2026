@@ -37,6 +37,9 @@ app.use('/api/product-detail', productDetailRoutes);
 const userProductReviewRoutes = require('./routes/users/ProductReview_Route');
 app.use('/api/product-review', userProductReviewRoutes);
 const userProductQaRoutes = require('./routes/users/ProductQA_Route');
+const cartRoutes = require('./routes/users/Cart_Route');
+app.use('/api/cart', cartRoutes);
+
 app.use('/api/product-qa', userProductQaRoutes);
 
 

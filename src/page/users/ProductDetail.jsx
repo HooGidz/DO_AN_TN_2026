@@ -1,6 +1,7 @@
 import axios from "axios";
 import { Children, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
+import { useCart } from "../../context/CartContext";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -177,8 +178,9 @@ function Icon({ name, size = 18 }) {
 
 function ProductDetail() {
   const { alias } = useParams();
-  const { setCartCount = () => {}, onOpenAuth = () => {} } =
+  const { onOpenAuth = () => {} } =
     useOutletContext() || {};
+  const { addToCart: addCartItem } = useCart();
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [clinicServices, setClinicServices] = useState([]);
@@ -293,9 +295,10 @@ function ProductDetail() {
     `${Number(value || 0).toLocaleString("vi-VN")} đ`;
   const discount = selectedProduct.discountPercent || 0;
 
-  const addToCart = () => handleAuthAction(() => {
-    setCartCount((count) => count + quantity);
-  });
+  const addToCart = async () => {
+    if (!selectedProduct) return;
+    await addCartItem(selectedProduct, quantity);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -338,7 +341,7 @@ function ProductDetail() {
           product={selectedProduct}
           image={gallery[0]}
           formatPrice={formatPrice}
-          onAddToCart={() => handleAuthAction(addToCart)}
+          onAddToCart={addToCart}
           activeTab={activeTab}
           onTabChange={setActiveTab}
         />
@@ -536,13 +539,13 @@ function ProductDetail() {
                 <div className="buy-actions">
                   <button
                     className="cart-button"
-                    onClick={() => handleAuthAction(addToCart)}
+                    onClick={addToCart}
                   >
                     🛒 GIỎ HÀNG
                   </button>
                   <button
                     className="buy-button"
-                    onClick={() => handleAuthAction(addToCart)}
+                    onClick={addToCart}
                   >
                     MUA NGAY NOWFREE 2H<small>Trả trễ tặng 100k</small>
                   </button>
@@ -571,7 +574,7 @@ function ProductDetail() {
               onOpenAuth={onOpenAuth}
             />
             <SuggestedProducts
-              addToCart={addToCart}
+              addToCart={(item) => addCartItem(item, 1)}
               products={displayRelatedProducts}
               formatPrice={formatPrice}
             />
@@ -1514,7 +1517,14 @@ function SuggestedProducts({ addToCart, products, formatPrice }) {
                 <div className="suggested-brand">{item.brandname || "Thương hiệu"}</div>
                 <p>{item.name}</p>
               </Link>
-              <button onClick={addToCart}>Thêm vào giỏ</button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await addToCart(item);
+                }}
+              >
+                Thêm vào giỏ
+              </button>
             </article>
           );
         })}

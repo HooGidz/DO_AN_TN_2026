@@ -1,11 +1,11 @@
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import { useCart } from "../../context/CartContext";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 const {
-  addHome2CartItem,
   fallbackBanners,
   formatHome2Price,
   home2ImageUrl,
@@ -264,8 +264,8 @@ function ProductRail({ products, onAddToCart, label }) {
 }
 
 function Home_2() {
-  const { setCartCount, setSearchInput, searchTerm, setSearchTerm } =
-    useOutletContext();
+  const { setSearchInput, searchTerm, setSearchTerm } = useOutletContext();
+  const { addToCart } = useCart();
   const [data, setData] = useState(() => normalizeHomeData(null));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -300,21 +300,10 @@ function Home_2() {
         if (active) setLoading(false);
       });
 
-    try {
-      const cart = JSON.parse(window.localStorage.getItem("hogi_cart") || "[]");
-      if (!Array.isArray(cart))
-        throw new Error("Dữ liệu giỏ hàng không hợp lệ");
-      setCartCount(
-        cart.reduce((count, item) => count + Number(item.quantity || 0), 0),
-      );
-    } catch (storageError) {
-      setError((current) => current || storageError.message);
-    }
-
     return () => {
       active = false;
     };
-  }, [setCartCount]);
+  }, []);
 
   useEffect(() => {
     if (data.banners.length < 2) return undefined;
@@ -436,14 +425,13 @@ function Home_2() {
     : fallbackCategories;
   const time = (value) => String(value).padStart(2, "0");
 
-  const handleAddToCart = (product) => {
-    try {
-      const nextCount = addHome2CartItem(product);
-      setCartCount(nextCount);
+  const handleAddToCart = async (product) => {
+    const added = await addToCart(product);
+    if (added) {
       setNotice(`Đã thêm “${product.Name || product.name}” vào giỏ hàng`);
       window.setTimeout(() => setNotice(""), 3000);
-    } catch (cartError) {
-      setError(cartError.message);
+    } else {
+      setError("Không thể thêm sản phẩm vào giỏ hàng.");
     }
   };
 

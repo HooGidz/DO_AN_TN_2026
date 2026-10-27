@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import UserAuth from "../../component/UserAuth";
+import { useCart } from "../../context/CartContext";
 
 // const { home2PopularSearches } = globalThis.HogiCustom;
 const API_URL = (
@@ -11,7 +12,14 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
   if (user) {
     return (
       <div className="auth-dropdown" role="menu" aria-label="Tài khoản">
-        <p className="auth-dropdown__label" style={{ fontWeight: "bold", marginBottom: "8px" , textAlign: "center" }}>
+        <p
+          className="auth-dropdown__label"
+          style={{
+            fontWeight: "bold",
+            marginBottom: "8px",
+            textAlign: "center",
+          }}
+        >
           Xin chào, {user.fullname || user.username}
         </p>
         <button
@@ -19,7 +27,9 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           type="button"
           onClick={onLogout}
         >
-          <span className="auth-dropdown__action-icon" aria-hidden="true">👤</span>
+          <span className="auth-dropdown__action-icon" aria-hidden="true">
+            👤
+          </span>
           <span>Tài khoản của bạn</span>
         </button>
         <button
@@ -27,7 +37,9 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           type="button"
           onClick={onLogout}
         >
-          <span className="auth-dropdown__action-icon" aria-hidden="true">📦</span>
+          <span className="auth-dropdown__action-icon" aria-hidden="true">
+            📦
+          </span>
           <span>Quản lý đơn hàng</span>
         </button>
         <button
@@ -35,7 +47,9 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           type="button"
           onClick={onLogout}
         >
-          <span className="auth-dropdown__action-icon" aria-hidden="true">❤️</span>
+          <span className="auth-dropdown__action-icon" aria-hidden="true">
+            ❤️
+          </span>
           <span>Sản phẩm yêu thích</span>
         </button>
         <button
@@ -43,7 +57,9 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           type="button"
           onClick={onLogout}
         >
-          <span className="auth-dropdown__action-icon" aria-hidden="true">📍</span>
+          <span className="auth-dropdown__action-icon" aria-hidden="true">
+            📍
+          </span>
           <span>Địa chỉ giao hàng</span>
         </button>
         <button
@@ -51,7 +67,9 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           type="button"
           onClick={onLogout}
         >
-          <span className="auth-dropdown__action-icon" aria-hidden="true">↪</span>
+          <span className="auth-dropdown__action-icon" aria-hidden="true">
+            ↪
+          </span>
           <span>Đăng xuất</span>
         </button>
       </div>
@@ -133,8 +151,10 @@ function UserHeader({
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("hogi_user_token");
+    localStorage.removeItem("userToken");
     localStorage.removeItem("hogi_user");
+    localStorage.removeItem("hogi_cart_id");
+    localStorage.removeItem("hogi_cart");
     window.location.reload();
   };
 
@@ -376,7 +396,7 @@ function UserHeader({
               khách hàng
             </small>
           </a>
-          <a
+          {/* <a
             href="#home2-products"
             className="home2-cart"
             aria-label={`Giỏ hàng có ${cartCount} sản phẩm`}
@@ -390,7 +410,37 @@ function UserHeader({
               />
             </span>
             <b>{cartCount}</b>
-          </a>
+          </a> */}
+          <button
+            className="auth-account-trigger home2-cart"
+            type="button"
+            onClick={() => {
+              if (!user) {
+                onOpenAuth();
+              } else {
+                window.location.href = "/checkout/cart";
+              }
+            }}
+            aria-label={`Giỏ hàng có ${cartCount} sản phẩm`}
+          >
+            <span aria-hidden="true">
+              <img
+                width="24"
+                height="24"
+                src="https://img.icons8.com/material-rounded/24/ffffff/shopping-cart.png"
+                alt="shopping-cart"
+              />
+            </span>
+            <b>{cartCount}</b>
+          </button>
+          {showAuthDropdown && (
+            <AuthDropdown
+              user={user}
+              onOpenAuth={onOpenAuth}
+              onOpenRegister={onOpenRegister}
+              onLogout={handleLogout}
+            />
+          )}
         </div>
       </div>
       {/* Danh mục */}
@@ -1213,7 +1263,10 @@ function ScrollToTopButton() {
 }
 
 function UserLayout() {
-  const [cartCount, setCartCount] = useState(0);
+  const { totalCount: cartCount, fetchCart } = useCart();
+  const setCartCount = () => {
+    fetchCart();
+  };
   const [searchTerm, setSearchTerm] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
