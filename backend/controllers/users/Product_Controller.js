@@ -240,12 +240,24 @@ const getProductById = async (req, res) => {
 
     const values = isNumeric ? [parseInt(param, 10), param] : [param];
     const result = await pool.query(sql, values);
+    const product = result.rows[0];
 
-    if (!result.rows[0]) {
+    if (!product) {
       return res.status(404).json({ success: false, message: "Không tìm thấy sản phẩm" });
     }
 
-    res.json({ success: true, data: result.rows[0] });
+    // Lấy ảnh phụ
+    const subImagesResult = await pool.query(
+      'SELECT imageurl FROM tbl_productimage WHERE product_id = $1 AND isactive = TRUE',
+      [product.product_id]
+    );
+
+    const subImages = subImagesResult.rows.map((row) => row.imageurl);
+
+    // Kết hợp ảnh chính (vị trí đầu) và ảnh phụ
+    const galleryImages = [product.imagemain, ...subImages].filter(Boolean);
+
+    res.json({ success: true, data: { ...product, galleryImages } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

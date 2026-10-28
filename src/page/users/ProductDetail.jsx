@@ -7,13 +7,6 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const productImages = [
-  "/media/products/kem-duong-la-roche-posay-giup-phuc-hoi-da-da-cong-dung-40ml-1791701598055-691225633.jpg",
-  "/media/products/gel-rua-mat-la-roche-posay-danh-cho-da-dau-nhay-cam-400ml-1792133725333-5827662.jpg",
-  "/media/products/kem-chong-nang-la-roche-posay-pho-rong-nang-tong-kiem-dau-50ml-1792136910833-62609355.jpg",
-  "/media/products/serum-la-roche-posay-giam-tham-nam-duong-sang-da-30ml-1792133795445-493572131.png",
-];
-
 const PRODUCT_TABS = [
   ["section-mota", "Mô tả"],
   ["section-thongso", "Thông số"],
@@ -186,7 +179,9 @@ function ProductDetail() {
   const [clinicServices, setClinicServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedImage, setSelectedImage] = useState(0);
+  const [activeImage, setActiveImage] = useState("");
+
+  const handleImageClick = (url) => setActiveImage(url);
   const [selectedOption, setSelectedOption] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [favorite, setFavorite] = useState(false);
@@ -238,11 +233,17 @@ function ProductDetail() {
         );
         if (active) {
           const data = response.data?.data || {};
-          setProduct(data.product || null);
+          const loadedProduct = data.product || null;
+          setProduct(loadedProduct);
           setRelatedProducts(data.relatedProducts || []);
           setClinicServices(data.clinicServices || []);
-          setSelectedOption(data.product?.options?.[0] || "");
-          setSelectedImage(0);
+          setSelectedOption(loadedProduct?.options?.[0] || "");
+          setActiveImage(
+            loadedProduct?.galleryImages?.[0] ||
+              loadedProduct?.gallery?.[0] ||
+              loadedProduct?.imagemain ||
+              "",
+          );
         }
       } catch (requestError) {
         if (active) {
@@ -265,9 +266,11 @@ function ProductDetail() {
     () => product || { alias, name: "" },
     [alias, product],
   );
-  const gallery = selectedProduct.gallery?.length
-    ? selectedProduct.gallery
-    : productImages;
+  const gallery = selectedProduct.galleryImages?.length
+    ? selectedProduct.galleryImages
+    : selectedProduct.gallery?.length
+      ? selectedProduct.gallery
+      : [selectedProduct.imagemain].filter(Boolean);
   const displayRelatedProducts = relatedProducts.length ? relatedProducts : [];
   const sameBrandProducts = useMemo(
     () =>
@@ -365,36 +368,28 @@ function ProductDetail() {
           <section className="product-main">
             <div className="product-card" ref={purchaseCardRef}>
               <div className="gallery">
-                <div className="gallery-thumbnails">
+
+                <div className="gallery-stage">
+                  <img
+                    className="main-product-image"
+                    src={imageUrl(activeImage || gallery[0])}
+                    alt={selectedProduct.name}
+                  />
+                  <div className="gallery-thumbnails">
                   {gallery.map((image, index) => (
                     <button
-                      className={selectedImage === index ? "is-active" : ""}
-                      key={image}
-                      onClick={() => setSelectedImage(index)}
+                      type="button"
+                      className={activeImage === image ? "is-active" : ""}
+                      key={`${image}-${index}`}
+                      onClick={() => handleImageClick(image)}
+                      onMouseEnter={() => handleImageClick(image)}
                       aria-label={`Xem ảnh ${index + 1}`}
                     >
                       <img src={imageUrl(image)} alt="" />
                     </button>
                   ))}
                 </div>
-                <div className="gallery-stage">
-                  <div className="image-badges">
-                    <span>✓ Chính hãng</span>
-                    <span>NowFree 2H</span>
-                  </div>
-                  <img
-                    className="main-product-image"
-                    src={imageUrl(gallery[selectedImage] || gallery[0])}
-                    alt={selectedProduct.name}
-                  />
-                  <p className="real-photo-title">
-                    Hình ảnh thực tế từ khách hàng
-                  </p>
-                  <div className="real-photos">
-                    {gallery.map((image) => (
-                      <img key={`real-${image}`} src={imageUrl(image)} alt="" />
-                    ))}
-                  </div>
+
                   <div className="gallery-actions">
                     <button>
                       <Icon name="share" size={15} /> Chia sẻ
@@ -545,7 +540,13 @@ function ProductDetail() {
                   </button>
                   <button
                     className="buy-button"
-                    onClick={addToCart}
+                    onClick={() => {
+                      if (!user) {
+                        onOpenAuth();
+                        return;
+                      }
+                      addToCart();
+                    }}
                   >
                     MUA NGAY NOWFREE 2H<small>Trả trễ tặng 100k</small>
                   </button>
@@ -684,28 +685,47 @@ function StickyPurchaseBar({
 
 function ShippingWidget() {
   const benefits = [
-    ["truck", "Giao nhanh 2H", "Giao nhanh miễn phí 2H, trên 100.000đ"],
-    [
-      "shield",
-      "Cam kết 100% chính hãng",
-      "HooGi đền bù 100% hàng giả nếu bạn phát hiện",
-    ],
-    ["truck", "Giao hàng miễn phí", "Đơn từ 60.000đ toàn quốc"],
-    ["refresh", "Đổi trả trong 30 ngày", "Đổi trả dễ dàng, nhanh chóng"],
+    {
+      icon: "https://media.hcdn.vn/hsk/icons/delivery-120-minutes-100x100.png",
+      title: "Giao nhanh 2H",
+      text: "Giao nhanh miễn phí 2H, trên 100.000đ",
+    },
+    {
+      icon: "https://media.hcdn.vn/hsk/icons/img_quality_3_100x100.png",
+      title: "Cam kết 100% chính hãng",
+      text: "HooGi đền bù 100% hàng giả nếu bạn phát hiện",
+    },
+    {
+      icon: "https://media.hcdn.vn/hsk/icons/img_quality_2_100x100.png",
+      title: "Giao hàng miễn phí",
+      text: "Đơn từ 60.000đ toàn quốc",
+    },
+    {
+      icon: "https://media.hcdn.vn/hsk/icons/img_quality_44_100x100.png",
+      title: "Đổi trả trong 30 ngày",
+      text: "Đổi trả dễ dàng, nhanh chóng",
+    },
   ];
   return (
     <div className="sidebar-card shipping-card">
       <h2>
         <span>—</span> MIỄN PHÍ VẬN CHUYỂN <span>—</span>
       </h2>
-      {benefits.map(([icon, title, text]) => (
-        <div className="benefit" key={title}>
-          <span className="benefit-icon">
-            <Icon name={icon} size={23} />
+      {benefits.map((item) => (
+        <div className="benefit" key={item.title}>
+          <span className="benefit-icon-1">
+            <img
+              className="shrink-0"
+              width="100"
+              height="100"
+              alt=""
+              src={item.icon}
+              loading="eager"
+            />
           </span>
           <p>
-            <b>{title}</b>
-            <small>{text}</small>
+            <b>{item.title}</b>
+            <small>{item.text}</small>
           </p>
         </div>
       ))}

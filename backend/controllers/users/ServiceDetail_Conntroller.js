@@ -37,7 +37,7 @@ const getServiceDetail = async (req, res) => {
     const service = serviceResult.rows[0];
 
     // Fetch related services, suggested products, reviews, and questions in parallel
-    const [relatedResult, productsResult, reviewsResult, questionsResult] = await Promise.all([
+    const [relatedResult, productsResult, reviewsResult, questionsResult, imagesResult] = await Promise.all([
       pool.query(
         `SELECT service_id, alias, servicename, price, pricesale, imagemain, bookingcount, badgetext, star, sessions, duration
          FROM tbl_clinicservice
@@ -75,16 +75,28 @@ const getServiceDetail = async (req, res) => {
          ORDER BY qa.createdat DESC NULLS LAST, qa.qa_id DESC`,
         [service.service_id]
       ),
+      pool.query(
+        `SELECT imageurl
+         FROM tbl_productimage
+         WHERE product_id = $1 AND isactive = TRUE
+         ORDER BY image_id ASC`,
+        [service.service_id]
+      ),
     ]);
 
     const reviews = reviewsResult.rows;
     const questions = questionsResult.rows;
+    const galleryImages = [
+      service.imagemain,
+      ...imagesResult.rows.map((row) => row.imageurl),
+    ].filter(Boolean).filter((image, index, images) => images.indexOf(image) === index);
 
     res.json({
       success: true,
       data: {
         service: {
           ...service,
+          galleryImages,
           reviews,
           questions,
           reviewCount: reviews.length,

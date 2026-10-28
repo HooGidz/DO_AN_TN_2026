@@ -19,7 +19,7 @@ const getProductDetail = async (req, res) => {
     }
 
     const product = productResult.rows[0];
-    const [reviewsResult, relatedResult, clinicServicesResult, categoriesResult, questionsResult] = await Promise.all([
+    const [reviewsResult, relatedResult, clinicServicesResult, categoriesResult, questionsResult, imagesResult] = await Promise.all([
       pool.query(
         `SELECT review.*, account.fullname AS account_fullname, account.username AS account_username
          FROM tbl_productreview review
@@ -79,9 +79,14 @@ const getProductDetail = async (req, res) => {
          ORDER BY qa.createdat DESC NULLS LAST, qa.qa_id DESC`,
         [product.product_id],
       ),
+      pool.query(
+        `SELECT imageurl FROM tbl_productimage WHERE product_id = $1 AND isactive = TRUE`,
+        [product.product_id]
+      )
     ]);
-    const gallery = [
+    const galleryImages = [
       product.imagemain,
+      ...imagesResult.rows.map(row => row.imageurl),
       ...(product.detail || "").match(/\/media\/products\/[a-zA-Z0-9._-]+/g) || [],
     ].filter(Boolean).filter((image, index, images) => images.indexOf(image) === index);
     const reviews = reviewsResult.rows;
@@ -94,7 +99,8 @@ const getProductDetail = async (req, res) => {
       data: {
         product: {
           ...product,
-          gallery,
+          galleryImages,
+          gallery: galleryImages,
           options: product.size ? String(product.size).split(",").map((value) => value.trim()).filter(Boolean) : [],
           specs: {
             sku: product.sku, barcode: product.barcode, origin: product.origin,

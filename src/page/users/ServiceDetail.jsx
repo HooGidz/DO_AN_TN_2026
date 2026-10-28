@@ -47,6 +47,7 @@ function ServiceDetail() {
   const [suggestedProducts, setSuggestedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeImage, setActiveImage] = useState("");
   const [activeTab, setActiveTab] = useState("section-mota");
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);
   const [showStickyBar, setShowStickyBar] = useState(false);
@@ -69,7 +70,9 @@ function ServiceDetail() {
           `${API_URL}/api/services/detail/${encodeURIComponent(alias)}`,
         );
         if (response.data?.success) {
-          setService(response.data.data.service);
+          const nextService = response.data.data.service;
+          setService(nextService);
+          setActiveImage(nextService.galleryImages?.[0] || nextService.imagemain || "");
           setRelatedServices(response.data.data.relatedServices || []);
           setSuggestedProducts(response.data.data.suggestedProducts || []);
         }
@@ -82,6 +85,10 @@ function ServiceDetail() {
     };
     loadService();
   }, [alias]);
+
+  const galleryImages = service?.galleryImages?.length
+    ? service.galleryImages
+    : [service?.imagemain].filter(Boolean);
 
   useEffect(() => {
     if (!service) return undefined;
@@ -216,9 +223,23 @@ function ServiceDetail() {
                   {/* <div className="service-badge-top">AN TOÀN THẬT - HIỆU QUẢ THẬT</div> */}
                   <img
                     className="main-product-image"
-                    src={imageUrl(service.imagemain)}
+                    src={imageUrl(activeImage || galleryImages[0])}
                     alt={service.servicename}
                   />
+                  <div className="gallery-thumbnails">
+                    {galleryImages.map((image, index) => (
+                      <button
+                        type="button"
+                        key={`${image}-${index}`}
+                        className={activeImage === image ? "is-active" : ""}
+                        onClick={() => setActiveImage(image)}
+                        onMouseEnter={() => setActiveImage(image)}
+                        aria-label={`Xem ảnh ${index + 1}`}
+                      >
+                        <img src={imageUrl(image)} alt="" />
+                      </button>
+                    ))}
+                  </div>
                   <div
                     className="gallery-actions"
                     style={{ justifyContent: "center", marginTop: "20px" }}
