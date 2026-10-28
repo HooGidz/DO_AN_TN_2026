@@ -27,10 +27,25 @@ const upload = multer({
 	limits: { fileSize: 5 * 1024 * 1024 },
 });
 
+const uploadClinicFiles = (req, res, next) => {
+	upload.fields([
+		{ name: 'image', maxCount: 1 },
+		{ name: 'sub_images', maxCount: 20 },
+	])(req, res, (err) => {
+		if (err) {
+			Object.values(req.files || {}).flat().forEach((file) => {
+				fs.unlink(file.path, () => {});
+			});
+			return res.status(400).json({ message: err.message });
+		}
+		next();
+	});
+};
+
 router.get('/', getClinicServices);
 router.get('/:id', getClinicServiceById);
-router.post('/', upload.single('image'), renameUploadedFile(['title', 'servicename', 'name']), createClinicService);
-router.put('/:id', upload.single('image'), renameUploadedFile(['title', 'servicename', 'name']), updateClinicService);
+router.post('/', uploadClinicFiles, renameUploadedFile(['title', 'servicename', 'name']), createClinicService);
+router.put('/:id', uploadClinicFiles, renameUploadedFile(['title', 'servicename', 'name']), updateClinicService);
 router.delete('/:id', deleteClinicService);
 
 module.exports = router;

@@ -33,6 +33,7 @@ const uploadProductFiles = (req, res, next) => {
 	upload.fields([
 		{ name: 'image', maxCount: 1 },
 		{ name: 'detail_images', maxCount: 20 },
+		{ name: 'sub_images', maxCount: 20 },
 	])(req, res, (err) => {
 		if (err) {
 			Object.values(req.files || {}).flat().forEach((file) => {

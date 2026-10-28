@@ -32,6 +32,8 @@ export default function CreateClinic() {
   const [categories, setCategories] = useState([]);
   const [image, setImage] = useState(null);
   const [previewImage, setPreviewImage] = useState('');
+  const [subImages, setSubImages] = useState([]);
+  const [previewSubImages, setPreviewSubImages] = useState([]);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -61,6 +63,22 @@ export default function CreateClinic() {
     }
   };
 
+  const handleSubImagesChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+    const newSubImages = [...subImages, ...files];
+    const newPreviews = files.map((file) => URL.createObjectURL(file));
+    setSubImages(newSubImages);
+    setPreviewSubImages((prev) => [...prev, ...newPreviews]);
+    event.target.value = "";
+  };
+
+  const handleRemoveNewSubImage = (index) => {
+    URL.revokeObjectURL(previewSubImages[index]);
+    setSubImages((prev) => prev.filter((_, i) => i !== index));
+    setPreviewSubImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -79,6 +97,10 @@ export default function CreateClinic() {
       if (image) {
         data.append('image', image);
       }
+
+      subImages.forEach((file) => {
+        data.append('sub_images', file);
+      });
 
       const response = await fetch(`${API_URL}/api/clinic`, {
         method: 'POST',
@@ -345,6 +367,56 @@ export default function CreateClinic() {
                   alt="Clinic preview"
                   style={{ height: '200px', width: '200px', objectFit: 'contain', borderRadius: '6px' }}
                 />
+              </div>
+            )}
+          </div>
+
+          <div className="pb-3">
+            <label htmlFor="sub_images" className="form-label">Ảnh phụ dịch vụ</label>
+            <input
+              id="sub_images"
+              type="file"
+              multiple
+              className="form-control"
+              accept="image/*"
+              onChange={handleSubImagesChange}
+            />
+            {previewSubImages.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '10px' }}>
+                {previewSubImages.map((src, index) => (
+                  <div key={`new-${index}`} style={{ position: 'relative', width: '80px', height: '80px' }}>
+                    <img
+                      src={src}
+                      alt={`Ảnh phụ mới ${index + 1}`}
+                      style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '6px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveNewSubImage(index)}
+                      style={{
+                        position: 'absolute',
+                        top: '-6px',
+                        right: '-6px',
+                        background: '#dc3545',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '50%',
+                        width: '22px',
+                        height: '22px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        padding: 0,
+                        lineHeight: 1
+                      }}
+                      aria-label="Xóa ảnh phụ"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </div>

@@ -20,6 +20,10 @@ export default function EditProduct() {
   const [brands, setBrands] = useState([]);
   const [image, setImage] = useState(null);
   const [previewImage, setPreviewImage] = useState('');
+  const [subImages, setSubImages] = useState([]);
+  const [previewSubImages, setPreviewSubImages] = useState([]);
+  const [existingSubImages, setExistingSubImages] = useState([]);
+  const [deletedSubImageIds, setDeletedSubImageIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,6 +81,7 @@ export default function EditProduct() {
         });
         const currentImage = product.imagemain ?? product.ImageMain ?? product.image ?? product.Image ?? '';
         if (currentImage) setPreviewImage(currentImage.startsWith('/') ? `${API_URL}${currentImage}` : `${API_URL}/media/products/${currentImage}`);
+        setExistingSubImages(product.sub_images || []);
         setCategories(Array.isArray(categoryData) ? categoryData : []);
         setProviders(Array.isArray(providerData) ? providerData : []);
         setBrands(Array.isArray(brandData) ? brandData : []);
@@ -106,6 +111,26 @@ export default function EditProduct() {
     }));
   };
 
+  const handleSubImagesChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+    const newSubImages = [...subImages, ...files];
+    const newPreviews = files.map((file) => URL.createObjectURL(file));
+    setSubImages(newSubImages);
+    setPreviewSubImages((prev) => [...prev, ...newPreviews]);
+    event.target.value = "";
+  };
+
+  const handleRemoveNewSubImage = (index) => {
+    URL.revokeObjectURL(previewSubImages[index]);
+    setSubImages((prev) => prev.filter((_, i) => i !== index));
+    setPreviewSubImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveExistingSubImage = (imageId) => {
+    setDeletedSubImageIds((current) => [...current, imageId]);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setIsSubmitting(true);
@@ -131,6 +156,10 @@ export default function EditProduct() {
       data.set('usageguide', richTextFields.usageguide);
       data.append('category_ids', JSON.stringify(formData.category_ids));
       if (image) data.append('image', image);
+      subImages.forEach((file) => {
+        data.append('sub_images', file);
+      });
+      data.append('deleted_sub_image_ids', JSON.stringify(deletedSubImageIds));
       const response = await fetch(`${API_URL}/api/product/${id}`, { method: 'PUT', body: data });
       const result = await response.json().catch(() => null);
       if (!response.ok) throw new Error(result?.message || 'Không thể cập nhật sản phẩm');
@@ -208,6 +237,96 @@ export default function EditProduct() {
             <div className="col-md-6 pb-3"><label htmlFor="provider_id" className="form-label">Nhà cung cấp</label><select id="provider_id" name="provider_id" className="form-select" value={formData.provider_id} onChange={handleChange} required><option value="">-- Chọn nhà cung cấp --</option>{providers.map((item) => <option key={providerId(item)} value={providerId(item)}>{item.providername ?? item.ProviderName}</option>)}</select></div>
           </div>
           <div className="pb-3"><label htmlFor="image" className="form-label">Ảnh sản phẩm</label><input id="image" type="file" className="form-control" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setImage(file); setPreviewImage(URL.createObjectURL(file)); } }} />{previewImage && <img src={previewImage} alt="Xem trước sản phẩm" className="mt-3" style={{ width: 180, height: 180, objectFit: 'cover', borderRadius: 4 }} />}</div>
+          <div className="pb-3">
+            <label htmlFor="sub_images" className="form-label">Ảnh phụ sản phẩm</label>
+            <input
+              id="sub_images"
+              type="file"
+              multiple
+              className="form-control"
+              accept="image/*"
+              onChange={handleSubImagesChange}
+            />
+            {(previewSubImages.length > 0 || (existingSubImages && existingSubImages.filter(img => !deletedSubImageIds.includes(img.image_id || img.Image_ID)).length > 0)) && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '10px' }}>
+                {existingSubImages
+                  .filter((img) => !deletedSubImageIds.includes(img.image_id ?? img.Image_ID))
+                  .map((img) => {
+                    const imgId = img.image_id ?? img.Image_ID;
+                    const imgUrl = img.imageurl ?? img.ImageUrl ?? img.image ?? '';
+                    const fullUrl = imgUrl.startsWith('/') ? `${API_URL}${imgUrl}` : `${API_URL}/media/products/${imgUrl}`;
+                    return (
+                      <div key={`existing-${imgId}`} style={{ position: 'relative', width: '80px', height: '80px' }}>
+                        <img
+                          src={fullUrl}
+                          alt="Ảnh phụ"
+                          style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '6px' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExistingSubImage(imgId)}
+                          style={{
+                            position: 'absolute',
+                            top: '-6px',
+                            right: '-6px',
+                            background: '#dc3545',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '50%',
+                            width: '22px',
+                            height: '22px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            padding: 0,
+                            lineHeight: 1
+                          }}
+                          aria-label="Xóa ảnh phụ"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  })}
+                {previewSubImages.map((src, index) => (
+                  <div key={`new-${index}`} style={{ position: 'relative', width: '80px', height: '80px' }}>
+                    <img
+                      src={src}
+                      alt={`Ảnh phụ mới ${index + 1}`}
+                      style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '6px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveNewSubImage(index)}
+                      style={{
+                        position: 'absolute',
+                        top: '-6px',
+                        right: '-6px',
+                        background: '#dc3545',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '50%',
+                        width: '22px',
+                        height: '22px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        padding: 0,
+                        lineHeight: 1
+                      }}
+                      aria-label="Xóa ảnh phụ"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="pb-3"><label htmlFor="description" className="form-label">Mô tả</label><textarea id="description" name="description" className="form-control" rows="3" value={formData.description} onChange={handleChange} /></div>
           <div className="pb-3"><label htmlFor="detail" className="form-label">Chi tiết sản phẩm</label><RichTextEditor id="detail" value={formData.detail} onChange={(value) => setFormData((current) => ({ ...current, detail: value }))} placeholder="Nhập chi tiết sản phẩm..." /></div>
           <div className="pb-3"><label htmlFor="productfunction" className="form-label">Công dụng</label><textarea id="productfunction" name="productfunction" className="form-control" rows="2" value={formData.productfunction} onChange={handleChange} /></div>

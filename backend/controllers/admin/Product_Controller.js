@@ -31,6 +31,7 @@ const removeUploadedFile = (file) => {
 const uploadedFiles = (req) => [
 	req.file,
 	...(req.files?.detail_images || []),
+	...(req.files?.sub_images || []),
 ].filter(Boolean);
 
 const removeUploadedFiles = (req) => uploadedFiles(req).forEach(removeUploadedFile);
@@ -129,7 +130,15 @@ const getProductById = async (req, res) => {
 			[req.params.id]
 		);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
-		res.json(result.rows[0]);
+		const product = result.rows[0];
+
+		const subImagesResult = await pool.query(
+			'SELECT image_id, imageurl, isactive FROM tbl_productimage WHERE product_id = $1 AND isactive = TRUE ORDER BY image_id ASC',
+			[req.params.id]
+		);
+		product.sub_images = subImagesResult.rows;
+
+		res.json(product);
 	} catch (err) {
 		console.error(err.message);
 		res.status(500).json({ message: 'Lỗi Server khi lấy sản phẩm' });
@@ -147,6 +156,19 @@ const parseCategoryIds = (value) => {
 		return value.split(',').map((id) => Number(id.trim()));
 	}
 	return [NaN];
+};
+
+const parseNumericArray = (value) => {
+	if (value === undefined || value === null || value === '') return [];
+	if (Array.isArray(value)) return value.map(Number);
+	if (typeof value !== 'string') return [];
+	try {
+		const parsed = JSON.parse(value);
+		if (Array.isArray(parsed)) return parsed.map(Number);
+	} catch {
+		return value.split(',').map((id) => Number(id.trim())).filter(Number.isFinite);
+	}
+	return [];
 };
 
 const parseProductData = (body) => ({
@@ -174,6 +196,7 @@ const parseProductData = (body) => ({
 	isNew: isEnabled(body.isnew),
 	isBestSeller: isEnabled(body.isbestseller),
 	isActive: isEnabled(body.isactive),
+	deletedSubImageIds: parseNumericArray(body.deleted_sub_image_ids),
 });
 
 const validateProductData = (data) => {
@@ -207,7 +230,7 @@ const createProduct = async (req, res) => {
 		client = await pool.connect();
 		await client.query('BEGIN');
 		const result = await client.query(
-			'INSERT INTO tbl_product (name, englishname, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)',
+			'INSERT INTO tbl_product (name, englishname, alias, sku, barcode, size, skintype, ingredients, origin, expirydate, productfunction, usageguide, description, detail, imagemain, price, pricesale, quantity, unit, provider_id, isnew, isbestseller, isactive, star, brand_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25) RETURNING product_id',
 			[data.name, data.englishname, slugify(data.name), data.sku, data.barcode, data.size, data.skintype, data.ingredients, data.origin, data.expirydate, data.productfunction, data.usageguide, data.description, data.detail, `/media/products/${req.file.filename}`, data.price, data.priceSale, data.quantity, data.unit, data.providerId, data.isNew, data.isBestSeller, data.isActive, data.star, data.brandId]
 		);
 		const productId = result.rows[0].product_id;
@@ -215,6 +238,15 @@ const createProduct = async (req, res) => {
 			'INSERT INTO tbl_product_category_mapping (product_id, category_id) SELECT $1, selected.category_id FROM UNNEST($2::integer[]) AS selected(category_id)',
 			[productId, data.categoryIds]
 		);
+
+		const subImages = req.files?.sub_images || [];
+		for (const file of subImages) {
+			await client.query(
+				'INSERT INTO tbl_productimage (product_id, imageurl, isactive) VALUES ($1, $2, TRUE)',
+				[productId, `/media/products/${file.filename}`]
+			);
+		}
+
 		const product = await client.query(`${productSelect} WHERE product.product_id = $1`, [productId]);
 		await client.query('COMMIT');
 		res.status(201).json(product.rows[0]);
@@ -261,6 +293,23 @@ const updateProduct = async (req, res) => {
 			'INSERT INTO tbl_product_category_mapping (product_id, category_id) SELECT $1, selected.category_id FROM UNNEST($2::integer[]) AS selected(category_id)',
 			[req.params.id, data.categoryIds]
 		);
+
+		if (data.deletedSubImageIds.length > 0) {
+			const deletedImgs = await client.query(
+				'DELETE FROM tbl_productimage WHERE product_id = $1 AND image_id = ANY($2::integer[]) RETURNING imageurl',
+				[req.params.id, data.deletedSubImageIds]
+			);
+			deletedImgs.rows.forEach((row) => removeProductImage(row.imageurl));
+		}
+
+		const subImages = req.files?.sub_images || [];
+		for (const file of subImages) {
+			await client.query(
+				'INSERT INTO tbl_productimage (product_id, imageurl, isactive) VALUES ($1, $2, TRUE)',
+				[req.params.id, `/media/products/${file.filename}`]
+			);
+		}
+
 		const product = await client.query(`${productSelect} WHERE product.product_id = $1`, [req.params.id]);
 		await client.query('COMMIT');
 
@@ -281,6 +330,10 @@ const updateProduct = async (req, res) => {
 
 const deleteProduct = async (req, res) => {
 	try {
+		const subImagesResult = await pool.query('SELECT imageurl FROM tbl_productimage WHERE product_id = $1', [req.params.id]);
+		subImagesResult.rows.forEach((row) => removeProductImage(row.imageurl));
+		await pool.query('DELETE FROM tbl_productimage WHERE product_id = $1', [req.params.id]);
+
 		const result = await pool.query('DELETE FROM tbl_product WHERE product_id = $1 RETURNING imagemain, detail', [req.params.id]);
 		if (result.rows.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
 

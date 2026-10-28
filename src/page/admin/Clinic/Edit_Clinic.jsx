@@ -33,6 +33,10 @@ export default function EditClinicService() {
   const [categories, setCategories] = useState([]);
   const [image, setImage] = useState(null);
   const [previewImage, setPreviewImage] = useState('');
+  const [subImages, setSubImages] = useState([]);
+  const [previewSubImages, setPreviewSubImages] = useState([]);
+  const [existingSubImages, setExistingSubImages] = useState([]);
+  const [deletedSubImageIds, setDeletedSubImageIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -73,8 +77,9 @@ export default function EditClinicService() {
 
         const currentImage = clinicData.imagemain || clinicData.ImageMain || clinicData.image || clinicData.Image;
         if (currentImage) {
-          setPreviewImage(currentImage.startsWith('/') ? `${API_URL}${currentImage.replace('/uploads/banners/', '/media/banners/')}` : `${API_URL}/media/banners/${currentImage}`);
+          setPreviewImage(currentImage.startsWith('/') ? `${API_URL}${currentImage}` : `${API_URL}/media/clinic/${currentImage}`);
         }
+        setExistingSubImages(clinicData.sub_images || []);
       } catch (err) {
         setMessage(err.message);
       } finally {
@@ -101,6 +106,26 @@ export default function EditClinicService() {
     }
   };
 
+  const handleSubImagesChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+    const newSubImages = [...subImages, ...files];
+    const newPreviews = files.map((file) => URL.createObjectURL(file));
+    setSubImages(newSubImages);
+    setPreviewSubImages((prev) => [...prev, ...newPreviews]);
+    event.target.value = "";
+  };
+
+  const handleRemoveNewSubImage = (index) => {
+    URL.revokeObjectURL(previewSubImages[index]);
+    setSubImages((prev) => prev.filter((_, i) => i !== index));
+    setPreviewSubImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveExistingSubImage = (imageId) => {
+    setDeletedSubImageIds((current) => [...current, imageId]);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -119,6 +144,11 @@ export default function EditClinicService() {
       if (image) {
         data.append('image', image);
       }
+
+      subImages.forEach((file) => {
+        data.append('sub_images', file);
+      });
+      data.append('deleted_sub_image_ids', JSON.stringify(deletedSubImageIds));
 
       const response = await fetch(`${API_URL}/api/clinic/${id}`, {
         method: 'PUT',
@@ -389,6 +419,97 @@ export default function EditClinicService() {
                     borderRadius: '6px',
                   }}
                 />
+              </div>
+            )}
+          </div>
+
+          <div className="pb-3">
+            <label htmlFor="sub_images" className="form-label">Ảnh phụ dịch vụ</label>
+            <input
+              id="sub_images"
+              type="file"
+              multiple
+              className="form-control"
+              accept="image/*"
+              onChange={handleSubImagesChange}
+            />
+            {(previewSubImages.length > 0 || (existingSubImages && existingSubImages.filter(img => !deletedSubImageIds.includes(img.image_id || img.Image_ID)).length > 0)) && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '10px' }}>
+                {existingSubImages
+                  .filter((img) => !deletedSubImageIds.includes(img.image_id ?? img.Image_ID))
+                  .map((img) => {
+                    const imgId = img.image_id ?? img.Image_ID;
+                    const imgUrl = img.imageurl ?? img.ImageUrl ?? img.image ?? '';
+                    const fullUrl = imgUrl.startsWith('/') ? `${API_URL}${imgUrl}` : `${API_URL}/media/clinic/${imgUrl}`;
+                    return (
+                      <div key={`existing-${imgId}`} style={{ position: 'relative', width: '80px', height: '80px' }}>
+                        <img
+                          src={fullUrl}
+                          alt="Ảnh phụ"
+                          style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '6px' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExistingSubImage(imgId)}
+                          style={{
+                            position: 'absolute',
+                            top: '-6px',
+                            right: '-6px',
+                            background: '#dc3545',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '50%',
+                            width: '22px',
+                            height: '22px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            padding: 0,
+                            lineHeight: 1
+                          }}
+                          aria-label="Xóa ảnh phụ"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  })}
+                {previewSubImages.map((src, index) => (
+                  <div key={`new-${index}`} style={{ position: 'relative', width: '80px', height: '80px' }}>
+                    <img
+                      src={src}
+                      alt={`Ảnh phụ mới ${index + 1}`}
+                      style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '6px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveNewSubImage(index)}
+                      style={{
+                        position: 'absolute',
+                        top: '-6px',
+                        right: '-6px',
+                        background: '#dc3545',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '50%',
+                        width: '22px',
+                        height: '22px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        padding: 0,
+                        lineHeight: 1
+                      }}
+                      aria-label="Xóa ảnh phụ"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </div>
