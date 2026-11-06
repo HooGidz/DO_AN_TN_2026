@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
+import ChatbotWidget from "../../component/ChatbotWidget";
+
 import UserAuth from "../../component/UserAuth";
 import { useCart } from "../../context/CartContext";
 
@@ -1304,6 +1306,7 @@ function UserLayout() {
       />
       <UserFooter />
       <ScrollToTopButton />
+      <ChatbotWidget />
       <UserAuth
         key={authMode}
         isOpen={isAuthOpen}

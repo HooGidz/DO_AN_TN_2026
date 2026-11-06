@@ -2,7 +2,7 @@ const pool = require("../../db");
 
 const getServices = async (req, res) => {
   try {
-    const { sort, category, priceFrom, priceTo, limit = 10, page = 1 } = req.query;
+    const { sort, category, search, priceFrom, priceTo, limit = 10, page = 1 } = req.query;
 
     const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
     const parsedPage = Number(page) > 0 ? Number(page) : 1;
@@ -15,6 +15,16 @@ const getServices = async (req, res) => {
     if (category) {
       baseWhere += ` AND (category.alias = $${paramIndex} OR category.categoryname ILIKE $${paramIndex} OR CAST(service.category_id AS TEXT) = $${paramIndex})`;
       queryParams.push(category);
+      paramIndex++;
+    }
+
+    if (typeof search === "string" && search.trim()) {
+      baseWhere += ` AND (
+        service.servicename ILIKE $${paramIndex}
+        OR COALESCE(service.subtitle, '') ILIKE $${paramIndex}
+        OR COALESCE(service.description, '') ILIKE $${paramIndex}
+      )`;
+      queryParams.push(`%${search.trim()}%`);
       paramIndex++;
     }
 
@@ -220,5 +230,4 @@ const getServiceDetail = async (req, res) => {
 };
 
 module.exports = { getServices, getServiceCategories, getSuggestedServices, getServiceDetail };
-
 

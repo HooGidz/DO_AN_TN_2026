@@ -1,0 +1,174 @@
+import { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
+
+const API = "http://localhost:8000/api/v1/chat";
+
+function cleanMarkdownResponse(text) {
+  if (typeof text !== "string") return "";
+  return text
+    .replace(/^[ \t]*[-*•][ \t]*$/gm, "")
+    .replace(/\n\s*\n\s*\n/g, "\n\n")
+    .trim();
+}
+
+function formatLegacyProductList(text) {
+  if (typeof text !== "string" || !text.includes("Hệ thống gợi ý cho bạn:")) return text;
+
+  const match = cleanMarkdownResponse(text).match(/^(Hệ thống gợi ý cho bạn:)\s*(.+?)(\.\s*Bạn có thể[\s\S]*)$/);
+  if (!match) return text;
+
+  const names = match[2]
+    .split(/,\s*/)
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (names.length < 2) return text;
+
+  return `${match[1]} các sản phẩm/dịch vụ phù hợp:\n\n${names.map((name) => `- ${name}`).join("\n")}\n\n${match[3].replace(/^\.\s*/, "")}`;
+}
+
+export default function ChatbotWidget() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState([
+    { sender: "bot", text: "Xin chào! Trợ lý HOOGI sẵn sàng hỗ trợ bạn.", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) },
+  ]);
+  const [inputValue, setInputValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [sessionId, setSessionId] = useState("");
+  const [customerId, setCustomerId] = useState(null);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    let sid = localStorage.getItem("hogi_chat_session_id");
+    if (!sid) {
+      sid = "session_" + Math.random().toString(36).substring(2, 15);
+      localStorage.setItem("hogi_chat_session_id", sid);
+    }
+    setSessionId(sid);
+    try {
+      const u = localStorage.getItem("hogi_user");
+      if (u) {
+        const parsed = JSON.parse(u);
+        if (parsed?.account_id) setCustomerId(Number(parsed.account_id));
+      }
+    } catch (e) { console.error(e); }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isOpen, isLoading]);
+
+  const toggleChat = () => setIsOpen(!isOpen);
+  const handleClearChat = () => {
+    const sid = "session_" + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem("hogi_chat_session_id", sid);
+    setSessionId(sid);
+    setMessages([{ sender: "bot", text: "Đã làm mới chat.", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }]);
+  };
+
+  const sendMessage = async (textToSend) => {
+    const text = textToSend || inputValue;
+    if (!text.trim()) return;
+
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    setMessages((p) => [...p, { sender: "user", text: text.trim(), time }]);
+    if (!textToSend) setInputValue("");
+    setIsLoading(true);
+
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text.trim(), session_id: sessionId, customer_id: customerId }),
+      });
+      if (!res.ok) throw new Error(`API error status: ${res.status}`);
+      const data = await res.json();
+      const reply = cleanMarkdownResponse(
+        formatLegacyProductList(data.reply || data.response || "Xin lỗi, hiện tại chưa thể phản hồi.")
+      );
+      const replyTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      setMessages((p) => [...p, { sender: "bot", text: reply, time: replyTime }]);
+    } catch (err) {
+      console.error("Chatbot API Error:", err);
+      const errTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      setMessages((p) => [...p, { sender: "bot", text: "Lỗi kết nối Trợ lý AI.", time: errTime }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const quickChips = ["Tư vấn da", "Đặt lịch", "Trị mụn"];
+
+  return (
+    <>
+      {!isOpen && (
+        <button className="hogi-chatbot-fab" onClick={toggleChat} aria-label="Chatbot" title="Trợ lý AI HOOGI">
+          <img width="40" height="240" src="https://img.icons8.com/3d-fluency/94/ai-robot--v7.png" alt="ai-robot--v7"/>
+          {/* <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" /></svg> */}
+        </button>
+      )}
+
+      {isOpen && (
+        <div className="hogi-chatbot-window">
+          <div className="hogi-chatbot-header">
+            <div className="hogi-chatbot-title-area">
+              <div className="hogi-chatbot-avatar"><img width="24" height="24" src="https://img.icons8.com/3d-fluency/94/ai-robot--v7.png" alt="ai-robot--v7"/></div>
+              <div className="hogi-chatbot-title-info">
+                <h4>Trợ lý HOOGI</h4>
+                <div className="hogi-chatbot-status"><span className="hogi-status-dot"></span><span>Đang hoạt động</span></div>
+              </div>
+            </div>
+            <div className="hogi-chatbot-actions">
+              <button className="hogi-chatbot-action-btn" onClick={handleClearChat} title="Làm mới"><img width="20" height="20" src="https://img.icons8.com/ios-glyphs/30/ffffff/refresh--v1.png" alt="refresh--v1"/></button>
+              <button className="hogi-chatbot-action-btn" onClick={toggleChat} title="Đóng">✕</button>
+            </div>
+          </div>
+
+          <div className="hogi-chatbot-quick-replies">
+            {quickChips.map((c, i) => (
+              <button key={i} className="hogi-quick-chip" onClick={() => sendMessage(c)} type="button">{c}</button>
+            ))}
+          </div>
+
+          <div className="hogi-chatbot-body">
+            {messages.map((m, i) => (
+              <div key={i} className={`hogi-chat-msg ${m.sender === "user" ? "user" : "bot"}`}>
+                {m.sender === "bot" && <div className="hogi-msg-avatar">AI</div>}
+                <div>
+                  <div className="hogi-msg-bubble">
+                    {m.sender === "bot" ? <ReactMarkdown>{m.text}</ReactMarkdown> : m.text}
+                  </div>
+                  <span className="hogi-msg-time">{m.time}</span>
+                </div>
+              </div>
+            ))}
+
+            {isLoading && (
+              <div className="hogi-chat-msg bot">
+                <div className="hogi-msg-avatar">AI</div>
+                <div className="hogi-msg-bubble">
+                  <div className="hogi-typing-indicator"><span></span><span></span><span></span></div>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="hogi-chatbot-footer">
+            <input
+              type="text"
+              className="hogi-chatbot-input"
+              placeholder="Nhập tin nhắn..."
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), sendMessage())}
+              disabled={isLoading}
+            />
+            <button className="hogi-chatbot-send-btn" onClick={() => sendMessage()} disabled={isLoading || !inputValue.trim()} aria-label="Gửi">
+              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
