@@ -557,7 +557,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #3bffad;
+  background: #6ef8be;
   color: #ffffff;
   border: none;
   box-shadow: 0 6px 20px rgba(0, 122, 51, 0.4);
@@ -571,7 +571,7 @@
 
 .hogi-chatbot-fab:hover {
   transform: scale(1.1);
-  background: #1ac47d;
+  background: #38e69d;
 }
 
 .hogi-chatbot-fab svg {
@@ -619,7 +619,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #ffffff;
+  background: #91ffd1;
   color: #007a33;
   display: flex;
   align-items: center;
@@ -745,7 +745,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #287454;
+  background: #a9ffdb;
   color: #fff;
   display: grid;
   place-items: center;

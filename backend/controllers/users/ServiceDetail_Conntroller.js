@@ -75,10 +75,10 @@ const getServiceDetail = async (req, res) => {
          ORDER BY qa.createdat DESC NULLS LAST, qa.qa_id DESC`,
         [service.service_id]
       ),
-      pool.query(
+      pool.query( 
         `SELECT imageurl
          FROM tbl_productimage
-         WHERE product_id = $1 AND isactive = TRUE
+         WHERE service_id = $1 AND isactive = TRUE
          ORDER BY image_id ASC`,
         [service.service_id]
       ),

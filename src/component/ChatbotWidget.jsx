@@ -62,7 +62,7 @@ export default function ChatbotWidget() {
     const sid = "session_" + Math.random().toString(36).substring(2, 15);
     localStorage.setItem("hogi_chat_session_id", sid);
     setSessionId(sid);
-    setMessages([{ sender: "bot", text: "Đã làm mới chat.", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }]);
+    setMessages([{ sender: "bot", text: "Đã làm mới cuộc trò chuyện.", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }]);
   };
 
   const sendMessage = async (textToSend) => {
@@ -132,7 +132,7 @@ export default function ChatbotWidget() {
           <div className="hogi-chatbot-body">
             {messages.map((m, i) => (
               <div key={i} className={`hogi-chat-msg ${m.sender === "user" ? "user" : "bot"}`}>
-                {m.sender === "bot" && <div className="hogi-msg-avatar">AI</div>}
+                {m.sender === "bot" && <div className="hogi-msg-avatar"><img width="18" height="18" src="https://img.icons8.com/3d-fluency/94/ai-robot--v7.png" alt="ai-robot--v7"/></div>}
                 <div>
                   <div className="hogi-msg-bubble">
                     {m.sender === "bot" ? <ReactMarkdown>{m.text}</ReactMarkdown> : m.text}

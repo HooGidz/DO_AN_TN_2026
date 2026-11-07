@@ -45,7 +45,7 @@ const getClinicServiceById = async (req, res) => {
     const service = result.rows[0];
 
     const subImagesResult = await pool.query(
-      'SELECT image_id, imageurl, isactive FROM tbl_productimage WHERE product_id = $1 AND isactive = TRUE ORDER BY image_id ASC',
+      'SELECT image_id, imageurl, isactive FROM tbl_productimage WHERE service_id = $1 AND isactive = TRUE ORDER BY image_id ASC',
       [req.params.id]
     );
     service.sub_images = subImagesResult.rows;
@@ -219,7 +219,7 @@ const createClinicService = async (req, res) => {
     const subImages = req.files?.sub_images || [];
     for (const file of subImages) {
       await client.query(
-        'INSERT INTO tbl_productimage (product_id, imageurl, isactive) VALUES ($1, $2, TRUE)',
+        'INSERT INTO tbl_productimage (service_id, imageurl, isactive) VALUES ($1, $2, TRUE)',
         [serviceId, `/media/clinic/${file.filename}`]
       );
     }
@@ -307,7 +307,7 @@ const updateClinicService = async (req, res) => {
 
     if (deletedSubImageIds.length > 0) {
       const deletedImgs = await client.query(
-        'DELETE FROM tbl_productimage WHERE product_id = $1 AND image_id = ANY($2::integer[]) RETURNING imageurl',
+        'DELETE FROM tbl_productimage WHERE service_id = $1 AND image_id = ANY($2::integer[]) RETURNING imageurl',
         [req.params.id, deletedSubImageIds]
       );
       deletedImgs.rows.forEach((row) => removeClinicImage(row.imageurl));
@@ -316,7 +316,7 @@ const updateClinicService = async (req, res) => {
     const subImages = req.files?.sub_images || [];
     for (const file of subImages) {
       await client.query(
-        'INSERT INTO tbl_productimage (product_id, imageurl, isactive) VALUES ($1, $2, TRUE)',
+        'INSERT INTO tbl_productimage (service_id, imageurl, isactive) VALUES ($1, $2, TRUE)',
         [req.params.id, `/media/clinic/${file.filename}`]
       );
     }
@@ -337,9 +337,9 @@ const updateClinicService = async (req, res) => {
 
 const deleteClinicService = async (req, res) => {
   try {
-    const subImagesResult = await pool.query('SELECT imageurl FROM tbl_productimage WHERE product_id = $1', [req.params.id]);
+    const subImagesResult = await pool.query('SELECT imageurl FROM tbl_productimage WHERE service_id = $1', [req.params.id]);
     subImagesResult.rows.forEach((row) => removeClinicImage(row.imageurl));
-    await pool.query('DELETE FROM tbl_productimage WHERE product_id = $1', [req.params.id]);
+    await pool.query('DELETE FROM tbl_productimage WHERE service_id = $1', [req.params.id]);
 
     const result = await pool.query(
       `DELETE FROM ${table} WHERE service_id = $1 RETURNING service_id, imagemain`,
