@@ -63,6 +63,7 @@ import Service from './page/users/Service.jsx';
 import PriceService from './page/users/PriceService.jsx';
 import ServiceDetail from './page/users/ServiceDetail.jsx';
 import Cart from './page/users/Cart.jsx';
+import CheckoutPage from './page/users/CheckoutPage.jsx';
 
 function App() {
   return (
@@ -82,6 +83,9 @@ function App() {
             <Route path="user/dich-vu/:alias" element={<ServiceDetail />} />
             <Route path="checkout/cart" element={<Cart />} />
             <Route path="cart" element={<Cart />} />
+            <Route path="checkout" element={<CheckoutPage />} />
+            <Route path="user/checkout" element={<CheckoutPage />} />
+
             <Route path="user/checkout/cart" element={<Cart />} />
           </Route>
 
