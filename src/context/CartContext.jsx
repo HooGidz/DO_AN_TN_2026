@@ -135,7 +135,7 @@ export const CartProvider = ({ children }) => {
 
   const closeAddToCartPopup = () => setLastAddedItem(null);
 
-  const addToCart = async (product, quantity = 1) => {
+  const addToCart = async (product, quantity = 1, options = {}) => {
     try {
       const response = await fetch(`${API_URL}/api/cart/add`, {
         method: "POST",
@@ -157,7 +157,7 @@ export const CartProvider = ({ children }) => {
         localStorage.setItem("hogi_cart_id", String(cart.id));
         setCartId(String(cart.id));
       }
-      if (cart) {
+      if (cart && !options.suppressNotification) {
         setLastAddedItem({ product, quantity });
       }
       return Boolean(cart);
@@ -232,4 +232,3 @@ export const CartProvider = ({ children }) => {
     </CartContext.Provider>
   );
 };
-

@@ -24,7 +24,7 @@ const emptyAddressForm = {
 
 const getAddressId = (address) => address.address_id ?? address.id;
 const getAddressField = (address, primary, fallback) =>
-  address[primary] ?? address[fallback] ?? "";
+  String(address[primary] ?? address[fallback] ?? "");
 
 export default function CheckoutPage() {
   const { cartItems, totalCount, totalPrice, clearCart } = useCart();
@@ -43,6 +43,22 @@ export default function CheckoutPage() {
   const [addressError, setAddressError] = useState("");
   const [addressSaving, setAddressSaving] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [createdOrderId, setCreatedOrderId] = useState(null);
+  const [countdown, setCountdown] = useState(5);
+
+  useEffect(() => {
+    if (!showSuccessModal) return undefined;
+    if (countdown <= 0) {
+      navigate("/");
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      setCountdown((current) => current - 1);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [showSuccessModal, countdown, navigate]);
 
   useEffect(() => {
     const fetchAddresses = async () => {
@@ -122,37 +138,59 @@ export default function CheckoutPage() {
       setIsAddressModalOpen(true);
       return;
     }
+    if (!Array.isArray(cartItems) || cartItems.length === 0) {
+      alert("Giỏ hàng đang trống!");
+      return;
+    }
+
+    const customername = getAddressField(selectedAddress, "recipient_name", "fullname").trim();
+    const phone = getAddressField(selectedAddress, "phone_number", "phone").trim();
+    const address = [
+      getAddressField(selectedAddress, "detailed_address", "detail_address"),
+      getAddressField(selectedAddress, "ward_name", "ward"),
+      getAddressField(selectedAddress, "district_name", "district"),
+      getAddressField(selectedAddress, "province_name", "province"),
+    ].filter(Boolean).join(", ").trim();
+    const items = cartItems.map((item) => ({
+      product_id: Number(item.product_id ?? item.id),
+      price: Number(item.price),
+      quantity: Number(item.quantity),
+    }));
+
+    if (!customername || !phone || !address || items.some((item) =>
+      !Number.isInteger(item.product_id) ||
+      item.product_id <= 0 ||
+      !Number.isFinite(item.price) ||
+      item.price < 0 ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0
+    )) {
+      alert("Thông tin người nhận hoặc sản phẩm trong giỏ hàng chưa hợp lệ!");
+      return;
+    }
+
     setLoading(true);
     try {
       const token = localStorage.getItem("userToken");
-      const res = await fetch(`${API_URL}/api/orders`, {
+      const res = await fetch(`${API_URL}/api/user-addresses/orders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          customer_name: getAddressField(selectedAddress, "recipient_name", "fullname"),
-          customer_phone: getAddressField(selectedAddress, "phone_number", "phone"),
-          shipping_address: [
-            getAddressField(selectedAddress, "detailed_address", "detail_address"),
-            getAddressField(selectedAddress, "ward_name", "ward"),
-            getAddressField(selectedAddress, "district_name", "district"),
-            getAddressField(selectedAddress, "province_name", "province"),
-          ].filter(Boolean).join(", "),
-          payment_method: paymentMethod,
-          items: cartItems,
-          total_amount: totalPrice,
-        }),
+        body: JSON.stringify({ customername, phone, address, paymentmethod: paymentMethod, items }),
       });
-      const data = await res.json();
-      if (data.success) {
-        clearCart();
-        navigate("/order-success");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.message || "Không thể đặt hàng");
       }
+      await clearCart();
+      setCreatedOrderId(data.order_id);
+      setCountdown(5);
+      setShowSuccessModal(true);
     } catch (error) {
       console.error("Error placing order:", error);
-      alert("Lỗi đặt hàng!");
+      alert(error.message || "Lỗi đặt hàng!");
     } finally {
       setLoading(false);
     }
@@ -312,6 +350,7 @@ export default function CheckoutPage() {
                   <strong>{totalPrice.toLocaleString()} đ</strong>
                 </div>
                 <button
+                  type="button"
                   className="btn-place-order"
                   onClick={handlePlaceOrder}
                   disabled={loading}
@@ -487,6 +526,25 @@ export default function CheckoutPage() {
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+      {showSuccessModal && (
+        <div className="order-success-overlay" role="dialog" aria-modal="true" aria-labelledby="order-success-title">
+          <div className="order-success-modal">
+            <div className="success-icon-circle" aria-hidden="true">✓</div>
+            <h2 id="order-success-title">Đặt hàng thành công!</h2>
+            <p>
+              Cảm ơn bạn đã mua hàng tại HOOGI. Mã đơn hàng của bạn là:{" "}
+              <strong>#{createdOrderId}</strong>
+            </p>
+            <p>Đơn hàng của bạn đang được hệ thống xác nhận.</p>
+            <p className="order-success-countdown">
+              Tự động chuyển về Trang chủ sau {countdown} giây...
+            </p>
+            <button type="button" className="btn-go-home" onClick={() => navigate("/")}>
+              Về Trang Chủ
+            </button>
           </div>
         </div>
       )}

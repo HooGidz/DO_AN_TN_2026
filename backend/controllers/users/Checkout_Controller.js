@@ -92,7 +92,118 @@ const addAccountAddress = async (req, res) => {
   }
 };
 
+const createOrder = async (req, res) => {
+  const { customername, phone, address, paymentmethod, items } = req.body || {};
+  const normalizedCustomerName = typeof customername === 'string' ? customername.trim() : '';
+  const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
+  const normalizedAddress = typeof address === 'string' ? address.trim() : '';
+
+  if (!normalizedCustomerName || !normalizedPhone || !normalizedAddress) {
+    return res.status(400).json({
+      success: false,
+      message: 'Vui lòng nhập đầy đủ tên người nhận, số điện thoại và địa chỉ',
+    });
+  }
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ success: false, message: 'Giỏ hàng trống' });
+  }
+
+  const normalizedItems = items.map((item) => ({
+    productId: Number(item?.product_id ?? item?.id),
+    price: Number(item?.price),
+    quantity: Number(item?.quantity),
+  }));
+  const invalidItem = normalizedItems.find(
+    (item) =>
+      !Number.isInteger(item.productId) ||
+      item.productId <= 0 ||
+      !Number.isFinite(item.price) ||
+      item.price < 0 ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0,
+  );
+
+  if (invalidItem) {
+    return res.status(400).json({
+      success: false,
+      message: 'Sản phẩm trong giỏ hàng không hợp lệ (giá, số lượng hoặc mã sản phẩm)',
+    });
+  }
+
+  const userId = req.user?.account_id;
+  if (!Number.isInteger(Number(userId))) {
+    return res.status(401).json({ success: false, message: 'Phiên đăng nhập không hợp lệ' });
+  }
+
+  let client;
+  let transactionStarted = false;
+  let currentStep = 'validate payload';
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    transactionStarted = true;
+
+    const totalAmount = normalizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const totalQuantity = normalizedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const createdBy = String(req.user?.username || req.user?.email || 'GUEST').trim() || 'GUEST';
+
+    const orderInsert = `
+      INSERT INTO tbl_order (customername, phone, address, totalamount, quantity, createddate, createdby, modifieddate, modifiedby, paymentmethod, ispaid)
+      VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $6, $7, $8)
+      RETURNING order_id
+    `;
+    const orderValues = [
+      normalizedCustomerName,
+      normalizedPhone,
+      normalizedAddress,
+      totalAmount,
+      totalQuantity,
+      createdBy,
+      typeof paymentmethod === 'string' && paymentmethod.trim() ? paymentmethod.trim() : 'cod',
+      false,
+    ];
+    currentStep = 'insert tbl_order';
+    const orderResult = await client.query(orderInsert, orderValues);
+    const orderId = orderResult.rows[0]?.order_id;
+    if (!orderId) {
+      throw new Error('Không tạo được order_id từ tbl_order');
+    }
+
+    currentStep = 'insert tbl_orderdetail';
+    for (const item of normalizedItems) {
+      await client.query(
+        'INSERT INTO tbl_orderdetail (order_id, product_id, price, quantity) VALUES ($1, $2, $3, $4)',
+        [orderId, item.productId, item.price, item.quantity],
+      );
+    }
+
+    currentStep = 'insert tbl_orderstatus';
+    await client.query(
+      'INSERT INTO tbl_orderstatus (order_id, name, statusdate, description) VALUES ($1, $2, NOW(), $3)',
+      [orderId, 'Chờ xác nhận', 'Đơn hàng đã được đặt thành công và đang chờ cửa hàng xác nhận.']
+    );
+
+    currentStep = 'commit transaction';
+    await client.query('COMMIT');
+    res.status(201).json({ success: true, message: 'Đặt hàng thành công!', order_id: orderId });
+  } catch (err) {
+    if (client && transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Lỗi rollback transaction đặt hàng:', rollbackError);
+      }
+    }
+    console.error('Lỗi đặt hàng detail:', { step: currentStep, error: err });
+    res.status(500).json({ success: false, message: 'Lỗi server khi đặt hàng: ' + err.message });
+  } finally {
+    if (client) client.release();
+  }
+};
+
 module.exports = {
   getUserAddresses,
-  addAccountAddress
+  addAccountAddress,
+  createOrder
 };

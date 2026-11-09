@@ -1,6 +1,6 @@
 import axios from "axios";
 import { Children, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 
 const API_URL = (
@@ -174,6 +174,7 @@ function ProductDetail() {
   const { onOpenAuth = () => {} } =
     useOutletContext() || {};
   const { addToCart: addCartItem } = useCart();
+  const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [clinicServices, setClinicServices] = useState([]);
@@ -301,6 +302,14 @@ function ProductDetail() {
   const addToCart = async () => {
     if (!selectedProduct) return;
     await addCartItem(selectedProduct, quantity);
+  };
+
+  const buyNow = async () => {
+    if (!selectedProduct) return;
+    const added = await addCartItem(selectedProduct, quantity, {
+      suppressNotification: true,
+    });
+    if (added) navigate("/checkout");
   };
 
   useEffect(() => {
@@ -545,7 +554,7 @@ function ProductDetail() {
                         onOpenAuth();
                         return;
                       }
-                      addToCart();
+                      buyNow();
                     }}
                   >
                     MUA NGAY NOWFREE 2H<small>Trả trễ tặng 100k</small>
