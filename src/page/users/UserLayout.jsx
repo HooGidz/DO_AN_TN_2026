@@ -141,24 +141,7 @@ function UserHeader({
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAuthDropdown, setShowAuthDropdown] = useState(false);
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("hogi_user");
-      if (stored) {
-        setUser(JSON.parse(stored));
-      }
-    } catch {}
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("userToken");
-    localStorage.removeItem("hogi_user");
-    localStorage.removeItem("hogi_cart_id");
-    localStorage.removeItem("hogi_cart");
-    window.location.reload();
-  };
+  const { user, logout } = useCart();
 
   const fetchCategories = () => {
     if (categories.length > 0) return;
@@ -349,7 +332,7 @@ function UserHeader({
                 user={user}
                 onOpenAuth={onOpenAuth}
                 onOpenRegister={onOpenRegister}
-                onLogout={handleLogout}
+                onLogout={logout}
               />
             )}
           </div>
@@ -440,7 +423,7 @@ function UserHeader({
               user={user}
               onOpenAuth={onOpenAuth}
               onOpenRegister={onOpenRegister}
-              onLogout={handleLogout}
+              onLogout={logout}
             />
           )}
         </div>

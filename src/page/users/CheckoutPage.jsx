@@ -2,6 +2,7 @@ import InvoiceModal from "./InvoiceModal";
 
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import Cookies from "js-cookie";
 import { useCart } from "../../context/CartContext";
 import "./CheckoutPage.css";
 
@@ -63,7 +64,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     const fetchAddresses = async () => {
       try {
-        const token = localStorage.getItem("userToken");
+        const token = Cookies.get("userToken") || localStorage.getItem("userToken");
         const res = await fetch(`${API_URL}/api/user-addresses`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -102,7 +103,7 @@ export default function CheckoutPage() {
     setAddressError("");
     setAddressSaving(true);
     try {
-      const token = localStorage.getItem("userToken");
+      const token = Cookies.get("userToken") || localStorage.getItem("userToken");
       const res = await fetch(`${API_URL}/api/user-addresses`, {
         method: "POST",
         headers: {
@@ -171,7 +172,7 @@ export default function CheckoutPage() {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem("userToken");
+      const token = Cookies.get("userToken") || localStorage.getItem("userToken");
       const res = await fetch(`${API_URL}/api/user-addresses/orders`, {
         method: "POST",
         headers: {

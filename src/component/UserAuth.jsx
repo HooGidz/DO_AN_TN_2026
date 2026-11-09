@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Cookies from "js-cookie";
 
 const initialRegisterForm = {
   account: "",
@@ -149,10 +150,14 @@ function UserAuth({
       }
 
       if (result?.token) {
-        localStorage.setItem("userToken", result.token);
+        // Save to js-cookie with 1 hour expiration (expires: 1/24), path: '/', sameSite: 'Lax'
+        Cookies.set("userToken", result.token, { expires: 1/24, path: '/', sameSite: 'Lax' });
         if (result.user) {
-          localStorage.setItem("hogi_user", JSON.stringify(result.user));
+          Cookies.set("hogi_user", JSON.stringify(result.user), { expires: 1/24, path: '/', sameSite: 'Lax' });
         }
+        localStorage.removeItem("userToken");
+        localStorage.removeItem("hogi_user");
+        localStorage.removeItem("hogi_user_token");
 
         // Merge guest cart if exists
         const guestCart = localStorage.getItem("hogi_cart");

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
+import Cookies from "js-cookie";
 
 const API = "http://localhost:8000/api/v1/chat";
 
@@ -45,7 +46,7 @@ export default function ChatbotWidget() {
     }
     setSessionId(sid);
     try {
-      const u = localStorage.getItem("hogi_user");
+      const u = Cookies.get("hogi_user") || localStorage.getItem("hogi_user");
       if (u) {
         const parsed = JSON.parse(u);
         if (parsed?.account_id) setCustomerId(Number(parsed.account_id));

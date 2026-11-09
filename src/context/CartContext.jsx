@@ -5,6 +5,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import Cookies from "js-cookie";
 
 const CartContext = createContext(null);
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(
@@ -18,7 +19,7 @@ export const useCart = () => useContext(CartContext);
 
 const getHeaders = () => {
   const headers = { "Content-Type": "application/json" };
-  const token = localStorage.getItem("userToken");
+  const token = Cookies.get("userToken") || localStorage.getItem("userToken");
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
 };
@@ -59,6 +60,30 @@ export const CartProvider = ({ children }) => {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [cartId, setCartId] = useState(() => localStorage.getItem("hogi_cart_id"));
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = Cookies.get("hogi_user") || localStorage.getItem("hogi_user");
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const logout = useCallback(() => {
+    Cookies.remove("userToken", { path: '/' });
+    Cookies.remove("hogi_user", { path: '/' });
+    localStorage.removeItem("userToken");
+    localStorage.removeItem("hogi_user");
+    localStorage.removeItem("hogi_user_token");
+    localStorage.removeItem("hogi_cart_id");
+    localStorage.removeItem("hogi_cart");
+    setUser(null);
+    setCartItems([]);
+    setTotalCount(0);
+    setTotalPrice(0);
+    setCartId(null);
+    window.location.href = "/";
+  }, []);
 
   const mergeCart = async (guestItems) => {
     try {
@@ -89,7 +114,7 @@ export const CartProvider = ({ children }) => {
   const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("userToken");
+      const token = Cookies.get("userToken") || localStorage.getItem("userToken");
       if (!token) {
         // Guest mode
         const guestItems = getGuestCart();
@@ -126,10 +151,45 @@ export const CartProvider = ({ children }) => {
   }, [cartId]);
 
 
+  const checkAuth = useCallback(async () => {
+    const token = Cookies.get("userToken");
+    if (!token && (localStorage.getItem("userToken") || localStorage.getItem("hogi_user"))) {
+      logout();
+      return;
+    }
+
+    if (token) {
+      try {
+        const response = await fetch(`${API_URL}/api/user-auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) {
+          logout();
+          return;
+        }
+        const data = await response.json();
+        if (data?.user) {
+          setUser(data.user);
+          Cookies.set("hogi_user", JSON.stringify(data.user), { expires: 1/24, path: '/', sameSite: 'Lax' });
+        } else {
+          logout();
+          return;
+        }
+      } catch (error) {
+        console.error("Auth check failed:", error);
+        logout();
+        return;
+      }
+    } else {
+      setUser(null);
+    }
+    fetchCart();
+  }, [fetchCart, logout]);
+
   useEffect(() => {
-    const timer = setTimeout(fetchCart, 0);
+    const timer = setTimeout(checkAuth, 0);
     return () => clearTimeout(timer);
-  }, [fetchCart]);
+  }, [checkAuth]);
 
   const [lastAddedItem, setLastAddedItem] = useState(null);
 
@@ -226,6 +286,10 @@ export const CartProvider = ({ children }) => {
         fetchCart,
         lastAddedItem,
         closeAddToCartPopup,
+        user,
+        setUser,
+        logout,
+        checkAuth,
       }}
     >
       {children}
