@@ -1,0 +1,207 @@
+const pool = require('../../db');
+
+const statusAliases = {
+  all: [],
+  pending: ['Chờ xác nhận', 'Mới đặt', 'Chờ duyệt'],
+  confirmed: ['Đã xác nhận'],
+  preparing: ['Đang chuẩn bị hàng', 'Đang xử lý', 'Đang chuẩn bị', 'Đang đóng gói'],
+  delivering: ['Đang giao hàng', 'Đang vận chuyển', 'Đang giao'],
+  completed: ['Hoàn thành', 'Thành công', 'Đã giao'],
+  returned: ['Hoàn hàng', 'Đã hoàn hàng'],
+  cancelled: ['Đã hủy', 'Đã huỷ', 'Đã hủy đơn'],
+};
+
+const getStatusPresentation = (statusName) => {
+  const text = String(statusName || 'Chờ xác nhận').trim();
+  const lowerText = text.toLowerCase();
+
+  if (lowerText.includes('hủy')) return { key: 'cancelled', label: 'Đã hủy' };
+  if (lowerText.includes('hoàn hàng')) return { key: 'returned', label: 'Hoàn hàng' };
+  if (lowerText === 'chờ xác nhận' || lowerText === 'mới đặt' || lowerText === 'chờ duyệt') {
+    return { key: 'pending', label: 'Chờ xác nhận' };
+  }
+  if (lowerText.includes('hoàn thành') || lowerText.includes('thành công') || lowerText.includes('đã giao')) {
+    return { key: 'completed', label: 'Hoàn thành' };
+  }
+  if (lowerText.includes('giao hàng') || lowerText.includes('vận chuyển') || lowerText.includes('đang giao')) {
+    return { key: 'delivering', label: 'Đang giao hàng' };
+  }
+  if (lowerText.includes('chuẩn bị') || lowerText.includes('xử lý') || lowerText.includes('đóng gói')) {
+    return { key: 'preparing', label: 'Đang chuẩn bị hàng' };
+  }
+  if (lowerText === 'đã xác nhận') {
+    return { key: 'confirmed', label: 'Đã xác nhận' };
+  }
+  return { key: 'pending', label: 'Chờ xác nhận' };
+};
+
+const formatDate = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('vi-VN');
+};
+
+const getUserOrders = async (req, res) => {
+  const user = req.user;
+  if (!user || (!user.phone && !user.email && !user.username)) {
+    return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập' });
+  }
+
+  const requestedStatus = typeof req.query.status === 'string'
+    ? req.query.status.trim().toLowerCase()
+    : 'all';
+  const statusKey = Object.prototype.hasOwnProperty.call(statusAliases, requestedStatus)
+    ? requestedStatus
+    : 'all';
+  const statusNames = statusAliases[statusKey];
+
+  const identityValues = [];
+  const identityConditions = [];
+  const addIdentity = (column, value, comparison = '=') => {
+    if (!value) return;
+    identityValues.push(value);
+    identityConditions.push(`order_row.${column} ${comparison} $${identityValues.length}`);
+  };
+
+  addIdentity('account_id', user.account_id);
+  addIdentity('phone', user.phone);
+  addIdentity('createdby', user.email, 'ILIKE');
+  addIdentity('createdby', user.username, 'ILIKE');
+
+  if (identityConditions.length === 0) {
+    return res.json({ success: true, orders: [] });
+  }
+
+  const statusParameter = identityValues.length + 1;
+  const query = `
+    SELECT
+      order_row.order_id,
+      order_row.customername,
+      order_row.phone,
+      order_row.address,
+      order_row.totalamount,
+      order_row.quantity,
+      order_row.createddate,
+      COALESCE(
+        to_jsonb(order_row)->>'paymentmethod',
+        to_jsonb(order_row)->>'PaymentMethod',
+        to_jsonb(order_row)->>'payment_method'
+      ) AS paymentmethod,
+      COALESCE(current_status.name, 'Chờ xác nhận') AS latest_status,
+      current_status.statusdate,
+      COALESCE(order_items.items, '[]'::json) AS items
+    FROM tbl_order order_row
+    LEFT JOIN LATERAL (
+      SELECT status.name, status.statusdate
+      FROM tbl_orderstatus status
+      WHERE status.order_id = order_row.order_id
+      ORDER BY status.statusdate DESC NULLS LAST, status.orderstatus_id DESC
+      LIMIT 1
+    ) current_status ON true
+    LEFT JOIN LATERAL (
+      SELECT json_agg(
+        json_build_object(
+          'id', detail.orderdetail_id,
+          'product_id', detail.product_id,
+          'product_name', COALESCE(product.name, 'Sản phẩm'),
+          'image_url', COALESCE(product.imagemain, ''),
+          'brand_name', COALESCE(brand.brandname, 'Thương hiệu'),
+          'price', detail.price,
+          'quantity', detail.quantity,
+          'size', COALESCE(product.size, '')
+        )
+        ORDER BY detail.orderdetail_id
+      ) AS items
+      FROM tbl_orderdetail detail
+      LEFT JOIN tbl_product product ON product.product_id = detail.product_id
+      LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id
+      WHERE detail.order_id = order_row.order_id
+    ) order_items ON true
+    WHERE (${identityConditions.join(' OR ')})
+      AND (
+        $${statusParameter}::text[] = '{}'::text[]
+        OR COALESCE(current_status.name, 'Chờ xác nhận') = ANY($${statusParameter}::text[])
+      )
+    ORDER BY order_row.createddate DESC NULLS LAST, order_row.order_id DESC
+  `;
+
+  try {
+    const result = await pool.query(query, [...identityValues, statusNames]);
+    const orders = result.rows.map((order) => {
+      const presentation = getStatusPresentation(order.latest_status);
+      const createdDate = order.createddate ? new Date(order.createddate) : null;
+      const deliveryDate = createdDate && !Number.isNaN(createdDate.getTime())
+        ? new Date(createdDate.getTime() + 3 * 24 * 60 * 60 * 1000)
+        : null;
+      const items = Array.isArray(order.items) ? order.items.map((item) => ({
+        ...item,
+        price: Number(item.price || 0),
+        quantity: Number(item.quantity || 0),
+        image: item.image_url,
+        brand: item.brand_name,
+        name: item.product_name,
+        variant: item.size || 'Tiêu chuẩn',
+      })) : [];
+
+      return {
+        ...order,
+        totalamount: Number(order.totalamount || 0),
+        quantity: Number(order.quantity || 0),
+        latest_status: presentation.label,
+        statusdate: order.statusdate,
+        status: presentation.key,
+        statusText: presentation.label,
+        id: String(order.order_id),
+        code: `#${order.order_id}`,
+        totalPrice: Number(order.totalamount || 0),
+        itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+        deliveryDate: formatDate(deliveryDate),
+        items,
+      };
+    });
+
+    return res.json({ success: true, orders });
+  } catch (error) {
+    console.error('Fetch user orders error:', error);
+    return res.status(500).json({ success: false, message: 'Không thể tải danh sách đơn hàng' });
+  }
+};
+
+const cancelOrder = async (req, res) => {
+  try {
+    if (!req.user?.account_id) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
+    const orderResult = await pool.query(
+      `SELECT order_id
+       FROM tbl_order
+       WHERE order_id = $1
+         AND (account_id = $2 OR phone = $3 OR createdby ILIKE $4 OR createdby ILIKE $5)`,
+      [req.params.id, req.user.account_id, req.user.phone, req.user.email || '', req.user.username || ''],
+    );
+    if (!orderResult.rows[0]) return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng' });
+
+    const statusResult = await pool.query(
+      `SELECT name FROM tbl_orderstatus
+       WHERE order_id = $1
+       ORDER BY statusdate DESC NULLS LAST, orderstatus_id DESC
+       LIMIT 1`,
+      [req.params.id],
+    );
+    const latestStatus = statusResult.rows[0]?.name || 'Chờ xác nhận';
+    if (!['chờ xác nhận', 'mới đặt'].some((status) => latestStatus.toLowerCase().includes(status))) {
+      return res.status(400).json({ success: false, message: 'Không thể hủy đơn hàng ở trạng thái hiện tại' });
+    }
+
+    await pool.query(
+      `INSERT INTO tbl_orderstatus (order_id, name, statusdate, description)
+       VALUES ($1, $2, NOW(), $3)`,
+      [req.params.id, 'Đã hủy', 'Khách đã hủy đơn hàng.'],
+    );
+    return res.json({ success: true, message: 'Đã hủy thành công' });
+  } catch (error) {
+    console.error('Cancel user order error:', error);
+    return res.status(500).json({ success: false, message: 'Không thể hủy đơn hàng' });
+  }
+};
+
+module.exports = { getUserOrders, cancelOrder };

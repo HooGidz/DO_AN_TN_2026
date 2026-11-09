@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import { useCart } from "../../context/CartContext";
-import "./CheckoutPage.css";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useNavigate } from "react-router-dom";
 import ChatbotWidget from "../../component/ChatbotWidget";
 
 import UserAuth from "../../component/UserAuth";
@@ -11,6 +11,8 @@ const API_URL = (
 ).replace(/\/+$/, "");
 
 function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
+  const navigate = useNavigate();
+
   if (user) {
     return (
       <div className="auth-dropdown" role="menu" aria-label="Tài khoản">
@@ -27,7 +29,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
         <button
           className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
-          onClick={onLogout}
+          onClick={() => navigate("/user/thong-tin")}
         >
           <span className="auth-dropdown__action-icon" aria-hidden="true">
             👤
@@ -37,7 +39,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
         <button
           className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
-          onClick={onLogout}
+          onClick={() => navigate("/user/orders")}
         >
           <span className="auth-dropdown__action-icon" aria-hidden="true">
             📦
@@ -47,7 +49,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
         <button
           className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
-          onClick={onLogout}
+          onClick={() => navigate("/user/yeu-thich")}
         >
           <span className="auth-dropdown__action-icon" aria-hidden="true">
             ❤️
@@ -57,7 +59,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
         <button
           className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
-          onClick={onLogout}
+          onClick={() => navigate("/user/dia-chi")}
         >
           <span className="auth-dropdown__action-icon" aria-hidden="true">
             📍

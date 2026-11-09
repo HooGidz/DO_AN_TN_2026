@@ -149,8 +149,8 @@ const createOrder = async (req, res) => {
     const createdBy = String(req.user?.username || req.user?.email || 'GUEST').trim() || 'GUEST';
 
     const orderInsert = `
-      INSERT INTO tbl_order (customername, phone, address, totalamount, quantity, createddate, createdby, modifieddate, modifiedby, paymentmethod, ispaid)
-      VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $6, $7, $8)
+      INSERT INTO tbl_order (customername, phone, address, totalamount, quantity, createddate, createdby, modifieddate, modifiedby, paymentmethod, ispaid, account_id)
+      VALUES ($1, $2, $3, $4, $5, NOW(), $6, NOW(), $6, $7, $8, $9)
       RETURNING order_id
     `;
     const orderValues = [
@@ -162,6 +162,7 @@ const createOrder = async (req, res) => {
       createdBy,
       typeof paymentmethod === 'string' && paymentmethod.trim() ? paymentmethod.trim() : 'cod',
       false,
+      userId,
     ];
     currentStep = 'insert tbl_order';
     const orderResult = await client.query(orderInsert, orderValues);

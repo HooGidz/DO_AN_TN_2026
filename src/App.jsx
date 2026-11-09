@@ -64,6 +64,8 @@ import PriceService from './page/users/PriceService.jsx';
 import ServiceDetail from './page/users/ServiceDetail.jsx';
 import Cart from './page/users/Cart.jsx';
 import CheckoutPage from './page/users/CheckoutPage.jsx';
+import MyOrdersPage from './page/users/MyOrdersPage.jsx';
+
 
 function App() {
   return (
@@ -87,6 +89,8 @@ function App() {
             <Route path="user/checkout" element={<CheckoutPage />} />
 
             <Route path="user/checkout/cart" element={<Cart />} />
+            <Route path="user/orders" element={<MyOrdersPage />} />
+
           </Route>
 
         {/* Các route khác của người dùng có thể được thêm vào đây */}
