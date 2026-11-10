@@ -41,6 +41,11 @@ const formatDate = (value) => {
   return date.toLocaleDateString('vi-VN');
 };
 
+const getImageUrl = (image) => {
+  if (!image) return '';
+  return image;
+};
+
 const getUserOrders = async (req, res) => {
   const user = req.user;
   if (!user || (!user.phone && !user.email && !user.username)) {
@@ -130,9 +135,9 @@ const getUserOrders = async (req, res) => {
     const orders = result.rows.map((order) => {
       const presentation = getStatusPresentation(order.latest_status);
       const createdDate = order.createddate ? new Date(order.createddate) : null;
-      const deliveryDate = createdDate && !Number.isNaN(createdDate.getTime())
-        ? new Date(createdDate.getTime() + 3 * 24 * 60 * 60 * 1000)
-        : null;
+      const deliveryRange = createdDate && !Number.isNaN(createdDate.getTime())
+        ? `${formatDate(createdDate)} - ${formatDate(new Date(createdDate.getTime() + 3 * 24 * 60 * 60 * 1000))}`
+        : '13/11/2026 - 16/11/2026';
       const items = Array.isArray(order.items) ? order.items.map((item) => ({
         ...item,
         price: Number(item.price || 0),
@@ -155,7 +160,7 @@ const getUserOrders = async (req, res) => {
         code: `#${order.order_id}`,
         totalPrice: Number(order.totalamount || 0),
         itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-        deliveryDate: formatDate(deliveryDate),
+        deliveryDate: deliveryRange,
         items,
       };
     });
@@ -166,6 +171,141 @@ const getUserOrders = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Không thể tải danh sách đơn hàng' });
   }
 };
+
+const getOrderById = async (req, res) => {
+  try {
+    const user = req.user;
+    if (!user || (!user.phone && !user.email && !user.username && !user.account_id)) {
+      return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập' });
+    }
+
+    const rawOrderId = String(req.params.id || '').trim();
+    const orderIdValue = rawOrderId.replace(/^#/, '');
+    if (!/^[1-9]\d*$/.test(orderIdValue)) {
+      return res.status(400).json({ success: false, message: 'Mã đơn hàng không hợp lệ' });
+    }
+
+    const orderIdNum = Number.parseInt(orderIdValue, 10);
+    const cleanOrderId = String(rawOrderId).replace(/^#/, '');
+
+    const identityValues = [orderIdNum, cleanOrderId, rawOrderId];
+    const identityConditions = [];
+    const addIdentity = (column, value, comparison = '=') => {
+      if (value !== undefined && value !== null && value !== '') {
+        identityValues.push(value);
+        identityConditions.push(`order_row.${column} ${comparison} $${identityValues.length}`);
+      }
+    };
+
+    addIdentity('account_id', user.account_id);
+    addIdentity('phone', user.phone);
+    addIdentity('createdby', user.email, 'ILIKE');
+    addIdentity('createdby', user.username, 'ILIKE');
+
+    const ownershipClause = identityConditions.length > 0
+      ? `AND (${identityConditions.join(' OR ')})`
+      : '';
+
+    const query = `
+      SELECT
+        order_row.order_id,
+        order_row.customername,
+        order_row.phone,
+        order_row.address,
+        order_row.totalamount,
+        order_row.quantity,
+        order_row.createddate,
+        COALESCE(
+          to_jsonb(order_row)->>'paymentmethod',
+          to_jsonb(order_row)->>'PaymentMethod',
+          to_jsonb(order_row)->>'payment_method',
+          'COD'
+        ) AS paymentmethod,
+        COALESCE(current_status.name, 'Chờ xác nhận') AS latest_status,
+        current_status.statusdate,
+        current_status.description AS status_description,
+        COALESCE(order_items.items, '[]'::json) AS items
+      FROM tbl_order order_row
+      LEFT JOIN LATERAL (
+        SELECT status.name, status.statusdate, status.description
+        FROM tbl_orderstatus status
+        WHERE status.order_id = order_row.order_id
+        ORDER BY status.statusdate DESC NULLS LAST, status.orderstatus_id DESC
+        LIMIT 1
+      ) current_status ON true
+      LEFT JOIN LATERAL (
+        SELECT json_agg(
+          json_build_object(
+            'id', detail.orderdetail_id,
+            'product_id', detail.product_id,
+            'product_name', COALESCE(product.name, 'Sản phẩm'),
+            'image_url', COALESCE(product.imagemain, ''),
+            'brand_name', COALESCE(brand.brandname, 'Thương hiệu'),
+            'price', detail.price,
+            'quantity', detail.quantity,
+            'size', COALESCE(product.size, '')
+          )
+          ORDER BY detail.orderdetail_id
+        ) AS items
+        FROM tbl_orderdetail detail
+        LEFT JOIN tbl_product product ON product.product_id = detail.product_id
+        LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id
+        WHERE detail.order_id = order_row.order_id
+      ) order_items ON true
+      WHERE (order_row.order_id = $1 OR order_row.order_id::text = $2 OR order_row.order_id::text = $3)
+        ${ownershipClause}
+    `;
+
+    const result = await pool.query(query, identityValues);
+    if (!result.rows[0]) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng' });
+    }
+
+    const order = result.rows[0];
+    const presentation = getStatusPresentation(order.latest_status);
+    const createdDate = order.createddate ? new Date(order.createddate) : null;
+    const deliveryRange = createdDate && !Number.isNaN(createdDate.getTime())
+      ? `${formatDate(createdDate)} - ${formatDate(new Date(createdDate.getTime() + 3 * 24 * 60 * 60 * 1000))}`
+      : '13/11/2026 - 16/11/2026';
+
+    const items = Array.isArray(order.items) ? order.items.map((item) => ({
+      ...item,
+      price: Number(item.price || 0),
+      quantity: Number(item.quantity || 0),
+      image: getImageUrl(item.image_url),
+      brand: item.brand_name,
+      name: item.product_name,
+      variant: item.size || 'Tiêu chuẩn',
+    })) : [];
+
+    const formattedOrder = {
+      ...order,
+      totalamount: Number(order.totalamount || 0),
+      quantity: Number(order.quantity || 0),
+      latest_status: presentation.label,
+      status: presentation.key,
+      statusText: presentation.label,
+      id: String(order.order_id),
+      code: `#${order.order_id}`,
+      totalPrice: Number(order.totalamount || 0),
+      itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+      deliveryDate: deliveryRange,
+      createdDateFormatted: createdDate && !Number.isNaN(createdDate.getTime())
+        ? createdDate.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : '',
+      deliveryDateRange: deliveryRange,
+      paymentMethodName: order.paymentmethod || 'Thanh toán khi nhận hàng',
+      cancellationReason: order.status_description || (presentation.key === 'cancelled' ? 'Không có nhu cầu đặt hàng' : null),
+      items,
+    };
+
+    return res.json({ success: true, order: formattedOrder });
+  } catch (error) {
+    console.error('Fetch order detail error:', error);
+    return res.status(500).json({ success: false, message: 'Không thể tải chi tiết đơn hàng: ' + error.message });
+  }
+};
+
 
 const cancelOrder = async (req, res) => {
   try {
@@ -204,4 +344,4 @@ const cancelOrder = async (req, res) => {
   }
 };
 
-module.exports = { getUserOrders, cancelOrder };
+module.exports = { getUserOrders, getOrderById, cancelOrder };

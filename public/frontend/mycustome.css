@@ -10357,9 +10357,9 @@
 
 .my-orders-layout {
   background: #f4f6f8;
-  padding: 24px 0;
   min-height: 85vh;
   font-family: inherit;
+  padding-bottom: 16px;
 }
 
 .my-orders-container {
@@ -10538,6 +10538,9 @@
   color: #2563eb;
   cursor: pointer;
   padding: 4px 0;
+}
+.btn-view-details:hover {
+  text-decoration: underline;
 }
 
 /* Sub-bar Giao hàng */
@@ -10748,6 +10751,7 @@
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid #f3f4f6;
+  gap: 10px;
 }
 
 .btn-buy-again {
@@ -10806,4 +10810,493 @@
 
 .blog-rich-editor .ql-editor img {
   max-width: 100%;
+}
+
+/* *************************
+***** ORDER DETAIL PAGE ****
+************************** */
+
+/* OrderDetailPage.css - Chuẩn 100% theo giao diện mẫu */
+
+.order-detail-layout {
+  background-color: #f5f6f8;
+  min-height: 100vh;
+  padding-bottom: 60px;
+  font-family: inherit;
+}
+
+.order-detail-breadcrumb {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #666;
+}
+
+.order-detail-breadcrumb a {
+  color: #333;
+  text-decoration: none;
+}
+
+.order-detail-breadcrumb a:hover {
+  color: #1b6e43;
+}
+
+.breadcrumb-sep {
+  color: #999;
+}
+
+.breadcrumb-current {
+  color: #333;
+}
+
+.order-detail-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 15px;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.order-detail-sidebar-col {
+  width: 260px;
+  flex-shrink: 0;
+}
+
+.order-detail-main-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-detail-card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  border: 1px solid #eaeaea;
+}
+
+/* CARD 1 */
+.card-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.btn-back-link {
+  background: transparent;
+  border: none;
+  color: #333;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-back-link:hover {
+  color: #1b6e43;
+}
+
+.order-title-heading {
+  font-size: 18px;
+  font-weight: 700;
+  color: #222;
+  margin: 0;
+}
+
+.card-overview-body {
+  display: flex;
+  padding: 20px;
+  gap: 24px;
+}
+
+.overview-left-col {
+  flex: 1.2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overview-line-1 {
+  font-size: 14px;
+  color: #333;
+}
+
+.overview-date {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 4px;
+}
+
+.overview-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #222;
+  margin-top: 8px;
+}
+
+.overview-address-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #333;
+}
+
+.badge-home {
+  background-color: #1b6e43;
+  color: #ffffff;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.user-fullname-phone {
+  font-weight: 600;
+}
+
+.overview-address-detail {
+  font-size: 13px;
+  color: #777;
+  line-height: 1.4;
+}
+
+.overview-right-col {
+  flex: 1;
+  border-left: 1px solid #eaeaea;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.payment-method-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.payment-label {
+  font-size: 14px;
+  color: #333;
+}
+
+.payment-badge-pill {
+  background: #dcfce7;
+  color: #15803d;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 9999px;
+  font-weight: 500;
+}
+
+.payment-calc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 12px;
+}
+
+.calc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #666;
+}
+
+.payment-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.total-label-vat {
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.total-amount-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ea580c;
+}
+
+/* CARD 2 */
+.card-package {
+  padding: 20px;
+}
+
+.package-sub-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f0f2f5;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.package-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.package-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.package-sep {
+  color: #d1d5db;
+}
+
+.package-status-tag {
+  background: #fee2e2;
+  color: #ef4444;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pkg-total-price {
+  color: #ea580c;
+  font-weight: 700;
+}
+
+.package-products-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.package-product-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.pkg-product-thumb-wrap {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.pkg-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pkg-product-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pkg-product-brand {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1b6e43;
+}
+
+.pkg-product-name {
+  font-size: 14px;
+  color: #222;
+  font-weight: 500;
+}
+
+.pkg-product-variant {
+  font-size: 12px;
+  color: #888;
+}
+
+.pkg-product-pricing {
+  font-size: 14px;
+  color: #333;
+}
+
+.pkg-item-calc {
+  font-weight: 500;
+}
+
+.package-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.btn-buy-again-pill {
+  background-color: #ffffff;
+  border: 1px solid #1b6e43;
+  color: #1b6e43;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 24px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-buy-again-pill:hover {
+  background-color: #1b6e43;
+  color: #ffffff;
+}
+
+/* CARD 3 & 4 */
+.card-invoice-info {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+.invoice-bar-header {
+  background-color: #ffffff;
+  border-radius: 20px;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.invoice-bar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.btn-invoice-action {
+  background: transparent;
+  border: none;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-invoice-action:hover {
+  text-decoration: underline;
+}
+
+.btn-invoice-action:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.btn-invoice-action:disabled:hover {
+  text-decoration: none;
+}
+
+
+.card-cancel-reason {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #f3f4f6;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cancel-reason-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #222;
+  margin-bottom: 6px;
+}
+
+.cancel-reason-text {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.order-detail-page-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.btn-back-bottom {
+  background-color: #dcfce7;
+  color: #15803d;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 24px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-back-bottom:hover {
+  background-color: #bbf7d0;
+}
+
+.order-detail-loading,
+.order-detail-error {
+  background: #ffffff;
+  padding: 40px;
+  text-align: center;
+  border-radius: 12px;
+  color: #666;
+  font-size: 15px;
+}
+
+.btn-back-list {
+  margin-top: 12px;
+  background-color: #1b6e43;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .order-detail-container {
+    flex-direction: column;
+  }
+  .order-detail-sidebar-col {
+    width: 100%;
+  }
+  .card-overview-body {
+    flex-direction: column;
+  }
+  .overview-right-col {
+    border-left: none;
+    border-top: 1px solid #eaeaea;
+    padding-left: 0;
+    padding-top: 16px;
+  }
 }

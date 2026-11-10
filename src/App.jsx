@@ -65,6 +65,7 @@ import ServiceDetail from './page/users/ServiceDetail.jsx';
 import Cart from './page/users/Cart.jsx';
 import CheckoutPage from './page/users/CheckoutPage.jsx';
 import MyOrdersPage from './page/users/MyOrdersPage.jsx';
+import OrderDetailPage from './page/users/OrderDetailPage.jsx';
 
 
 function App() {
@@ -90,6 +91,7 @@ function App() {
 
             <Route path="user/checkout/cart" element={<Cart />} />
             <Route path="user/orders" element={<MyOrdersPage />} />
+            <Route path="user/orders/:order_id" element={<OrderDetailPage />} />
 
           </Route>
 

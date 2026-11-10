@@ -1,5 +1,4 @@
-import InvoiceModal from "./InvoiceModal";
-
+import InvoiceModal from "../../component/InvoiceModal";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
@@ -50,7 +49,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!showSuccessModal) return undefined;
     if (countdown <= 0) {
-      navigate("/");
+      navigate("/user/orders");
       return undefined;
     }
 
@@ -540,11 +539,26 @@ export default function CheckoutPage() {
             </p>
             <p>Đơn hàng của bạn đang được hệ thống xác nhận.</p>
             <p className="order-success-countdown">
-              Tự động chuyển về Trang chủ sau {countdown} giây...
+              Tự động chuyển về Đơn hàng của tôi sau {countdown} giây...
             </p>
-            <button type="button" className="btn-go-home" onClick={() => navigate("/")}>
-              Về Trang Chủ
-            </button>
+            <div className="order-success-actions" style={{ display: "flex", gap: "12px", marginTop: "16px" }}>
+              <button
+                type="button"
+                className="btn-go-home"
+                style={{ flex: 1, margin: 0, backgroundColor: "#6b7280" }}
+                onClick={() => navigate("/")}
+              >
+                Về Trang Chủ
+              </button>
+              <button
+                type="button"
+                className="btn-go-home"
+                style={{ flex: 1, margin: 0 }}
+                onClick={() => navigate("/user/orders")}
+              >
+                Đơn hàng
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -94,7 +94,12 @@ export default function MyOrdersPage() {
 
   return (
     <div className="my-orders-layout">
-      <div className="home2-shell my-orders-container">
+      <div className="order-detail-breadcrumb">
+        <Link to="/">Trang chủ</Link>
+        <span className="breadcrumb-sep"><img width="10" height="10" src="https://img.icons8.com/ios-filled/50/forward--v1.png" alt="forward--v1"/></span>
+        <Link to="/user/orders">Đơn hàng của tôi</Link>
+      </div>
+      <div className="my-orders-container">
         <div className="my-orders-sidebar-col">
           <AccountSidebar />
         </div>
@@ -144,7 +149,7 @@ export default function MyOrdersPage() {
                     <button
                       type="button"
                       className="btn-view-details"
-                      onClick={() => navigate(`/user/orders/${order.order_id}`)}
+                      onClick={() => navigate(`/user/orders/${encodeURIComponent(order.order_id)}`)}
                     >
                       Chi tiết
                     </button>
@@ -179,7 +184,7 @@ export default function MyOrdersPage() {
                     ))}
                   </div>
                   <div className="order-actions">
-                    {order.status === "pending" && (
+                    {(order.status === "pending" || order.status === "confirmed" || order.status === "preparing") && (
                       <button
                         type="button"
                         className="btn-cancel"
@@ -208,3 +213,4 @@ export default function MyOrdersPage() {
     </div>
   );
 }
+

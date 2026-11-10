@@ -1,0 +1,322 @@
+import { useCallback, useEffect, useState } from "react";
+import Cookies from "js-cookie";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import AccountSidebar from "../../component/AccountSidebar";
+import InvoiceModal from "../../component/InvoiceModal";
+import { useCart } from "../../context/CartContext";
+
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const getToken = () =>
+  Cookies.get("userToken") ||
+  localStorage.getItem("userToken") ||
+  localStorage.getItem("hogi_user_token") ||
+  "";
+
+const formatVND = (value) => `${Number(value || 0).toLocaleString("vi-VN")} đ`;
+
+const maskPhone = (phone) => {
+  const value = String(phone || "");
+  return value.length > 4 ? `${value.slice(0, 3)}****${value.slice(-3)}` : value;
+};
+
+const getImageUrl = (image) => {
+  if (!image) return "";
+  if (/^https?:\/\//i.test(image)) return image;
+  return `${API_URL}/${image.replace(/^\/+/, "")}`;
+};
+
+const isInvoiceAllowed = (order) => {
+  if (!order) return false;
+  const statusKey = String(order.status || "").toLowerCase();
+  const statusText = String(order.latest_status || order.statusText || order.status_name || "").toLowerCase();
+
+  const allowedKeys = ["pending", "confirmed", "preparing", "delivering", "shipping", "completed"];
+  const allowedTexts = [
+    "chờ xác nhận", "mới đặt", "chờ duyệt",
+    "đã xác nhận",
+    "đang chuẩn bị", "đang chuẩn bị hàng", "đang chuẩn bị giao", "đang xử lý", "đang đóng gói",
+    "đang giao", "đang giao hàng", "đang vận chuyển",
+    "hoàn thành", "thành công", "đã giao"
+  ];
+
+  return allowedKeys.includes(statusKey) || allowedTexts.some((text) => statusText.includes(text) || statusKey.includes(text));
+};
+
+export default function OrderDetailPage() {
+  const { order_id } = useParams();
+  console.log("OrderDetailPage: order_id =", order_id);
+  const navigate = useNavigate();
+  const { addToCart } = useCart();
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+  const [invoiceData, setInvoiceData] = useState(null);
+
+  const fetchOrderDetail = useCallback(async () => {
+    if (!order_id) return;
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/orders/${encodeURIComponent(order_id)}`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!response.ok) throw new Error("Không thể tải chi tiết đơn hàng");
+      const data = await response.json();
+      if (!data.success) throw new Error(data.message || "Không thể tải chi tiết đơn hàng");
+      setOrder(data.order);
+    } catch (err) {
+      console.error("Fetch order detail error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [order_id]);
+
+  useEffect(() => {
+    const timer = setTimeout(fetchOrderDetail, 0);
+    return () => clearTimeout(timer);
+  }, [fetchOrderDetail]);
+
+  const handleBuyAgain = async (items) => {
+    await Promise.all(
+      items.map((item) =>
+        addToCart({ ...item, product_id: item.product_id }, item.quantity, {
+          suppressNotification: true,
+        }),
+      ),
+    );
+    navigate("/user/checkout/cart");
+  };
+  if (loading) {
+    return (
+      <div className="order-detail-layout">
+        <div className="home2-shell order-detail-container">
+          <div className="order-detail-sidebar-col">
+            <AccountSidebar />
+          </div>
+          <main className="order-detail-main-col">
+            <div className="order-detail-loading">Đang tải chi tiết đơn hàng...</div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <div className="order-detail-layout">
+        <div className="home2-shell order-detail-container">
+          <div className="order-detail-sidebar-col">
+            <AccountSidebar />
+          </div>
+          <main className="order-detail-main-col">
+            <div className="order-detail-error">
+              <p>{error || "Không tìm thấy đơn hàng"}</p>
+              <button
+                type="button"
+                className="btn-back-list"
+                onClick={() => navigate("/user/orders")}
+              >
+                Quay lại danh sách đơn hàng
+              </button>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  const subtotal = order.totalPrice || order.totalamount || 0;
+  const discount = 0;
+  const shippingFee = 0;
+  const totalAmount = subtotal - discount + shippingFee;
+  const itemCount = order.items ? order.items.reduce((sum, i) => sum + i.quantity, 0) : order.itemCount || 1;
+
+  return (
+    <div className="order-detail-layout">
+      <div className="order-detail-breadcrumb">
+        <Link to="/">Trang chủ</Link>
+        <span className="breadcrumb-sep"><img width="10" height="10" src="https://img.icons8.com/ios-filled/50/forward--v1.png" alt="forward--v1"/></span>
+        <Link to="/user/orders">Đơn hàng của tôi</Link>
+        <span className="breadcrumb-sep"><img width="10" height="10" src="https://img.icons8.com/ios-filled/50/forward--v1.png" alt="forward--v1"/></span>
+        <span className="breadcrumb-current">Chi tiết đơn hàng</span>
+      </div>
+
+      <div className="order-detail-container">
+        <div className="order-detail-sidebar-col">
+          <AccountSidebar />
+        </div>
+
+        <main className="order-detail-main-col">
+          <div className="order-detail-card card-overview">
+            <div className="card-overview-header">
+              <button
+                type="button"
+                className="btn-back-link"
+                onClick={() => navigate("/user/orders")}
+              >
+                <img width="12" height="12" src="https://img.icons8.com/ios-filled/50/back.png" alt="back"/> Quay lại
+              </button>
+              <h2 className="order-title-heading">
+                Chi tiết đơn hàng #{order.order_id}
+              </h2>
+            </div>
+
+            <div className="card-overview-body">
+              <div className="overview-left-col">
+                <div className="overview-line-1">
+                  <span className="overview-order-code">
+                    Mã đơn hàng: <strong>#{order.order_id}</strong> ({itemCount} sản phẩm/ 1 kiện)
+                  </span>
+                </div>
+                <div className="overview-date">
+                  Ngày đặt: {order.createdDateFormatted || "09/11/2026, 11:08"}
+                </div>
+                <div className="overview-section-title">Địa chỉ nhận hàng</div>
+                <div className="overview-address-user">
+                  <span className="badge-home">Nhà riêng</span>
+                  <span className="user-fullname-phone">
+                    {order.customername || "Hoàng Đình Giáp"} - {maskPhone(order.phone)}
+                  </span>
+                </div>
+                <div className="overview-address-detail">
+                  {order.address || "30 Đường Phạm Ngọc Thạch, Phường Trường Vinh, Tỉnh Nghệ An"}
+                </div>
+              </div>
+              <div className="overview-right-col">
+                <div className="payment-method-row">
+                  <span className="payment-label">Hình thức thanh toán</span>
+                  <span className="payment-badge-pill">
+                    {String(order.paymentmethod || order.paymentMethodName || "cod").toUpperCase()}
+                  </span>
+                </div>
+                <div className="payment-calc-rows">
+                  <div className="calc-row">
+                    <span>Tạm tính ({itemCount})</span>
+                    <span>{formatVND(subtotal)}</span>
+                  </div>
+                  <div className="calc-row">
+                    <span>Giảm giá</span>
+                    <span>-{formatVND(discount)}</span>
+                  </div>
+                  <div className="calc-row">
+                    <span>Phí vận chuyển</span>
+                    <span>{formatVND(shippingFee)}</span>
+                  </div>
+                </div>
+                <div className="payment-total-row">
+                  <span className="total-label-vat">Thành tiền (Đã VAT)</span>
+                  <span className="total-amount-value">{formatVND(totalAmount)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="order-detail-card card-package">
+            <div className="package-sub-bar">
+              <div className="package-bar-left">
+                <span className="package-code-text">Kiện 1/1</span>
+                <span className="package-sep">|</span>
+                <span className="package-delivery-time">
+                  Giao: {order.deliveryDateRange || "12/11/2026 - 14/11/2026"}
+                </span>
+                <span className={`package-status-tag ${order.status}`}>
+                  {order.latest_status || "Đã hủy"}
+                </span>
+              </div>
+              <div className="package-bar-right">
+                <span>Giảm giá: {formatVND(discount)}</span>
+                <span className="package-sep">|</span>
+                <span>Phí vận chuyển: {formatVND(shippingFee)}</span>        
+              </div>
+            </div>
+
+            <div className="package-products-list">
+              {(order.items || []).map((item) => (
+                <div className="package-product-item" key={item.id || item.product_id}>
+                  <div className="pkg-product-thumb-wrap">
+                    <img
+                      src={getImageUrl(item.image)}
+                      alt={item.name}
+                      className="pkg-product-img"
+                    />
+                  </div>
+                  <div className="pkg-product-info">
+                    <div className="pkg-product-brand">{item.brand || "Thương hiệu"}</div>
+                    <div className="pkg-product-name">{item.name || "Sản phẩm"}</div>
+                    <div className="pkg-product-variant">{item.variant || item.size || "Tiêu chuẩn"}</div>
+                  </div>
+                  <div className="pkg-product-pricing">
+                    <span className="pkg-item-calc">
+                      {item.quantity} &nbsp;&times;&nbsp; {formatVND(item.price)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="package-card-footer">
+              <button
+                type="button"
+                className="btn-buy-again-pill"
+                onClick={() => handleBuyAgain(order.items || [])}
+              >
+                Mua lại
+              </button>
+            </div>
+          </div>
+
+          <div className="order-detail-card card-invoice-info">
+            <div className="invoice-bar-header">
+              <span className="invoice-bar-title">Thông tin hoá đơn</span>
+              <button
+                type="button"
+                className="btn-invoice-action"
+                disabled={!isInvoiceAllowed(order)}
+                onClick={() => isInvoiceAllowed(order) && setIsInvoiceModalOpen(true)}
+              >
+                {invoiceData ? "Sửa" : "Nhập"}
+              </button>
+            </div>
+            {invoiceData && (
+              <div className="invoice-bar-summary" style={{ padding: "8px 0 0", fontSize: "13px", color: "#555" }}>
+                <span>{invoiceData.type === "company" ? `Công ty: ${invoiceData.company_name || ""}` : `Cá nhân: ${invoiceData.personal_name || ""}`}</span>
+              </div>
+            )}
+          </div>
+
+          <InvoiceModal
+            isOpen={isInvoiceModalOpen}
+            onClose={() => setIsInvoiceModalOpen(false)}
+            onSave={(data) => setInvoiceData(data)}
+            initialData={invoiceData}
+            userEmail={order.email || ""}
+            shippingAddress={order.address || ""}
+          />
+
+          {(order.status === "cancelled" || order.cancellationReason) && (
+            <div className="order-detail-card card-cancel-reason">
+              <div className="cancel-reason-title">Lý do huỷ</div>
+              <div className="cancel-reason-text">
+                {order.cancellationReason || "Không có nhu cầu đặt hàng"}
+              </div>
+            </div>
+          )}
+
+          <div className="order-detail-page-footer">
+            <button
+              type="button"
+              className="btn-back-bottom"
+              onClick={() => navigate("/user/orders")}
+            >
+              Quay lại đơn hàng
+            </button>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
