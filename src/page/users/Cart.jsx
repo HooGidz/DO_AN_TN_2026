@@ -80,7 +80,7 @@ function CartItemRow({ item, updateQuantity, removeFromCart }) {
             {item.brand || "Hogi Cosmetic"}
           </div>
           <Link
-            to={`/san-pham/${item.alias || productId}`}
+            to={`/products/${item.alias || productId}`}
             className="cart-item-name"
           >
             {item.name || "Sản phẩm"}
@@ -227,7 +227,7 @@ export default function Cart() {
               </button>
             )}
             <div className="cart-bottom-actions">
-              <Link to="/user/trang-chu" className="cart-continue-link">
+              <Link to="/user/home" className="cart-continue-link">
                 ‹ Tiếp tục mua hàng
               </Link>
               <div className="cart-summary-subtotal">
@@ -284,7 +284,7 @@ export default function Cart() {
             <div className="recent-grid">
               {suggestedProducts.slice(0, 4).map((product) => (
                 <Link
-                  to={`/san-pham/${product.alias}`}
+                  to={`/products/${product.alias}`}
                   key={product.product_id}
                   className="catalog-card catalog-card--compact"
                 >

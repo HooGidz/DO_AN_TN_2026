@@ -350,11 +350,11 @@ function ProductDetail() {
       )}
       <div className="product-shell">
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/user/trang-chu">Trang chủ</Link>
+          <Link to="/user/home">Trang chủ</Link>
           {(selectedProduct.categoryPaths?.[0] || []).map((category) => (
             <Fragment key={category.category_id}>
               <span>›</span>
-              <Link to={`/user/danh-muc/${encodeURIComponent(category.alias)}`}>
+              <Link to={`/user/categories/${encodeURIComponent(category.alias)}`}>
                 {category.categoryname}
               </Link>
             </Fragment>
@@ -1524,7 +1524,7 @@ function SuggestedProducts({ addToCart, products, formatPrice }) {
 
           return (
             <article className="suggested-item" key={item.product_id}>
-              <Link to={`/san-pham/${item.alias}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+              <Link to={`/products/${item.alias}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                 <div className="suggested-image">
                   <img src={imageUrl(item.imagemain)} alt={item.name} />
                   {discount > 0 && <span>-{discount}%</span>}
@@ -1567,7 +1567,7 @@ function ProductWidgetList({ title, products, formatPrice }) {
 
           return (
             <Link
-              to={`/san-pham/${item.alias}`}
+              to={`/products/${item.alias}`}
               key={item.product_id}
               className="product-widget-item"
             >
@@ -1627,7 +1627,7 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
             return (
               <Link
                 key={service.service_id}
-                to={`/user/dich-vu/${encodeURIComponent(service.alias || service.service_id)}`}
+                to={`/user/clinic-services/${encodeURIComponent(service.alias || service.service_id)}`}
                 className="related-item-vertical"
               >
                 <div className="related-image-container">

@@ -128,7 +128,7 @@ export default function MyOrdersPage() {
             ) : orders.length === 0 ? (
               <div className="my-orders-empty">
                 <p>Bạn chưa có đơn hàng nào.</p>
-                <Link to="/san-pham" className="btn-explore">
+                <Link to="/products" className="btn-explore">
                   Khám phá sản phẩm ngay
                 </Link>
               </div>

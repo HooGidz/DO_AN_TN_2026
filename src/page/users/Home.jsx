@@ -48,7 +48,7 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
     >
       <Link
         className="home2-product-card__image"
-        to={`/san-pham/${productAlias}`}
+        to={`/products/${productAlias}`}
       >
         {image ? (
           <img
@@ -69,7 +69,7 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
         </span>
         <Link
           className="home2-product-card__name"
-          to={`/san-pham/${productAlias}`}
+          to={`/products/${productAlias}`}
         >
           {product.Name ?? product.name ?? "Sản phẩm"}
         </Link>
@@ -655,7 +655,7 @@ function Home_2() {
         <section className="home2-panel home2-shell" id="home2-categories">
           <div className="home2-section-head">
             <h2>Danh mục</h2>
-            {/* <a href="/danh-muc">Xem tất cả ›</a> */}
+            {/* <a href="/categories">Xem tất cả ›</a> */}
           </div>
           <GroupedCarousel
             label="Danh mục sản phẩm"
@@ -667,7 +667,7 @@ function Home_2() {
             {categoryItems.map((category) => (
               <Link
                 className="home2-category"
-                to={`/user/danh-muc/${encodeURIComponent(
+                to={`/user/categories/${encodeURIComponent(
                   category.Alias || category.alias,
                 )}`}
                 key={category.Category_ID ?? category.CategoryName}
@@ -902,7 +902,7 @@ function Home_2() {
 
                     return (
                       <Link
-                        to={`/user/dich-vu/${encodeURIComponent(service.Alias || service.alias || serviceId)}`}
+                        to={`/user/clinic-services/${encodeURIComponent(service.Alias || service.alias || serviceId)}`}
                         className="related-item-vertical"
                         key={serviceId}
                       >
@@ -961,7 +961,7 @@ function Home_2() {
               ) : (
                 <p className="home2-state">Hiện chưa có dịch vụ phòng khám.</p>
               )}
-              <Link to="/user/dich-vu">
+              <Link to="/user/clinic-services">
                 {/* Khám phá dịch vụ <span aria-hidden="true">›</span> */}
                 <button class="home2-show-more" type="button">
                   Khám phá dịch vụ

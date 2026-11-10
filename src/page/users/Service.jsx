@@ -173,17 +173,17 @@ export default function Service() {
             <h3 className="service-inline-10">Danh mục</h3>
             <ul className="service-inline-11">
               <li className="service-tab">
-                <Link to="/user/dich-vu/bang-gia" className="service-inline-13">
+                <Link to="/user/clinic-services/bang-gia" className="service-inline-13">
                   <span>Giới thiệu</span>
                 </Link>
               </li>
               <li className="service-tab">
-                <Link to="/user/dich-vu/bang-gia" className="service-inline-13">
+                <Link to="/user/clinic-services/bang-gia" className="service-inline-13">
                   <span>Bảng giá</span>
                 </Link>
               </li>
               <li className="service-tab">
-                <Link to="/user/dich-vu/bang-gia" className="service-inline-13">
+                <Link to="/user/clinic-services/bang-gia" className="service-inline-13">
                   <span>Cẩm nang</span>
                 </Link>
               </li>
@@ -327,7 +327,7 @@ export default function Service() {
           <div className="service-inline-37">
             {list.map((item) => (
               <Link
-                to={`/user/dich-vu/${encodeURIComponent(item.alias || item.service_id)}`}
+                to={`/user/clinic-services/${encodeURIComponent(item.alias || item.service_id)}`}
                 className="service-service-link"
               >
                 <div key={item.service_id} className="service-inline-38">
@@ -339,7 +339,7 @@ export default function Service() {
                     <div className="service-inline-41">
                       {/* <div className="service-inline-42">{item.badgetext || "AN TOÀN THẬT - HIỆU QUẢ THẬT"}</div> */}
                       <Link
-                        to={`/user/dich-vu/${encodeURIComponent(item.alias || item.service_id)}`}
+                        to={`/user/clinic-services/${encodeURIComponent(item.alias || item.service_id)}`}
                         aria-label={`Xem chi tiết ${item.servicename}`}
                       >
                         <img

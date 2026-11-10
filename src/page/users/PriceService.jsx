@@ -78,7 +78,7 @@ export default function PriceService() {
         <div className="service-price-breadcrumb">
           <Link to="/">Trang chủ</Link>
           <span className="separator">›</span>
-          <Link to="/user/dich-vu">HooGi Clinic & Spa</Link>
+          <Link to="/user/clinic-services">HooGi Clinic & Spa</Link>
           <span className="separator">›</span>
           <span className="current">Bảng giá dịch vụ</span>
         </div>

@@ -208,7 +208,7 @@ export default function Product() {
                       {crumb.categoryname}
                     </span>
                   ) : (
-                    <Link to={`/user/danh-muc/${crumb.alias}`}>
+                    <Link to={`/user/categories/${crumb.alias}`}>
                       {crumb.categoryname}
                     </Link>
                   )}
@@ -288,7 +288,7 @@ export default function Product() {
                     x.category_id === currentCategory?.category_id ? "active" : ""
                   }`}
                 >
-                  <Link to={`/user/danh-muc/${x.alias}`}>{x.categoryname}</Link>
+                  <Link to={`/user/categories/${x.alias}`}>{x.categoryname}</Link>
                 </li>
               ))}
             </ul>
@@ -523,7 +523,7 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
     <article
       className={`catalog-card ${compact ? "catalog-card--compact" : ""}`}
     >
-      <Link to={`/san-pham/${alias}`} className="card-image">
+      <Link to={`/products/${alias}`} className="card-image">
         {/* <span className="time-badge">DUY NHẤT 9H - 24H</span> */}
         <span className="sale-badge">
           {discount > 0 ? `-${discount}%` : "ƯU ĐÃI"}
@@ -538,11 +538,11 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
       </Link>
       <div className="card-content">
         <p>Tặng quà hấp dẫn khi mua sản phẩm</p>
-        <Link className="card-name" to={`/san-pham/${alias}`}>
+        <Link className="card-name" to={`/products/${alias}`}>
           <span className="home2-product-card__brand">{brand}</span>
           <a
             className="home2-product-card__name"
-            href={`/san-pham/${alias}`}
+            href={`/products/${alias}`}
             data-discover="true"
           >
             {name}

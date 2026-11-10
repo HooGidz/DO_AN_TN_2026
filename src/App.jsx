@@ -79,13 +79,13 @@ function App() {
           <Route element={<UserLayout />}>
             <Route index element={<Home />} />
             <Route path="user" element={<Home />} />
-            <Route path="user/trang-chu" element={<Home />} />
-            <Route path="user/danh-muc/:alias" element={<Product />} />
-            <Route path="san-pham/:alias" element={<ProductDetail />} />
-            <Route path="user/dich-vu" element={<Service />} />
+            <Route path="user/home" element={<Home />} />
+            <Route path="user/categories/:alias" element={<Product />} />
+            <Route path="products/:alias" element={<ProductDetail />} />
+            <Route path="user/clinic-services" element={<Service />} />
             <Route path="user/clinic-spa" element={<Service />} />
-            <Route path="user/dich-vu/bang-gia" element={<PriceService />} />
-            <Route path="user/dich-vu/:alias" element={<ServiceDetail />} />
+            <Route path="user/clinic-services/bang-gia" element={<PriceService />} />
+            <Route path="user/clinic-services/:alias" element={<ServiceDetail />} />
             <Route path="checkout/cart" element={<Cart />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />

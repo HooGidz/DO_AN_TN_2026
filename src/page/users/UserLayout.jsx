@@ -268,7 +268,7 @@ function UserHeader({
     <header className="home2-header">
       <div className="home2-shell home2-header__main">
         <Link
-          to="/user/trang-chu"
+          to="/user/home"
           className="home2-logo"
           aria-label="Hogi Cosmetic trang chủ"
         >
@@ -549,7 +549,7 @@ function UserHeader({
                     <a
                       href={
                         group.alias
-                          ? `/user/danh-muc/${group.alias}`
+                          ? `/user/categories/${group.alias}`
                           : `#${group.category_id ?? group.Category_ID}`
                       }
                       onClick={() => setMenuOpen(false)}
@@ -561,7 +561,7 @@ function UserHeader({
                         className="home2-category-menu__leaf"
                         href={
                           category.alias
-                            ? `/user/danh-muc/${category.alias}`
+                            ? `/user/categories/${category.alias}`
                             : `#${category.category_id ?? category.Category_ID}`
                         }
                         key={category.category_id ?? category.Category_ID}
@@ -929,7 +929,7 @@ function UserFooter() {
 
           <section className="home2-footer__column home2-footer__column--partners">
             <h2>HỢP TÁC &amp; LIÊN KẾT</h2>
-            <a href="/user/dich-vu">HooGi Clinic</a>
+            <a href="/user/clinic-services">HooGi Clinic</a>
             <a href="#home2-clinic">DermaHair</a>
             <div className="home2-footer__socials" aria-label="Mạng xã hội">
               <a href="https://www.facebook.com/" aria-label="Facebook">

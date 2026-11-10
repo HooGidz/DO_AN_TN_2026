@@ -168,9 +168,9 @@ function ServiceDetail() {
     <main className="product-page service-detail-page">
       <div className="product-shell">
         <nav className="product-breadcrumb">
-          <Link to="/user/trang-chu">Trang chủ</Link>
+          <Link to="/user/home">Trang chủ</Link>
           <span>›</span>
-          <Link to="/user/dich-vu">Dịch vụ</Link>
+          <Link to="/user/clinic-services">Dịch vụ</Link>
           <span>›</span>
           <strong>{service.servicename}</strong>
         </nav>
@@ -553,7 +553,7 @@ function ServiceDetail() {
               <h2>Dịch vụ xem cùng</h2>
               {relatedServices.map((item) => (
                 <Link
-                  to={`/user/dich-vu/${encodeURIComponent(item.alias || item.service_id)}`}
+                  to={`/user/clinic-services/${encodeURIComponent(item.alias || item.service_id)}`}
                   key={item.service_id}
                   className="related-item-vertical"
                 >
@@ -678,7 +678,7 @@ function SuggestedServiceProducts({ products, formatPrice }) {
               >
                 {pageItems.map((item) => (
                   <Link
-                    to={`/san-pham/${encodeURIComponent(item.alias)}`}
+                    to={`/products/${encodeURIComponent(item.alias)}`}
                     key={item.product_id}
                   >
                     <div key={item.product_id} className="suggested-item">
