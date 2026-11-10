@@ -173,7 +173,7 @@ function ProductDetail() {
   const { alias } = useParams();
   const { onOpenAuth = () => {} } =
     useOutletContext() || {};
-  const { addToCart: addCartItem } = useCart();
+  const { addToCart: addCartItem, user } = useCart();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
@@ -190,17 +190,7 @@ function ProductDetail() {
   const [activeTab, setActiveTab] = useState("section-mota");
   const [showStickyHeader, setShowStickyHeader] = useState(false);
   const [timeLeft, setTimeLeft] = useState(5946); // 0 days, 1 hour, 39 mins, 6 secs
-  const [user, setUser] = useState(null);
   const purchaseCardRef = useRef(null);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("hogi_user");
-      if (stored) {
-        setUser(JSON.parse(stored));
-      }
-    } catch {}
-  }, []);
 
   const handleAuthAction = (callback) => {
     if (!user) {

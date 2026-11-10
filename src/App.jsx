@@ -63,9 +63,11 @@ import Service from './page/users/Service.jsx';
 import PriceService from './page/users/PriceService.jsx';
 import ServiceDetail from './page/users/ServiceDetail.jsx';
 import Cart from './page/users/Cart.jsx';
-import CheckoutPage from './page/users/CheckoutPage.jsx';
-import MyOrdersPage from './page/users/MyOrdersPage.jsx';
-import OrderDetailPage from './page/users/OrderDetailPage.jsx';
+import Checkout from './page/users/Checkout.jsx';
+import MyOrders from './page/users/MyOrders.jsx';
+import OrderDetail from './page/users/OrderDetail.jsx';
+import MyAccount from './page/users/MyAccount.jsx';
+import MyAddress from './page/users/MyAddress.jsx';
 
 
 function App() {
@@ -86,12 +88,15 @@ function App() {
             <Route path="user/dich-vu/:alias" element={<ServiceDetail />} />
             <Route path="checkout/cart" element={<Cart />} />
             <Route path="cart" element={<Cart />} />
-            <Route path="checkout" element={<CheckoutPage />} />
-            <Route path="user/checkout" element={<CheckoutPage />} />
+            <Route path="checkout" element={<Checkout />} />
+            <Route path="user/checkout" element={<Checkout />} />
 
             <Route path="user/checkout/cart" element={<Cart />} />
-            <Route path="user/orders" element={<MyOrdersPage />} />
-            <Route path="user/orders/:order_id" element={<OrderDetailPage />} />
+            <Route path="user/orders" element={<MyOrders />} />
+            <Route path="user/orders/:order_id" element={<OrderDetail />} />
+            <Route path="user/account" element={<MyAccount />} />
+            <Route path="user/thong-tin" element={<MyAccount />} />
+            <Route path="user/address" element={<MyAddress />} />
 
           </Route>
 

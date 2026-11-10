@@ -16,7 +16,6 @@ const emptyAddressForm = {
   address_type: "Nhà riêng",
   detailed_address: "",
   ward_name: "",
-  district_name: "",
   province_name: "",
   is_default: false,
 };
@@ -147,7 +146,6 @@ export default function CheckoutPage() {
     const address = [
       getAddressField(selectedAddress, "detailed_address", "detail_address"),
       getAddressField(selectedAddress, "ward_name", "ward"),
-      getAddressField(selectedAddress, "district_name", "district"),
       getAddressField(selectedAddress, "province_name", "province"),
     ].filter(Boolean).join(", ").trim();
     const items = cartItems.map((item) => ({
@@ -217,7 +215,6 @@ export default function CheckoutPage() {
                     {[
                       getAddressField(selectedAddress, "detailed_address", "detail_address"),
                       getAddressField(selectedAddress, "ward_name", "ward"),
-                      getAddressField(selectedAddress, "district_name", "district"),
                       getAddressField(selectedAddress, "province_name", "province"),
                     ].filter(Boolean).join(", ")}
                   </div>
@@ -461,7 +458,6 @@ export default function CheckoutPage() {
                       {[
                         getAddressField(addr, "detailed_address", "detail_address"),
                         getAddressField(addr, "ward_name", "ward"),
-                        getAddressField(addr, "district_name", "district"),
                         getAddressField(addr, "province_name", "province"),
                       ].filter(Boolean).join(", ")}
                     </div>
@@ -487,7 +483,6 @@ export default function CheckoutPage() {
                   {[
                     ["detailed_address", "Số nhà, tên đường"],
                     ["ward_name", "Phường/Xã"],
-                    ["district_name", "Quận/Huyện"],
                     ["province_name", "Tỉnh/Thành phố"],
                   ].map(([name, label]) => (
                     <div className="form-group" key={name}>
@@ -571,7 +566,6 @@ export default function CheckoutPage() {
         shippingAddress={selectedAddress ? [
           getAddressField(selectedAddress, "detailed_address", "detail_address"),
           getAddressField(selectedAddress, "ward_name", "ward"),
-          getAddressField(selectedAddress, "district_name", "district"),
           getAddressField(selectedAddress, "province_name", "province"),
         ].filter(Boolean).join(", ") : ""}
       />

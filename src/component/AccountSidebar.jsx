@@ -13,7 +13,7 @@ export default function AccountSidebar() {
     { label: "Thông tin tài khoản", path: "/user/thong-tin" },
     { label: "Đơn hàng của tôi", path: "/user/orders" },
     { label: "Booking của tôi", path: "/user/booking" },
-    { label: "Sổ địa chỉ nhận hàng", path: "/user/dia-chi" },
+    { label: "Sổ địa chỉ nhận hàng", path: "/user/address" },
     { label: "Danh sách yêu thích", path: "/user/yeu-thich" },
     { label: "Mua lại", path: "/user/mua-lai" },
     { label: "Hỏi đáp", path: "/user/hoi-dap" },

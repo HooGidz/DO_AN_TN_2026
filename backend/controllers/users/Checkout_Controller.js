@@ -40,12 +40,11 @@ const addAccountAddress = async (req, res) => {
       address_type,
       detailed_address,
       ward_name,
-      district_name,
       province_name,
       is_default
     } = req.body;
 
-    if (!recipient_name || !phone_number || !detailed_address || !ward_name || !district_name || !province_name) {
+    if (!recipient_name || !phone_number || !detailed_address || !ward_name || !province_name) {
       return res.status(400).json({ success: false, message: 'Vui lòng điền đầy đủ thông tin bắt buộc' });
     }
 
