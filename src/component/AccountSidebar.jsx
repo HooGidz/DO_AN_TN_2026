@@ -14,7 +14,7 @@ export default function AccountSidebar() {
     { label: "Đơn hàng của tôi", path: "/user/orders" },
     { label: "Booking của tôi", path: "/user/booking" },
     { label: "Sổ địa chỉ nhận hàng", path: "/user/address" },
-    { label: "Danh sách yêu thích", path: "/user/yeu-thich" },
+    { label: "Danh sách yêu thích", path: "/user/wishlists" },
     { label: "Mua lại", path: "/user/mua-lai" },
     { label: "Hỏi đáp", path: "/user/hoi-dap" },
   ];

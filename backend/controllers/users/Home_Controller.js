@@ -73,9 +73,32 @@ const getHomeData = async (req, res) => {
 
 const getHomeCategories = async (req, res) => {
   try {
-    const categories = await pool.query(
-      'SELECT category_id AS "Category_ID", categoryname AS "CategoryName", parent_id AS "Parent_ID" FROM tbl_productcategory WHERE isactive = TRUE ORDER BY category_id',
-    );
+    const { brand } = req.query;
+    let query = `
+      SELECT 
+        c.category_id AS "Category_ID", 
+        c.categoryname AS "CategoryName", 
+        c.parent_id AS "Parent_ID",
+        c.alias AS "Alias",
+        COUNT(DISTINCT p.product_id) AS "ProductCount"
+      FROM tbl_productcategory c
+      LEFT JOIN tbl_product_category_mapping m ON c.category_id = m.category_id
+      LEFT JOIN tbl_product p ON m.product_id = p.product_id AND p.isactive = TRUE
+      WHERE c.isactive = TRUE
+    `;
+    const params = [];
+
+    if (brand) {
+      query += ` AND p.brand_id = (SELECT brand_id FROM tbl_brand WHERE alias = $1 OR brandname = $1 OR brand_id::text = $1 LIMIT 1)`;
+      params.push(brand);
+    }
+
+    query += `
+      GROUP BY c.category_id, c.categoryname, c.parent_id
+      HAVING COUNT(DISTINCT p.product_id) > 0
+      ORDER BY c.category_id
+    `;
+    const categories = await pool.query(query, params);
     res.json(categories.rows);
   } catch (err) {
     console.error("Lỗi khi tải danh mục trang chủ:", err.message);
