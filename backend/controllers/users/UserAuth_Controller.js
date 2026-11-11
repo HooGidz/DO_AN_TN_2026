@@ -113,7 +113,12 @@ const getCurrentUser = async (req, res) => {
     );
     const user = result.rows[0];
     if (!user) return res.status(404).json({ message: 'Không tìm thấy tài khoản' });
-    res.json({ user });
+    res.json({
+      user: {
+        ...user,
+        avatar_url: user.avatar || '',
+      },
+    });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ message: 'Không thể tải thông tin tài khoản' });

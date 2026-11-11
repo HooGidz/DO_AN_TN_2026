@@ -3,11 +3,13 @@ const { verifyToken } = require('../utils/auth');
 
 const requireUser = async (req, res, next) => {
   const authorization = req.get('authorization') || '';
-  const [scheme, token] = authorization.split(' ');
-  if (scheme !== 'Bearer' || !token) return res.status(401).json({ message: 'Vui lòng đăng nhập để gửi đánh giá' });
+  const [scheme, token] = authorization.trim().split(/\s+/);
+  if (scheme !== 'Bearer' || !token || token === 'undefined' || token === 'null') {
+    return res.status(401).json({ success: false, message: 'Token không hợp lệ hoặc đã hết hạn' });
+  }
 
   const claims = verifyToken(token);
-  if (!claims) return res.status(401).json({ message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn' });
+  if (!claims) return res.status(401).json({ success: false, message: 'Token không hợp lệ hoặc đã hết hạn' });
 
   try {
     const result = await pool.query(

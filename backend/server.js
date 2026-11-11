@@ -13,6 +13,10 @@ app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media
 // User Routes
 const userAuthRoutes = require('./routes/users/Auth_Route');
 app.use('/api/user-auth', userAuthRoutes);
+app.use('/api/user', userAuthRoutes);
+
+const userInformationRoutes = require('./routes/users/UserInformation_Route');
+app.use('/api/user', userInformationRoutes);
 
 const homeRoutes = require('./routes/users/Home_Route');
 app.use('/api/home', homeRoutes);

@@ -316,12 +316,25 @@ function UserHeader({
               aria-haspopup="menu"
             >
               <span className="home2-action-icon" aria-hidden="true">
-                <img
-                  width="18"
-                  height="18"
-                  src="https://img.icons8.com/material-rounded/24/FFFFFF/user.png"
-                  alt=""
-                />
+                {user && (user.avatar_url || user.avatar) ? (
+                  <img
+                    width="18"
+                    height="18"
+                    src={(user.avatar_url || user.avatar).startsWith("http") ||
+                      (user.avatar_url || user.avatar).startsWith("blob:")
+                      ? (user.avatar_url || user.avatar)
+                      : `${API_URL}${user.avatar_url || user.avatar}`}
+                    alt="Avatar"
+                    style={{ width: "18px", height: "18px", borderRadius: "50%", objectFit: "cover" }}
+                  />
+                ) : (
+                  <img
+                    width="18"
+                    height="18"
+                    src="https://img.icons8.com/material-rounded/24/FFFFFF/user.png"
+                    alt=""
+                  />
+                )}
               </span>
               <small>
                 {user ? user.fullname || user.username : "Đăng nhập / Đăng ký"}

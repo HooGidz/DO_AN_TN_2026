@@ -68,6 +68,7 @@ import MyOrders from './page/users/MyOrders.jsx';
 import OrderDetail from './page/users/OrderDetail.jsx';
 import MyAccount from './page/users/MyAccount.jsx';
 import MyAddress from './page/users/MyAddress.jsx';
+import ProfileInfoPage from './page/users/ProfileInfoPage.jsx';
 
 
 function App() {
@@ -90,12 +91,11 @@ function App() {
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
             <Route path="user/checkout" element={<Checkout />} />
-
             <Route path="user/checkout/cart" element={<Cart />} />
             <Route path="user/orders" element={<MyOrders />} />
             <Route path="user/orders/:order_id" element={<OrderDetail />} />
             <Route path="user/account" element={<MyAccount />} />
-            <Route path="user/thong-tin" element={<MyAccount />} />
+            <Route path="user/thong-tin" element={<ProfileInfoPage />} />
             <Route path="user/address" element={<MyAddress />} />
 
           </Route>
@@ -109,7 +109,6 @@ function App() {
         {/* 2. Cụm trang Admin dùng chung khung AdminLayout */}
         <Route path="/admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
           <Route index element={<AdminDashboard />} />
-          {/* Thêm các trang quản lý khác ở đây */}
           <Route path="menu" element={<Menu />} />
           <Route path="create-menu" element={<CreateMenu />} />
           <Route path="edit-menu/:id" element={<EditMenu />} />
@@ -128,7 +127,6 @@ function App() {
           <Route path="product-qa" element={<AllProductQA />} />
           <Route path="create-product-qa" element={<CreateProductQA />} />
           <Route path="edit-product-qa/:id" element={<EditProductQA />} />
-
           <Route path="inventory" element={<AllInventory />} />
           <Route path="inventory/new" element={<CreateInventory />} />
           <Route path="inventory/:id/edit" element={<EditInventory />} />

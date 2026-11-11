@@ -169,8 +169,12 @@ export const CartProvider = ({ children }) => {
         }
         const data = await response.json();
         if (data?.user) {
-          setUser(data.user);
-          Cookies.set("hogi_user", JSON.stringify(data.user), { expires: 1/24, path: '/', sameSite: 'Lax' });
+          const currentUser = {
+            ...data.user,
+            avatar_url: data.user.avatar_url || data.user.avatar || "",
+          };
+          setUser(currentUser);
+          Cookies.set("hogi_user", JSON.stringify(currentUser), { expires: 1/24, path: '/', sameSite: 'Lax' });
         } else {
           logout();
           return;
