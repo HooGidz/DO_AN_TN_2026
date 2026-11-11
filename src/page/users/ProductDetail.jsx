@@ -1,4 +1,5 @@
 import axios from "axios";
+import Cookies from "js-cookie";
 import { Children, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
@@ -181,11 +182,20 @@ function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeImage, setActiveImage] = useState("");
+  const [isHovered, setIsHovered] = useState(false);
 
-  const handleImageClick = (url) => setActiveImage(url);
   const [selectedOption, setSelectedOption] = useState("");
   const [quantity, setQuantity] = useState(1);
-  const [favorite, setFavorite] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [loadingWishlist, setLoadingWishlist] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  const getToken = () =>
+    Cookies.get("userToken") ||
+    localStorage.getItem("userToken") ||
+    localStorage.getItem("hogi_user_token") ||
+    "";
+
   const [followed, setFollowed] = useState(false);
   const [activeTab, setActiveTab] = useState("section-mota");
   const [showStickyHeader, setShowStickyHeader] = useState(false);
@@ -253,15 +263,124 @@ function ProductDetail() {
     };
   }, [alias]);
 
+
   const selectedProduct = useMemo(
     () => product || { alias, name: "" },
     [alias, product],
   );
+  useEffect(() => {
+    let active = true;
+    const checkStatus = async () => {
+      setIsWishlisted(false);
+      const token = getToken();
+      if (!token || !selectedProduct?.product_id) return;
+      try {
+        const res = await axios.get(`${API_URL}/api/wishlist/check/${selectedProduct.product_id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (active && res.data?.success) {
+          setIsWishlisted(Boolean(res.data.isWishlisted));
+        }
+      } catch (err) {
+        console.error("Check wishlist status error:", err);
+      }
+    };
+    checkStatus();
+    return () => {
+      active = false;
+    };
+  }, [selectedProduct?.product_id, user]);
+
+  const handleToggleWishlist = async () => {
+    const token = getToken();
+    if (!token) {
+      setToastMessage("Vui lòng đăng nhập để thực hiện chức năng này");
+      setTimeout(() => setToastMessage(""), 3500);
+      onOpenAuth();
+      return;
+    }
+    if (loadingWishlist) return;
+
+    setLoadingWishlist(true);
+    try {
+      const res = await axios.post(
+        `${API_URL}/api/wishlist/toggle`,
+        { product_id: selectedProduct.product_id },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data.success) {
+        setIsWishlisted(res.data.isWishlisted);
+        setToastMessage(res.data.message);
+        setTimeout(() => setToastMessage(""), 3500);
+      }
+    } catch (err) {
+      console.error("Toggle wishlist error:", err);
+      if (err.response?.status === 401) {
+        setToastMessage("Vui lòng đăng nhập để thực hiện chức năng này");
+        onOpenAuth();
+      } else {
+        setToastMessage(err.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.");
+      }
+      setTimeout(() => setToastMessage(""), 3500);
+    } finally {
+      setLoadingWishlist(false);
+    }
+  };
+
   const gallery = selectedProduct.galleryImages?.length
     ? selectedProduct.galleryImages
     : selectedProduct.gallery?.length
       ? selectedProduct.gallery
       : [selectedProduct.imagemain].filter(Boolean);
+  const activeImageIndex = useMemo(() => {
+    const idx = gallery.findIndex((img) => img === activeImage);
+    return idx !== -1 ? idx : 0;
+  }, [gallery, activeImage]);
+
+  const setActiveImageIndex = (indexOrUpdater) => {
+    const newIndex =
+      typeof indexOrUpdater === "function"
+        ? indexOrUpdater(activeImageIndex)
+        : indexOrUpdater;
+    if (gallery[newIndex]) {
+      setActiveImage(gallery[newIndex]);
+    }
+  };
+
+  const handleImageClick = (url) => setActiveImage(url);
+  const scrollRef = useRef(null);
+  const handleScrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -200, behavior: "smooth" });
+    }
+  };
+  const handleScrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 200, behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    if (!gallery || gallery.length <= 1 || isHovered) return;
+
+    const timer = setInterval(() => {
+      setActiveImageIndex((prevIndex) =>
+        prevIndex === gallery.length - 1 ? 0 : prevIndex + 1,
+      );
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [gallery, isHovered, activeImageIndex]);
+
+  useEffect(() => {
+    if (scrollRef.current && scrollRef.current.children[activeImageIndex]) {
+      scrollRef.current.children[activeImageIndex].scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [activeImageIndex]);
   const displayRelatedProducts = relatedProducts.length ? relatedProducts : [];
   const sameBrandProducts = useMemo(
     () =>
@@ -368,40 +487,73 @@ function ProductDetail() {
             <div className="product-card" ref={purchaseCardRef}>
               <div className="gallery">
 
-                <div className="gallery-stage">
+                <div
+                  className="gallery-stage"
+                  onMouseEnter={() => setIsHovered(true)}
+                  onMouseLeave={() => setIsHovered(false)}
+                >
                   <img
                     className="main-product-image"
                     src={imageUrl(activeImage || gallery[0])}
                     alt={selectedProduct.name}
                   />
-                  <div className="gallery-thumbnails">
-                  {gallery.map((image, index) => (
-                    <button
-                      type="button"
-                      className={activeImage === image ? "is-active" : ""}
-                      key={`${image}-${index}`}
-                      onClick={() => handleImageClick(image)}
-                      onMouseEnter={() => handleImageClick(image)}
-                      aria-label={`Xem ảnh ${index + 1}`}
-                    >
-                      <img src={imageUrl(image)} alt="" />
+                  <div className="thumbnail-slider-wrapper">
+                    {/* Nút mũi tên Trái */}
+                    <button type="button" className="slider-nav-btn prev-btn" onClick={handleScrollLeft} aria-label="Previous">
+                      ‹
                     </button>
-                  ))}
-                </div>
+
+                    {/* Container chứa danh sách ảnh phụ */}
+                    <div className="thumbnail-list-container" ref={scrollRef}>
+                      {gallery.map((image, index) => (
+                        <div
+                          key={`${image}-${index}`}
+                          className={`thumbnail-item ${activeImageIndex === index ? 'active' : ''}`}
+                          onClick={() => setActiveImageIndex(index)}
+                          onMouseEnter={() => setActiveImageIndex(index)}
+                        >
+                          <img src={imageUrl(image)} alt={`Thumbnail ${index + 1}`} />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Nút mũi tên Phải */}
+                    <button type="button" className="slider-nav-btn next-btn" onClick={handleScrollRight} aria-label="Next">
+                      ›
+                    </button>
+                  </div>
 
                   <div className="gallery-actions">
                     <button>
                       <Icon name="share" size={15} /> Chia sẻ
                     </button>
                     <button
-                      className={favorite ? "is-favorite" : ""}
-                      onClick={() => setFavorite((value) => !value)}
+                      type="button"
+                      className={`${isWishlisted ? "is-favorite" : ""} ${loadingWishlist ? "is-loading" : ""}`}
+                      onClick={handleToggleWishlist}
+                      disabled={loadingWishlist}
+                      aria-pressed={isWishlisted}
+                      aria-label={
+                        isWishlisted
+                          ? "Xóa sản phẩm khỏi danh sách yêu thích"
+                          : "Thêm sản phẩm vào danh sách yêu thích"
+                      }
                     >
                       <Icon name="heart" size={15} />{" "}
-                      {favorite
+                      {isWishlisted
                         ? "Đã yêu thích"
                         : "Thêm vào danh sách yêu thích"}
                     </button>
+                    {toastMessage && (
+                      <div className="toast-notification" style={{
+                        position: 'fixed', bottom: '20px', right: '20px', 
+                        backgroundColor: '#333', color: '#fff', padding: '10px 20px', 
+                        borderRadius: '5px', zIndex: 9999
+                      }}>
+                        {toastMessage}
+                      </div>
+                    )}
+
                   </div>
                 </div>
               </div>
@@ -517,7 +669,15 @@ function ProductDetail() {
                     >
                       −
                     </button>
-                    <b>{quantity}</b>
+                    <b
+                      style={{
+                        width: "20px",
+                        justifyContent: "center",
+                        display: "flex",
+                      }}
+                    >
+                      {quantity}
+                    </b>
                     <button onClick={() => setQuantity((value) => value + 1)}>
                       +
                     </button>

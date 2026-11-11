@@ -1,4 +1,5 @@
 import axios from "axios";
+import Cookies from "js-cookie";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 
@@ -39,6 +40,50 @@ function scrollToProductSection(sectionId) {
   window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
 }
 
+function Icon({ name, size = 18 }) {
+  const paths = {
+    heart: (
+      <path d="M20.8 8.7c0 5.5-8.8 10.5-8.8 10.5S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" />
+    ),
+    share: (
+      <>
+        <circle cx="18" cy="5" r="2.5" />
+        <circle cx="6" cy="12" r="2.5" />
+        <circle cx="18" cy="19" r="2.5" />
+        <path d="m8.2 10.8 7.5-4.5M8.2 13.2l7.5 4.5" />
+      </>
+    ),
+    truck: (
+      <>
+        <path d="M3 6h11v10H3zM14 10h3l3 3v3h-6z" />
+        <circle cx="7" cy="18" r="1.7" />
+        <circle cx="17" cy="18" r="1.7" />
+      </>
+    ),
+    shield: (
+      <path d="M12 3 20 6v5c0 5-3.3 8.2-8 10-4.7-1.8-8-5-8-10V6l8-3Zm-3 9 2 2 4-4" />
+    ),
+    refresh: (
+      <path d="M20 11a8 8 0 0 0-14.7-3L3 11m0 0V6m0 5h5M4 13a8 8 0 0 0 14.7 3L21 13m0 0v5m0-5h-5" />
+    ),
+  };
+  return (
+    <svg
+      className="product-icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
 function ServiceDetail() {
   const { alias } = useParams();
   const { onOpenAuth = () => {} } = useOutletContext() || {};
@@ -47,6 +92,15 @@ function ServiceDetail() {
   const [suggestedProducts, setSuggestedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [loadingWishlist, setLoadingWishlist] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  const getToken = () =>
+    Cookies.get("userToken") ||
+    localStorage.getItem("userToken") ||
+    localStorage.getItem("hogi_user_token") ||
+    "";
   const [activeImage, setActiveImage] = useState("");
   const [activeTab, setActiveTab] = useState("section-mota");
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);
@@ -89,6 +143,115 @@ function ServiceDetail() {
   const galleryImages = service?.galleryImages?.length
     ? service.galleryImages
     : [service?.imagemain].filter(Boolean);
+
+  const [isHovered, setIsHovered] = useState(false);
+  const activeImageIndex = useMemo(() => {
+    const idx = galleryImages.findIndex((img) => img === activeImage);
+    return idx !== -1 ? idx : 0;
+  }, [galleryImages, activeImage]);
+
+  useEffect(() => {
+    let active = true;
+    const checkStatus = async () => {
+      setIsWishlisted(false);
+      const token = getToken();
+      if (!token || !service?.service_id) return;
+      try {
+        const res = await axios.get(`${API_URL}/api/wishlist/check-service/${service.service_id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (active && res.data?.success) {
+          setIsWishlisted(Boolean(res.data.isWishlisted));
+        }
+      } catch (err) {
+        console.error("Check service wishlist status error:", err);
+      }
+    };
+    checkStatus();
+    return () => {
+      active = false;
+    };
+  }, [service?.service_id, user]);
+
+  const handleToggleWishlist = async () => {
+    const token = getToken();
+    if (!token) {
+      setToastMessage("Vui lòng đăng nhập để thực hiện chức năng này");
+      setTimeout(() => setToastMessage(""), 3500);
+      onOpenAuth();
+      return;
+    }
+    if (loadingWishlist) return;
+
+    setLoadingWishlist(true);
+    try {
+      const res = await axios.post(
+        `${API_URL}/api/wishlist/toggle`,
+        { service_id: service.service_id },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data.success) {
+        setIsWishlisted(res.data.isWishlisted);
+        setToastMessage(res.data.message);
+        setTimeout(() => setToastMessage(""), 3500);
+      }
+    } catch (err) {
+      console.error("Toggle service wishlist error:", err);
+      if (err.response?.status === 401) {
+        setToastMessage("Vui lòng đăng nhập để thực hiện chức năng này");
+        onOpenAuth();
+      } else {
+        setToastMessage(err.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.");
+      }
+      setTimeout(() => setToastMessage(""), 3500);
+    } finally {
+      setLoadingWishlist(false);
+    }
+  };
+
+  const setActiveImageIndex = (indexOrUpdater) => {
+    const newIndex =
+      typeof indexOrUpdater === "function"
+        ? indexOrUpdater(activeImageIndex)
+        : indexOrUpdater;
+    if (galleryImages[newIndex]) {
+      setActiveImage(galleryImages[newIndex]);
+    }
+  };
+
+  const scrollRef = useRef(null);
+  const handleScrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -200, behavior: 'smooth' });
+    }
+  };
+  const handleScrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 200, behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    if (!galleryImages || galleryImages.length <= 1 || isHovered) return;
+
+    const timer = setInterval(() => {
+      setActiveImageIndex((prevIndex) =>
+        prevIndex === galleryImages.length - 1 ? 0 : prevIndex + 1
+      );
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [galleryImages, isHovered, activeImageIndex]);
+
+  useEffect(() => {
+    if (scrollRef.current && scrollRef.current.children[activeImageIndex]) {
+      scrollRef.current.children[activeImageIndex].scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'center',
+      });
+    }
+  }, [activeImageIndex]);
 
   useEffect(() => {
     if (!service) return undefined;
@@ -219,37 +382,75 @@ function ServiceDetail() {
           <section className="product-main">
             <div className="product-card">
               <div className="gallery">
-                <div className="gallery-stage">
+                <div
+                  className="gallery-stage"
+                  onMouseEnter={() => setIsHovered(true)}
+                  onMouseLeave={() => setIsHovered(false)}
+                >
                   {/* <div className="service-badge-top">AN TOÀN THẬT - HIỆU QUẢ THẬT</div> */}
                   <img
                     className="main-product-image"
                     src={imageUrl(activeImage || galleryImages[0])}
                     alt={service.servicename}
                   />
-                  <div className="gallery-thumbnails">
-                    {galleryImages.map((image, index) => (
-                      <button
-                        type="button"
-                        key={`${image}-${index}`}
-                        className={activeImage === image ? "is-active" : ""}
-                        onClick={() => setActiveImage(image)}
-                        onMouseEnter={() => setActiveImage(image)}
-                        aria-label={`Xem ảnh ${index + 1}`}
-                      >
-                        <img src={imageUrl(image)} alt="" />
-                      </button>
-                    ))}
+                  <div className="thumbnail-slider-wrapper">
+                    {/* Nút mũi tên Trái */}
+                    <button type="button" className="slider-nav-btn prev-btn" onClick={handleScrollLeft} aria-label="Previous">
+                      ‹
+                    </button>
+
+                    {/* Container chứa danh sách ảnh phụ */}
+                    <div className="thumbnail-list-container" ref={scrollRef}>
+                      {galleryImages.map((image, index) => (
+                        <div
+                          key={`${image}-${index}`}
+                          className={`thumbnail-item ${activeImageIndex === index ? 'active' : ''}`}
+                          onClick={() => setActiveImageIndex(index)}
+                          onMouseEnter={() => setActiveImageIndex(index)}
+                        >
+                          <img src={imageUrl(image)} alt={`Thumbnail ${index + 1}`} />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Nút mũi tên Phải */}
+                    <button type="button" className="slider-nav-btn next-btn" onClick={handleScrollRight} aria-label="Next">
+                      ›
+                    </button>
                   </div>
                   <div
                     className="gallery-actions"
                     style={{ justifyContent: "center", marginTop: "20px" }}
                   >
-                    <button>
-                      <i className="fa fa-share"></i> Chia sẻ
+                    <button type="button">
+                      <Icon name="share" size={15} /> Chia sẻ
                     </button>
-                    <button>
-                      <i className="fa fa-heart"></i> Thêm vào yêu thích
+                    <button
+                      type="button"
+                      className={`${isWishlisted ? "is-favorite" : ""} ${loadingWishlist ? "is-loading" : ""}`}
+                      onClick={handleToggleWishlist}
+                      disabled={loadingWishlist}
+                      aria-pressed={isWishlisted}
+                      aria-label={
+                        isWishlisted
+                          ? "Xóa dịch vụ khỏi danh sách yêu thích"
+                          : "Thêm dịch vụ vào danh sách yêu thích"
+                      }
+                    >
+                      <Icon name="heart" size={15} />{" "}
+                      {isWishlisted
+                        ? "Đã yêu thích"
+                        : "Thêm vào danh sách yêu thích"}
                     </button>
+                    {toastMessage && (
+                      <div className="toast-notification" style={{
+                        position: 'fixed', bottom: '20px', right: '20px',
+                        backgroundColor: '#333', color: '#fff', padding: '10px 20px',
+                        borderRadius: '5px', zIndex: 9999
+                      }}>
+                        {toastMessage}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
