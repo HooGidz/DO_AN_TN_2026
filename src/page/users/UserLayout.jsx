@@ -49,7 +49,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
         <button
           className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
-          onClick={() => navigate("/user/yeu-thich")}
+          onClick={() => navigate("/user/wishlists")}
         >
           <span className="auth-dropdown__action-icon" aria-hidden="true">
             ❤️
@@ -59,7 +59,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
         <button
           className="auth-dropdown__submit auth-dropdown__account-action"
           type="button"
-          onClick={() => navigate("/user/dia-chi")}
+          onClick={() => navigate("/user/address")}
         >
           <span className="auth-dropdown__action-icon" aria-hidden="true">
             📍

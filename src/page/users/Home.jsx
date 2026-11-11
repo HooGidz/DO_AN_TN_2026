@@ -707,11 +707,10 @@ function Home_2() {
                   respectReducedMotion={false}
                 >
                   {featuredBrands.map(({ name, brandProductImage, logo }) => (
-                    <button
+                    <Link
                       className="home2-brand-tile home2-brand-tile--feature"
-                      type="button"
                       key={name}
-                      onClick={() => searchBrand(name)}
+                      to={`/thuong-hieu/${name}`}
                       aria-label={name}
                     >
                       {brandProductImage ? (
@@ -730,7 +729,7 @@ function Home_2() {
                           loading="lazy"
                         />
                       ) : null} */}
-                    </button>
+                    </Link>
                   ))}
                 </GroupedCarousel>
               ) : null}
@@ -745,11 +744,10 @@ function Home_2() {
                     mobilePageSize={8}
                   >
                     {otherBrands.map(({ name, brandProductImage, logo }) => (
-                      <button
+                      <Link
                         className="home2-brand-tile"
-                        type="button"
                         key={name}
-                        onClick={() => searchBrand(name)}
+                        to={`/thuong-hieu/${name}`}
                         aria-label={name}
                       >
                         {brandProductImage ? (
@@ -768,12 +766,13 @@ function Home_2() {
                             loading="lazy"
                           />
                         ) : null}
-                      </button>
+                      </Link>
                     ))}
                   </GroupedCarousel>
                 </div>
               ) : null}
             </div>
+
           ) : (
             <p className="home2-empty">
               Thương hiệu nổi bật sẽ được cập nhật sớm.

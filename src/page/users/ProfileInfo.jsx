@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import Cookies from "js-cookie";
 import AccountSidebar from "../../component/AccountSidebar";
 import { clearUserAuth, getUserToken } from "../../utils/auth";
-import "./ProfileInfoPage.css";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
@@ -244,10 +243,12 @@ export default function ProfileInfoPage() {
 
   return (
     <div className="profile-page-layout">
-      <div className="profile-page-breadcrumb">
+      <div className="user-address-breadcrumb">
         <Link to="/">Trang chủ</Link>
-        <span>&gt;</span>
-        <span>Thông tin tài khoản</span>
+        <span className="breadcrumb-sep">
+          <img width="10" height="10" src="https://img.icons8.com/ios-filled/50/forward--v1.png" alt="forward" />
+        </span>
+        <span className="breadcrumb-current">Thông tin tài khoản</span>
       </div>
 
       <div className="profile-page-container">
