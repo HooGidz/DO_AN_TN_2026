@@ -2,7 +2,8 @@ const pool = require("../../db");
 
 const getServices = async (req, res) => {
   try {
-    const { sort, category, search, priceFrom, priceTo, limit = 10, page = 1 } = req.query;
+    const { sort, category, search, q, priceFrom, priceTo, limit = 10, page = 1 } = req.query;
+    const searchQuery = search || q;
 
     const parsedLimit = Number(limit) > 0 ? Number(limit) : 10;
     const parsedPage = Number(page) > 0 ? Number(page) : 1;
@@ -18,13 +19,13 @@ const getServices = async (req, res) => {
       paramIndex++;
     }
 
-    if (typeof search === "string" && search.trim()) {
+    if (typeof searchQuery === "string" && searchQuery.trim()) {
       baseWhere += ` AND (
         service.servicename ILIKE $${paramIndex}
         OR COALESCE(service.subtitle, '') ILIKE $${paramIndex}
         OR COALESCE(service.description, '') ILIKE $${paramIndex}
       )`;
-      queryParams.push(`%${search.trim()}%`);
+      queryParams.push(`%${searchQuery.trim()}%`);
       paramIndex++;
     }
 
@@ -98,6 +99,15 @@ const getServices = async (req, res) => {
 
 const getServiceCategories = async (req, res) => {
   try {
+    const { q } = req.query;
+    const values = [];
+    let whereClause = "WHERE c.isactive = TRUE AND s.isactive = TRUE";
+
+    if (q) {
+      values.push(`%${q}%`);
+      whereClause += ` AND s.servicename ILIKE $${values.length}`;
+    }
+
     const query = `
       SELECT 
         c.category_id, 
@@ -105,12 +115,13 @@ const getServiceCategories = async (req, res) => {
         c.alias,
         COUNT(s.service_id) AS count
       FROM tbl_cliniccategory c
-      LEFT JOIN tbl_clinicservice s ON c.category_id = s.category_id AND s.isactive = TRUE
-      WHERE c.isactive = TRUE
+      INNER JOIN tbl_clinicservice s ON c.category_id = s.category_id
+      ${whereClause}
       GROUP BY c.category_id, c.categoryname, c.alias
+      HAVING COUNT(s.service_id) > 0
       ORDER BY c.categoryname ASC
     `;
-    const result = await pool.query(query);
+    const result = await pool.query(query, values);
     res.json({ success: true, data: result.rows });
   } catch (err) {
     console.error("Lỗi khi lấy danh mục dịch vụ:", err.message);

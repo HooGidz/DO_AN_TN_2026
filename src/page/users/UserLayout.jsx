@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import ChatbotWidget from "../../component/ChatbotWidget";
 
@@ -138,6 +138,7 @@ function UserHeader({
   onOpenAuth,
   onOpenRegister,
 }) {
+  const navigate = useNavigate();
   const [menus, setMenus] = useState([]);
   const [categories, setCategories] = useState([]);
   const [activeCategoryId, setActiveCategoryId] = useState(null);
@@ -248,21 +249,94 @@ function UserHeader({
     };
   }, []);
 
-  const search = (term) => {
-    const query = term.trim();
-    setSearchInput(query);
-    setSearchTerm(query);
-    window.requestAnimationFrame(() => {
-      document
-        .getElementById("home2-products")
-        ?.scrollIntoView({ behavior: "smooth" });
-    });
+  const [searchQuery, setSearchQuery] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [isSuggestOpen, setIsSuggestOpen] = useState(false);
+  const [loadingSuggest, setLoadingSuggest] = useState(false);
+  const searchRef = useRef(null);
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!query) {
+      setSuggestions([]);
+      setIsSuggestOpen(false);
+      setLoadingSuggest(false);
+      return;
+    }
+    setLoadingSuggest(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/search/global?q=${encodeURIComponent(query)}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSuggestions(data); // Expecting the full search result object
+          setIsSuggestOpen(true);
+        } else {
+          setSuggestions(null);
+        }
+      } catch (err) {
+        console.error("Error fetching search suggestions:", err);
+        setSuggestions(null);
+      } finally {
+        setLoadingSuggest(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setIsSuggestOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSearchSubmit = async (event, queryFromSuggestion) => {
+    if (event) event.preventDefault();
+    const query = (queryFromSuggestion || searchQuery).trim();
+    if (!query) return;
+
+    setIsSuggestOpen(false);
+    
+    // Call API to get "primaryType"
+    try {
+      const res = await fetch(`${API_URL}/api/search/global?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      
+      if (data.success) {
+        if (data.primaryType === 'brand' && data.matchedBrand) {
+          navigate('/user/brands/' + (data.matchedBrand.slug || slugify(data.matchedBrand.brandname)));
+        } else if (data.primaryType === 'service') {
+          navigate('/user/clinic-services?q=' + encodeURIComponent(query));
+        } else {
+          navigate('/products?q=' + encodeURIComponent(query));
+        }
+      } else {
+        navigate('/products?q=' + encodeURIComponent(query));
+      }
+    } catch (err) {
+      console.error("Smart router error:", err);
+      navigate('/products?q=' + encodeURIComponent(query));
+    }
   };
 
-  const submitSearch = (event) => {
-    event.preventDefault();
-    search(searchInput);
+  const handleSuggestionClick = (item, type) => {
+    setIsSuggestOpen(false);
+    setSearchQuery("");
+    if (type === 'service') {
+        navigate(`/user/clinic-services/${item.alias || item.service_id}`);
+    } else if (type === 'brand') {
+        navigate(`/user/brands/${item.slug}`);
+    } else {
+        // Product
+        navigate(`/product/${item.product_id}`);
+    }
   };
+
 
   return (
     <header className="home2-header">
@@ -278,19 +352,24 @@ function UserHeader({
             <small>COSMETIC</small>
           </span>
         </Link>
-        <div className="home2-search-area">
+        <div className="home2-search-area" ref={searchRef} style={{ position: 'relative' }}>
           {/* <div className="home2-popular-searches" aria-label="Từ khóa phổ biến">
             {home2PopularSearches.map((term) => (
               <button key={term} type="button" onClick={() => search(term)}>{term}</button>
             ))}
           </div> */}
-          <form className="home2-search" onSubmit={submitSearch}>
+          <form className="home2-search" onSubmit={handleSearchSubmit}>
             <input
               type="search"
               aria-label="Tìm kiếm sản phẩm"
               placeholder="Tìm sản phẩm, thương hiệu bạn mong muốn..."
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onFocus={() => {
+                if (searchQuery.trim() && suggestions.length > 0) {
+                  setIsSuggestOpen(true);
+                }
+              }}
             />
             <button type="submit" aria-label="Tìm kiếm">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -299,6 +378,46 @@ function UserHeader({
               </svg>
             </button>
           </form>
+
+          {isSuggestOpen && suggestions && (
+            <div className="search-suggestions-dropdown">
+              {loadingSuggest ? (
+                <div className="suggestion-loading">Đang tìm kiếm...</div>
+              ) : (
+                <>
+                  {suggestions.suggestions?.length > 0 && (
+                    <div className="suggestion-block">
+                      {suggestions.suggestions.map((term, i) => (
+                        <div key={i} className="suggestion-keyword" onClick={() => handleSearchSubmit(null, term)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                          </svg>
+                          <span className="suggestion-keyword-text">{term}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {suggestions.products?.length > 0 && (
+                    <div className="suggestion-block">
+                      <div className="suggestion-block-title">Sản phẩm gợi ý</div>
+                      {suggestions.products.map((prod) => (
+                        <div key={prod.product_id} className="suggestion-product" onClick={() => handleSuggestionClick(prod, 'product')}>
+                          <img src={`${API_URL}${prod.image}`} alt={prod.name} className="suggestion-thumb" />
+                          <div className="suggestion-product-info">
+                            <span className="suggestion-product-price">
+                              {Number(prod.price_sale || prod.price).toLocaleString('vi-VN')} đ
+                            </span>
+                            <div className="suggestion-product-name">{prod.name}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
         <div className="home2-header__actions">
           <div

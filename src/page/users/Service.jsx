@@ -16,6 +16,7 @@ export default function Service() {
   const [list, setServices] = useState([]);
   const [totalServices, setTotalServices] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get("q") || '';
   const [limit, setLimit] = useState(searchParams.get("limit") || "9");
   const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
 
@@ -34,10 +35,14 @@ export default function Service() {
     suggestedPages.push(suggestedList.slice(i, i + itemsPerPage));
   }
   useEffect(() => {
-    fetch(`${API_URL}/api/services/categories`)
+    const catParams = new URLSearchParams();
+    if (searchQuery) catParams.append("q", searchQuery);
+    const catQuery = catParams.toString() ? `?${catParams.toString()}` : "";
+
+    fetch(`${API_URL}/api/services/categories${catQuery}`)
       .then((res) => res.json())
       .then((res) => {
-        if (res.success && res.data && res.data.length > 0) {
+        if (res.success && res.data) {
           const formatted = res.data.map((cat) => ({
             id: cat.category_id,
             alias: cat.alias,
@@ -45,6 +50,8 @@ export default function Service() {
             count: cat.count || 0,
           }));
           setCategories(formatted);
+        } else {
+          setCategories([]);
         }
       })
       .catch((err) => console.error("Lỗi tải danh mục:", err));
@@ -57,7 +64,7 @@ export default function Service() {
         }
       })
       .catch((err) => console.error("Lỗi tải dịch vụ gợi ý:", err));
-  }, []);
+  }, [searchQuery]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -67,6 +74,7 @@ export default function Service() {
     if (appliedPriceTo) params.append("priceTo", appliedPriceTo);
     if (limit) params.append("limit", limit);
     if (page) params.append("page", page);
+    if (searchQuery) params.append("q", searchQuery);
 
     fetch(`${API_URL}/api/services?${params.toString()}`)
       .then((res) => res.json())
@@ -74,7 +82,9 @@ export default function Service() {
         if (res.success && res.data) {
           setServices(res.data);
           setTotalServices(res.total || 0);
-          if (selectedCategory) {
+          if (searchQuery) {
+            setCurrentCategoryName(`Kết quả tìm kiếm cho "${searchQuery}"`);
+          } else if (selectedCategory) {
             const found = categories.find(
               (c) => c.alias === selectedCategory || c.id == selectedCategory,
             );
@@ -92,6 +102,7 @@ export default function Service() {
     appliedPriceTo,
     limit,
     page,
+    searchQuery,
     categories,
   ]);
 
@@ -102,6 +113,7 @@ export default function Service() {
     if (appliedPriceTo) params.priceTo = appliedPriceTo;
     if (limit !== "9") params.limit = limit;
     if (page > 1) params.page = String(page);
+    if (searchQuery) params.q = searchQuery;
     setSearchParams(params, { replace: true });
   }, [
     selectedCategory,
@@ -109,6 +121,7 @@ export default function Service() {
     appliedPriceTo,
     limit,
     page,
+    searchQuery,
     setSearchParams,
   ]);
 
@@ -155,7 +168,15 @@ export default function Service() {
           Trang chủ
         </Link>
         <span className="service-inline-4">›</span>
-        <span className="service-inline-5">{currentCategoryName}</span>
+        {searchQuery ? (
+          <>
+            <span className="service-inline-3">Từ khoá</span>
+            <span className="service-inline-4">›</span>
+            <span className="service-inline-5">"{searchQuery}"</span>
+          </>
+        ) : (
+          <span className="service-inline-5">{currentCategoryName}</span>
+        )}
       </div>
 
       <div className="service-inline-6">

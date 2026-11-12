@@ -39,6 +39,7 @@ export default function BrandPage() {
   ]);
 
   // Sidebar filters data
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
   const [categories, setCategories] = useState([]);
   const [selectedCategories, setSelectedCategories] = useState(
     searchParams.get("category")?.split(",").filter(Boolean) || [],
@@ -104,7 +105,7 @@ export default function BrandPage() {
         );
         setBrandInfo(currentBrand);
 
-        const brandQuery = `brand=${brandAlias}`;
+        const brandQuery = `brand=${brandAlias}${searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ""}`;
         const [catRes, skinRes, sizeRes, originRes] = await Promise.all([
           fetch(`${API_URL}/api/home/categories?${brandQuery}`),
           fetch(`${API_URL}/api/products/skintypes?${brandQuery}`),

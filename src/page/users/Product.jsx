@@ -28,6 +28,7 @@ export default function Product() {
   const [tempPrice, setTempPrice] = useState(["", ""]);
   const [limit, setLimit] = useState(searchParams.get("limit") || "10");
   const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
+  const searchQuery = searchParams.get("q") || '';
 
   const formatPriceInput = (val) => {
     if (!val) return "";
@@ -73,8 +74,9 @@ export default function Product() {
     if (sort) params.sort = sort;
     if (limit && limit !== "10") params.limit = limit;
     if (page && page > 1) params.page = page;
+    if (searchQuery) params.q = searchQuery;
     setSearchParams(params, { replace: true });
-  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page]);
+  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page, searchQuery]);
 
   // 2. FETCH CẢ DỮ LIỆU SẢN PHẨM, BRANDS, SKIN TYPES, SIZES, ORIGINS VÀ BEST SELLERS
   useEffect(() => {
@@ -104,20 +106,25 @@ export default function Product() {
         if (sort) queryParams.push(`sort=${encodeURIComponent(sort)}`);
         if (limit) queryParams.push(`limit=${limit}`);
         if (page) queryParams.push(`page=${page}`);
+        if (searchQuery) queryParams.push(`q=${encodeURIComponent(searchQuery)}`);
 
         const queryString = queryParams.length
           ? `?${queryParams.join("&")}`
           : "";
 
-        // Gọi đồng thời API: lấy sản phẩm, thương hiệu, loại da, dung tích, xuất xứ, bán chạy theo category nếu có
-        const categoryQuery = alias ? `?category=${encodeURIComponent(alias)}` : "";
+        // Gọi đồng thời API: lấy sản phẩm, thương hiệu, loại da, dung tích, xuất xứ, bán chạy theo category và searchQuery nếu có
+        const filterParams = new URLSearchParams();
+        if (alias) filterParams.append("category", alias);
+        if (searchQuery) filterParams.append("q", searchQuery);
+        const filterQuery = filterParams.toString() ? `?${filterParams.toString()}` : "";
+
         const [prodRes, brandRes, skinRes, sizeRes, originRes, bestRes] = await Promise.all([
           fetch(`${API_URL}/api/products${queryString}`),
-          fetch(`${API_URL}/api/products/brands${categoryQuery}`),
-          fetch(`${API_URL}/api/products/skintypes${categoryQuery}`),
-          fetch(`${API_URL}/api/products/sizes${categoryQuery}`),
-          fetch(`${API_URL}/api/products/origins${categoryQuery}`),
-          fetch(`${API_URL}/api/products/bestsellers${categoryQuery}`),
+          fetch(`${API_URL}/api/products/brands${filterQuery}`),
+          fetch(`${API_URL}/api/products/skintypes${filterQuery}`),
+          fetch(`${API_URL}/api/products/sizes${filterQuery}`),
+          fetch(`${API_URL}/api/products/origins${filterQuery}`),
+          fetch(`${API_URL}/api/products/bestsellers${filterQuery}`),
         ]);
 
         if (prodRes.ok) {
@@ -184,7 +191,7 @@ export default function Product() {
     return () => {
       active = false;
     };
-  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page]);
+  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page, searchQuery]);
 
   const categoryTitle =
     currentCategory?.categoryname ||
@@ -193,11 +200,18 @@ export default function Product() {
   const totalPages = Math.ceil(totalProducts / Number(limit)) || 1;
 
   return (
-    <main className="catalog-page">
+    <main className={`catalog-page ${searchQuery ? "catalog-page--search" : ""}`}>
       <div className="catalog-shell">
         <div className="catalog-crumb">
           <Link to="/">Trang chủ</Link>
-          {breadcrumbs.length > 0 ? (
+          {searchQuery ? (
+            <>
+              <span>{">"}</span>
+              <span>Từ khóa</span>
+              <span>{">"}</span>
+              <span>{searchQuery}</span>
+            </>
+          ) : breadcrumbs.length > 0 ? (
             breadcrumbs.map((crumb, idx) => {
               const isLast = idx === breadcrumbs.length - 1;
               return (
@@ -256,7 +270,9 @@ export default function Product() {
 
         <div className="catalog-heading">
           <h1>
-            {categoryTitle} ({totalProducts.toLocaleString("vi-VN")})
+            {searchQuery
+              ? `Kết quả tìm kiếm cho "${searchQuery}" (${totalProducts} sản phẩm)`
+              : `${categoryTitle} (${totalProducts.toLocaleString("vi-VN")})`}
           </h1>
           <div className="service-inline-32">
             <span className="service-inline-33">

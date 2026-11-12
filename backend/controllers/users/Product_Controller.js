@@ -1,6 +1,36 @@
 const pool = require("../../db");
 const splitFilter = (value) => String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
 
+const getSearchSuggestions = async (req, res) => {
+  try {
+    const q = (req.query.q || req.query.search || "").trim();
+    if (!q) {
+      return res.json([]);
+    }
+    const queryText = `%${q}%`;
+    const result = await pool.query(
+      `SELECT 
+        p.product_id, 
+        p.name, 
+        p.alias, 
+        p.imagemain AS image, 
+        p.price, 
+        p.pricesale AS price_sale,
+        b.brandname AS brand
+      FROM tbl_product p
+      LEFT JOIN tbl_brand b ON b.brand_id = p.brand_id
+      WHERE p.isactive = TRUE 
+        AND (p.name ILIKE $1 OR b.brandname ILIKE $1)
+      LIMIT 6;`,
+      [queryText]
+    );
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error in getSearchSuggestions:", error);
+    res.status(500).json({ message: "Lỗi server khi lấy gợi ý tìm kiếm" });
+  }
+};
+
 const getProducts = async (req, res) => {
   try {
     const {
@@ -13,6 +43,7 @@ const getProducts = async (req, res) => {
       maxPrice,
       sort,
       search,
+      q,
       page = 1,
       limit = 40,
     } = req.query;
@@ -76,11 +107,12 @@ const getProducts = async (req, res) => {
         `COALESCE(product.pricesale, product.price) <= $${paramIndex++}`,
       );
     }
-    if (search) {
-      values.push(`%${search}%`);
-      conditions.push(`(product.name ILIKE $${paramIndex} OR product.englishname ILIKE $${paramIndex})`);
-      paramIndex++;
-    }
+    const searchVal = q !== undefined && q !== null ? q : search;
+    values.push(searchVal || null);
+    conditions.push(
+      `($${paramIndex}::text IS NULL OR product.name ILIKE '%' || $${paramIndex} || '%' OR brand.brandname ILIKE '%' || $${paramIndex} || '%')`
+    );
+    paramIndex++;
 
     const whereClause = conditions.join(" AND ");
     const count = (
@@ -276,7 +308,7 @@ const getProductFilters = async (req, res) => {
 // Hàm lấy danh sách thương hiệu thuộc danh mục / điều kiện lọc đang chọn
 const getBrands = async (req, res) => {
   try {
-    const { category, brand } = req.query;
+    const { category, brand, q } = req.query;
     const values = [];
     let whereClause = "WHERE product.isactive = TRUE AND brand.isactive = TRUE";
 
@@ -286,7 +318,7 @@ const getBrands = async (req, res) => {
         WITH RECURSIVE category_tree AS (
           SELECT category_id
           FROM tbl_productcategory
-          WHERE isactive = TRUE AND (alias = $1 OR categoryname ILIKE $1)
+          WHERE isactive = TRUE AND (alias = $${values.length} OR categoryname ILIKE $${values.length})
           UNION
           SELECT child.category_id
           FROM tbl_productcategory child
@@ -302,6 +334,10 @@ const getBrands = async (req, res) => {
     if (brand) {
       values.push(brand);
       whereClause += ` AND EXISTS (SELECT 1 FROM tbl_brand b WHERE b.brand_id = product.brand_id AND (b.alias = $${values.length} OR b.brandname ILIKE $${values.length}))`;
+    }
+    if (q) {
+      values.push(`%${q}%`);
+      whereClause += ` AND product.name ILIKE $${values.length}`;
     }
 
     const sql = `
@@ -319,19 +355,20 @@ const getBrands = async (req, res) => {
       ${whereClause}
       GROUP BY brand.brand_id, brand.brandname, brand.alias, brand.logo, brand.description,
                brand.brandproductimage, brand.banner
+      HAVING COUNT(product.product_id) > 0
       ORDER BY brand.brandname ASC
     `;
 
     const result = await pool.query(sql, values);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error("Lỗi getBrands theo category:", err.message);
+    console.error("Lỗi getBrands theo category/q:", err.message);
     res.status(500).json({ success: false, message: err.message });
   }
 };
 const getSkinTypes = async (req, res) => {
   try {
-    const { category, brand } = req.query;
+    const { category, brand, q } = req.query;
     const values = [];
     let whereClause = "WHERE product.isactive = TRUE AND product.skintype IS NOT NULL AND product.skintype != ''";
 
@@ -341,7 +378,7 @@ const getSkinTypes = async (req, res) => {
         WITH RECURSIVE category_tree AS (
           SELECT category_id
           FROM tbl_productcategory
-          WHERE isactive = TRUE AND (alias = $1 OR categoryname ILIKE $1)
+          WHERE isactive = TRUE AND (alias = $${values.length} OR categoryname ILIKE $${values.length})
           UNION
           SELECT child.category_id
           FROM tbl_productcategory child
@@ -357,6 +394,10 @@ const getSkinTypes = async (req, res) => {
     if (brand) {
       values.push(brand);
       whereClause += ` AND EXISTS (SELECT 1 FROM tbl_brand b WHERE b.brand_id = product.brand_id AND (b.alias = $${values.length} OR b.brandname ILIKE $${values.length}))`;
+    }
+    if (q) {
+      values.push(`%${q}%`);
+      whereClause += ` AND product.name ILIKE $${values.length}`;
     }
 
     const sql = `
@@ -366,19 +407,20 @@ const getSkinTypes = async (req, res) => {
       FROM tbl_product product
       ${whereClause}
       GROUP BY product.skintype
+      HAVING COUNT(product.product_id) > 0
       ORDER BY product.skintype ASC
     `;
 
     const result = await pool.query(sql, values);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error("Lỗi getSkinTypes theo category:", err.message);
+    console.error("Lỗi getSkinTypes theo category/q:", err.message);
     res.status(500).json({ success: false, message: err.message });
   }
 };
 const getSizes = async (req, res) => {
   try {
-    const { category, brand } = req.query;
+    const { category, brand, q } = req.query;
     const values = [];
     let whereClause = "WHERE product.isactive = TRUE AND product.size IS NOT NULL AND product.size != ''";
 
@@ -388,7 +430,7 @@ const getSizes = async (req, res) => {
         WITH RECURSIVE category_tree AS (
           SELECT category_id
           FROM tbl_productcategory
-          WHERE isactive = TRUE AND (alias = $1 OR categoryname ILIKE $1)
+          WHERE isactive = TRUE AND (alias = $${values.length} OR categoryname ILIKE $${values.length})
           UNION
           SELECT child.category_id
           FROM tbl_productcategory child
@@ -405,6 +447,10 @@ const getSizes = async (req, res) => {
       values.push(brand);
       whereClause += ` AND EXISTS (SELECT 1 FROM tbl_brand b WHERE b.brand_id = product.brand_id AND (b.alias = $${values.length} OR b.brandname ILIKE $${values.length}))`;
     }
+    if (q) {
+      values.push(`%${q}%`);
+      whereClause += ` AND product.name ILIKE $${values.length}`;
+    }
 
     const sql = `
       SELECT 
@@ -413,20 +459,21 @@ const getSizes = async (req, res) => {
       FROM tbl_product product
       ${whereClause}
       GROUP BY product.size
+      HAVING COUNT(product.product_id) > 0
       ORDER BY product.size ASC
     `;
 
     const result = await pool.query(sql, values);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error("Lỗi getSizes theo category:", err.message);
+    console.error("Lỗi getSizes theo category/q:", err.message);
     res.status(500).json({ success: false, message: err.message });
   }
 };
 
 const getOrigins = async (req, res) => {
   try {
-    const { category } = req.query;
+    const { category, brand, q } = req.query;
     const values = [];
     let whereClause = "WHERE product.isactive = TRUE AND product.origin IS NOT NULL AND product.origin != ''";
 
@@ -436,7 +483,7 @@ const getOrigins = async (req, res) => {
         WITH RECURSIVE category_tree AS (
           SELECT category_id
           FROM tbl_productcategory
-          WHERE isactive = TRUE AND (alias = $1 OR categoryname ILIKE $1)
+          WHERE isactive = TRUE AND (alias = $${values.length} OR categoryname ILIKE $${values.length})
           UNION
           SELECT child.category_id
           FROM tbl_productcategory child
@@ -449,6 +496,14 @@ const getOrigins = async (req, res) => {
           AND m.category_id IN (SELECT category_id FROM category_tree)
       )`;
     }
+    if (brand) {
+      values.push(brand);
+      whereClause += ` AND EXISTS (SELECT 1 FROM tbl_brand b WHERE b.brand_id = product.brand_id AND (b.alias = $${values.length} OR b.brandname ILIKE $${values.length}))`;
+    }
+    if (q) {
+      values.push(`%${q}%`);
+      whereClause += ` AND product.name ILIKE $${values.length}`;
+    }
 
     const sql = `
       SELECT 
@@ -457,13 +512,14 @@ const getOrigins = async (req, res) => {
       FROM tbl_product product
       ${whereClause}
       GROUP BY product.origin
+      HAVING COUNT(product.product_id) > 0
       ORDER BY product.origin ASC
     `;
 
     const result = await pool.query(sql, values);
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error("Lỗi getOrigins theo category:", err.message);
+    console.error("Lỗi getOrigins theo category/brand/q:", err.message);
     res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -471,7 +527,7 @@ const getOrigins = async (req, res) => {
 
 const getBestSellerProducts = async (req, res) => {
   try {
-    const { category, limit = 6 } = req.query;
+    const { category, q, limit = 6 } = req.query;
     const values = [];
     let whereClause = "WHERE product.isactive = TRUE";
 
@@ -481,7 +537,7 @@ const getBestSellerProducts = async (req, res) => {
         WITH RECURSIVE category_tree AS (
           SELECT category_id
           FROM tbl_productcategory
-          WHERE isactive = TRUE AND (alias = $1 OR categoryname ILIKE $1)
+          WHERE isactive = TRUE AND (alias = $${values.length} OR categoryname ILIKE $${values.length})
           UNION
           SELECT child.category_id
           FROM tbl_productcategory child
@@ -493,6 +549,10 @@ const getBestSellerProducts = async (req, res) => {
         WHERE m.product_id = product.product_id
           AND m.category_id IN (SELECT category_id FROM category_tree)
       )`;
+    }
+    if (q) {
+      values.push(`%${q}%`);
+      whereClause += ` AND product.name ILIKE $${values.length}`;
     }
 
     const sql = `
@@ -525,5 +585,6 @@ module.exports = {
   getSkinTypes, 
   getSizes, 
   getOrigins, 
-  getBestSellerProducts 
+  getBestSellerProducts,
+  getSearchSuggestions,
 };

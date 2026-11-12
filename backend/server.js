@@ -18,6 +18,9 @@ app.use('/api/user', userAuthRoutes);
 const userInformationRoutes = require('./routes/users/UserInformation_Route');
 app.use('/api/user', userInformationRoutes);
 
+const searchRoutes = require('./routes/users/Search_Route');
+app.use('/api/search', searchRoutes);
+
 const homeRoutes = require('./routes/users/Home_Route');
 app.use('/api/home', homeRoutes);
 

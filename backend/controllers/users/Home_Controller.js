@@ -73,7 +73,7 @@ const getHomeData = async (req, res) => {
 
 const getHomeCategories = async (req, res) => {
   try {
-    const { brand } = req.query;
+    const { brand, q } = req.query;
     let query = `
       SELECT 
         c.category_id AS "Category_ID", 
@@ -89,8 +89,13 @@ const getHomeCategories = async (req, res) => {
     const params = [];
 
     if (brand) {
-      query += ` AND p.brand_id = (SELECT brand_id FROM tbl_brand WHERE alias = $1 OR brandname = $1 OR brand_id::text = $1 LIMIT 1)`;
       params.push(brand);
+      query += ` AND p.brand_id = (SELECT brand_id FROM tbl_brand WHERE alias = $${params.length} OR brandname = $${params.length} OR brand_id::text = $${params.length} LIMIT 1)`;
+    }
+
+    if (q) {
+      params.push(`%${q}%`);
+      query += ` AND p.name ILIKE $${params.length}`;
     }
 
     query += `

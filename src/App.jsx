@@ -92,6 +92,7 @@ function App() {
              <Route path="brands/:brandAlias" element={<BrandDetail />} />
 
             <Route path="user/home" element={<Home />} />
+            <Route path="products" element={<Product />} />
             <Route path="user/categories/:alias" element={<Product />} />
             <Route path="products/:alias" element={<ProductDetail />} />
             <Route path="user/clinic-services" element={<Service />} />
