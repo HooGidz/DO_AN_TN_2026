@@ -60,7 +60,9 @@ import Home from './page/users/Home.jsx';
 import Product from './page/users/Product.jsx';
 import ProductDetail from './page/users/ProductDetail.jsx';
 import Service from './page/users/Service.jsx';
-import Brand from './page/users/Brand.jsx';
+import BrandDetail from './page/users/BrandDetail.jsx';
+import BrandListPage from './page/users/BrandListPage.jsx';
+
 
 import PriceService from './page/users/PriceService.jsx';
 import ServiceDetail from './page/users/ServiceDetail.jsx';
@@ -83,9 +85,11 @@ function App() {
           <Route element={<UserLayout />}>
             <Route index element={<Home />} />
             <Route path="user" element={<Home />} />
-             <Route path="thuong-hieu/:brandAlias" element={<Brand />} />
-             <Route path="brand/:brandAlias" element={<Brand />} />
-             <Route path="brands/:brandAlias" element={<Brand />} />
+             <Route path="user/brands" element={<BrandListPage />} />
+             <Route path="user/thuong-hieu" element={<BrandListPage />} />
+             <Route path="user/brands/:brandAlias" element={<BrandDetail />} />
+             <Route path="brand/:brandAlias" element={<BrandDetail />} />
+             <Route path="brands/:brandAlias" element={<BrandDetail />} />
 
             <Route path="user/home" element={<Home />} />
             <Route path="user/categories/:alias" element={<Product />} />

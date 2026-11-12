@@ -690,7 +690,7 @@ function Home_2() {
         <section className="home2-panel home2-shell" id="home2-brands">
           <div className="home2-section-head">
             <h2>Thương hiệu</h2>
-            {/* <a href="#home2-products">Xem tất cả ›</a> */}
+            <a href="/user/brands">Xem tất cả </a>
           </div>
           {featuredBrands.length || otherBrands.length ? (
             <div
@@ -710,7 +710,7 @@ function Home_2() {
                     <Link
                       className="home2-brand-tile home2-brand-tile--feature"
                       key={name}
-                      to={`/thuong-hieu/${name}`}
+                      to={`/user/brands/${name}`}
                       aria-label={name}
                     >
                       {brandProductImage ? (
@@ -747,7 +747,7 @@ function Home_2() {
                       <Link
                         className="home2-brand-tile"
                         key={name}
-                        to={`/thuong-hieu/${name}`}
+                        to={`/user/brands/${name}`}
                         aria-label={name}
                       >
                         {brandProductImage ? (

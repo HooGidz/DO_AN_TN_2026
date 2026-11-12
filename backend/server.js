@@ -52,6 +52,9 @@ app.use('/api/user-addresses', userAddressesRoutes);
 const wishlistRoutes = require('./routes/users/Wishlist_Route');
 app.use('/api/wishlist', wishlistRoutes);
 
+const userBrandRoutes = require('./routes/users/Brand_Route');
+app.use('/api/brands', userBrandRoutes);
+
 
 app.use('/api/product-qa', userProductQaRoutes);
 

@@ -130,18 +130,20 @@ export default function WishlistPage() {
                 </div>
                 {wishlist.map((item) => {
                   const isInStock = item.stock_quantity > 0;
+                  const isService = item.item_type === 'service';
+                  const detailLink = isService ? `/user/clinic-services/${item.alias}` : `/products/${item.alias}`;
                   return (
-                    <div className="wishlist-item-row" key={item.wishlist_id || item.product_id}>
+                    <div className="wishlist-item-row" key={item.wishlist_id || item.product_id || item.service_id}>
                       <div className="wishlist-product-info">
                         <img src={getImageUrl(item.image)} alt={item.name} className="wishlist-product-thumb" />
                         <div className="wishlist-product-details">
-                          <Link to={`/products/${item.alias}`} className="wishlist-brand-name">{item.brand}</Link>
-                          <Link to={`/products/${item.alias}`} className="wishlist-product-name">{item.name}</Link>
+                          <Link to={detailLink} className="wishlist-brand-name">{item.brand}</Link>
+                          <Link to={detailLink} className="wishlist-product-name">{item.name}</Link>
                         </div>
                       </div>
-                      <div className="wishlist-date">{item.createddate || "11/11/2026"}</div>
+                      <div className="wishlist-date">{item.createddate || item.updated_at || "11/11/2026"}</div>
                       <div className={`wishlist-status ${isInStock ? "in-stock" : "out-of-stock"}`}>
-                        {isInStock ? <><span>✓</span> Còn hàng</> : <><span>✕</span> Hết hàng</>}
+                        {isInStock ? <><span>✓</span> {isService ? "Hoạt động" : "Còn hàng"}</> : <><span>✕</span> {isService ? "Ngừng hoạt động" : "Hết hàng"}</>}
                       </div>
                       <div className="wishlist-price-box">
                         <div className="wishlist-price-sale">{formatVND(item.price)}</div>
@@ -149,10 +151,27 @@ export default function WishlistPage() {
                       </div>
                       <div className="wishlist-actions">
                         <div className="wishlist-actions-top">
-                          <Link to={`/products/${item.alias}`} className="wishlist-detail-link">Xem chi tiết</Link>
+                          <Link to={detailLink} className="wishlist-detail-link">Xem chi tiết</Link>
                           <button type="button" className="wishlist-delete-btn" onClick={() => handleRemoveWishlist(item.wishlist_id)}><svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
                         </div>
-                        <button type="button" className="wishlist-add-cart-btn" disabled={!isInStock} onClick={() => handleAddToCartItem(item)}>Thêm vào giỏ hàng</button>
+                        {isService ? (
+                          <button 
+                            type="button" 
+                            className="wishlist-add-cart-btn" 
+                            onClick={() => navigate(detailLink)}
+                          >
+                            Đặt lịch hẹn
+                          </button>
+                        ) : (
+                          <button 
+                            type="button" 
+                            className="wishlist-add-cart-btn" 
+                            disabled={!isInStock} 
+                            onClick={() => handleAddToCartItem(item)}
+                          >
+                            Thêm vào giỏ hàng
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
