@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import AccountSidebar from "../../component/AccountSidebar";
 import { useCart } from "../../context/CartContext";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
@@ -180,6 +181,11 @@ export default function WishlistPage() {
             )}
           </div>
         </main>
+      </div>
+
+      {/* SẢN PHẨM ĐÃ XEM GẦN ĐÂY */}
+      <div className="account-card" style={{ marginTop: '20px' }}>
+        <RecentlyViewedProducts />
       </div>
     </div>
   );

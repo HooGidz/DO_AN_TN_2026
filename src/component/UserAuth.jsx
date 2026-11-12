@@ -151,9 +151,9 @@ function UserAuth({
 
       if (result?.token) {
         // Save to js-cookie with 1 hour expiration (expires: 1/24), path: '/', sameSite: 'Lax'
-        Cookies.set("userToken", result.token, { expires: 1/24, path: '/', sameSite: 'Lax' });
+        Cookies.set("userToken", result.token, { expires: 24/24, path: '/', sameSite: 'Lax' });
         if (result.user) {
-          Cookies.set("hogi_user", JSON.stringify(result.user), { expires: 1/24, path: '/', sameSite: 'Lax' });
+          Cookies.set("hogi_user", JSON.stringify(result.user), { expires: 24/24, path: '/', sameSite: 'Lax' });
         }
         localStorage.removeItem("userToken");
         localStorage.removeItem("hogi_user");

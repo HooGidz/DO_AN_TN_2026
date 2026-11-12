@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -529,6 +530,9 @@ export default function Service() {
             ›
           </button>
         )}
+      </div>
+      <div style={{ marginTop: '30px'}}>
+        <RecentlyViewedProducts />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import Cookies from "js-cookie";
 import AccountSidebar from "../../component/AccountSidebar";
 import { clearUserAuth, getUserToken } from "../../utils/auth";
 
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
 export default function ProfileInfoPage() {
@@ -480,6 +481,10 @@ export default function ProfileInfoPage() {
             </div>
           </div>
         </main>
+      </div>
+      {/* SẢN PHẨM ĐÃ XEM GẦN ĐÂY */}
+      <div className="account-card" style={{ marginTop: '20px' }}>
+        <RecentlyViewedProducts />
       </div>
     </div>
   );

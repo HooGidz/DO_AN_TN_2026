@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AccountSidebar from "../../component/AccountSidebar";
 import { useCart } from "../../context/CartContext";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 export default function AccountManagementPage() {
   const { user } = useCart();
@@ -114,6 +115,10 @@ export default function AccountManagementPage() {
             </div>
           </div>
         </main>
+      </div>
+      {/* SẢN PHẨM ĐÃ XEM GẦN ĐÂY */}
+      <div className="account-card" style={{ marginTop: '20px' }}>
+        <RecentlyViewedProducts />
       </div>
     </div>
   );

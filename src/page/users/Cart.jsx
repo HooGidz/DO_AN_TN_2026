@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(
   /\/+$/,
@@ -282,7 +283,7 @@ export default function Cart() {
           <section className="recently-viewed">
             <h2>Có thể bạn thích</h2>
             <div className="recent-grid">
-              {suggestedProducts.slice(0, 4).map((product) => (
+              {suggestedProducts.slice(0, 6).map((product) => (
                 <Link
                   to={`/products/${product.alias}`}
                   key={product.product_id}
@@ -299,6 +300,9 @@ export default function Cart() {
             </div>
           </section>
         )}
+        <div style={{ marginTop: '30px' }}>
+          <RecentlyViewedProducts />
+        </div>
       </div>
     </main>
   );

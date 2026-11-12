@@ -3,6 +3,7 @@ import Cookies from "js-cookie";
 import { Children, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import RecentlyViewedProducts, { saveRecentlyViewedProduct } from "../../component/RecentlyViewedProducts";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -245,6 +246,9 @@ function ProductDetail() {
               loadedProduct?.imagemain ||
               "",
           );
+          if (loadedProduct) {
+            saveRecentlyViewedProduct(loadedProduct);
+          }
         }
       } catch (requestError) {
         if (active) {
@@ -780,6 +784,7 @@ function ProductDetail() {
             <ClinicServiceWidgetList
               services={clinicServices}
               formatPrice={formatPrice}
+
             />
           </aside>
         </div>

@@ -174,7 +174,7 @@ export const CartProvider = ({ children }) => {
             avatar_url: data.user.avatar_url || data.user.avatar || "",
           };
           setUser(currentUser);
-          Cookies.set("hogi_user", JSON.stringify(currentUser), { expires: 1/24, path: '/', sameSite: 'Lax' });
+          Cookies.set("hogi_user", JSON.stringify(currentUser), { expires: 24/24, path: '/', sameSite: 'Lax' });
         } else {
           logout();
           return;

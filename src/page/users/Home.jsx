@@ -1,6 +1,8 @@
 import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
+
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -1033,7 +1035,9 @@ function Home_2() {
             </div>
           )}
         </section>
-
+        <div className="account-card">
+         <RecentlyViewedProducts />
+        </div>
         <nav
           className="home2-category-nav"
           aria-label="Điều hướng danh mục sản phẩm"

@@ -1493,7 +1493,7 @@
   top: 100%;
   left: 50%;
   display: grid;
-  width: min(calc(100vw - 32px), 1200px);
+  width: min(calc(100vw - 32px), 1280px);
   max-height: min(72vh, 590px);
   grid-template-columns: minmax(185px, 220px) minmax(0, 1fr) minmax(
       165px,
@@ -2712,7 +2712,7 @@
 }
 
 .home2-deals__rail .home2-add-cart:hover {
-  background: var(--home2-green);
+  background: #287454;
 }
 
 .home2-deals__rail .home2-add-cart:hover span {
@@ -3553,7 +3553,7 @@
   background: rgb(255 255 255 / 96%);
   backdrop-filter: blur(10px);
   width: 100%;
-  max-width: 1280px; /* Ho?c d? r?ng t?i da chung c?a trang web b?n d?t, v� d? 1200px / 1280px */
+  max-width: 1280px; /* Ho?c d? r?ng t?i da chung c?a trang web b?n d?t, v� d? 1280px / 1280px */
   margin-left: auto; /* Can gi?a khung */
   margin-right: auto; /* Can gi?a khung */
   box-sizing: border-box;
@@ -7096,7 +7096,7 @@
 /* Service page */
 .service-page {
   padding-bottom: 40px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 .service-breadcrumb {
@@ -7488,7 +7488,7 @@
 /* Service page inline styles */
 .service-inline-1 {
   padding-bottom: 40px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 .service-inline-2 {
@@ -8058,7 +8058,7 @@ div[class*="service-inline-38"] {
   color: #333;
 }
 .price-list-container {
-  width: min(1200px, calc(100% - 32px));
+  width: min(1280px, calc(100% - 32px));
   margin: 0 auto;
 }
 .price-breadcrumb {
@@ -9454,7 +9454,7 @@ div[class*="service-inline-38"] {
   color: #fff;
 }
 .checkout-container {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 24px auto 0;
   padding: 0 16px;
   display: grid;
@@ -10584,7 +10584,7 @@ div[class*="service-inline-38"] {
 .my-orders-container {
   display: flex;
   gap: 20px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 15px;
 }
@@ -11045,7 +11045,7 @@ div[class*="service-inline-38"] {
 }
 
 .order-detail-breadcrumb {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px 15px;
   display: flex;
@@ -11073,7 +11073,7 @@ div[class*="service-inline-38"] {
 }
 
 .order-detail-container {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 15px;
   display: flex;
@@ -11535,7 +11535,7 @@ div[class*="service-inline-38"] {
 }
 
 .account-mgmt-breadcrumb {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px 15px;
   display: flex;
@@ -11565,9 +11565,8 @@ div[class*="service-inline-38"] {
 .account-mgmt-container {
   display: flex;
   gap: 20px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 0 15px;
   box-sizing: border-box;
 }
 
@@ -11604,9 +11603,11 @@ div[class*="service-inline-38"] {
   background: #ffffff;
   border-radius: 12px;
   border: 1px solid #f3f4f6;
-  padding: 20px;
   margin-bottom: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .account-card-title {
@@ -11867,7 +11868,7 @@ div[class*="service-inline-38"] {
 }
 
 .user-address-breadcrumb {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px 15px;
   display: flex;
@@ -11896,9 +11897,9 @@ div[class*="service-inline-38"] {
 .user-address-container {
   display: flex;
   gap: 20px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 0 15px;
+
   box-sizing: border-box;
 }
 
@@ -12479,7 +12480,7 @@ div[class*="service-inline-38"] {
 }
 
 .profile-page-breadcrumb {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px 15px;
   display: flex;
@@ -12502,9 +12503,8 @@ div[class*="service-inline-38"] {
 .profile-page-container {
   display: flex;
   gap: 20px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 0 15px;
   box-sizing: border-box;
 }
 
@@ -13077,7 +13077,7 @@ div[class*="service-inline-38"] {
   font-size: 14px;
   color: #6b7280;
   padding: 16px 24px;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
@@ -13860,7 +13860,7 @@ div[class*="service-inline-38"] {
 ********** LIST BRANDS****************
 ****************************************************** */
 .brand-list-page {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 20px 16px 40px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -14067,4 +14067,129 @@ div[class*="service-inline-38"] {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* *************************************************
+************* SẢN PHẨM GẦN ĐÂY*******************
+********************************************* */
+.recently-viewed-section {
+  width: 100%;
+  margin: 12px 0;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+.recently-viewed-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #287454 !important;
+  margin-bottom: 24px !important;
+}
+
+.recently-viewed-slider-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/* Track chứa các thẻ sản phẩm - ÉP DÀN HÀNG NGANG KHÔNG XUỐNG DÒNG */
+.recently-viewed-track {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  width: 100%;
+  padding: 8px 24px;
+  /* Ẩn scrollbar thô */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.recently-viewed-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Ép thẻ .home2-product-card giữ chiều rộng cố định khi xếp hàng ngang */
+.recently-viewed-track .home2-product-card {
+  flex: 0 0 210px !important; /* Cố định width mỗi card ~210px */
+  width: 210px !important;
+  max-width: 210px !important;
+  box-sizing: border-box;
+}
+
+/* Nút cuộn 2 bên */
+.recent-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #374151;
+  cursor: pointer;
+  z-index: 10;
+  transition: all 0.2s ease;
+}
+
+.recent-nav-btn.prev-btn {
+  left: -18px;
+}
+
+.recent-nav-btn.next-btn {
+  right: -18px;
+}
+
+.recent-nav-btn:hover {
+  background: #1b6e43;
+  color: #ffffff;
+  border-color: #1b6e43;
+}
+
+.home2-product-card__price-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.home2-product-card__price {
+  color: #dc5c35;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.home2-product-card__original-price {
+  color: #9ba39e;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+
+.home2-product-card__btn-cart {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid #1b6e43;
+  border-radius: 6px;
+  background: #f3faf6;
+  color: #287454;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.home2-product-card__btn-cart:hover {
+  background: #287454;
+  color: #ffffff;
 }

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -510,6 +511,9 @@ export default function Product() {
             ))}
           </div>
         </section> */}
+        <div style={{ marginTop: '30px' }}>
+          <RecentlyViewedProducts />
+        </div>
       </div>
     </main>
   );
