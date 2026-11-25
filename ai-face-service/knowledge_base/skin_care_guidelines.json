@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "aad_acne_skin_care_2022",
+      "title": "6 skin care habits that can clear acne",
+      "organization": "American Academy of Dermatology (AAD)",
+      "publication_date": "2022-11-16",
+      "date_note": "Trang nguồn ghi ngày cập nhật; ngày xuất bản đầu tiên không được nêu.",
+      "last_updated": "2022-11-16",
+      "kb_reviewed_at": "2026-11-25",
+      "origin": "Trang thông tin bệnh nhân chính thức của AAD.",
+      "url": "https://www.aad.org/public/diseases/acne/skin-care/tips"
+    },
+    {
+      "id": "niams_acne_2023",
+      "title": "Acne",
+      "organization": "National Institute of Arthritis and Musculoskeletal and Skin Diseases (NIAMS), U.S. NIH",
+      "publication_date": "2023-07",
+      "date_note": "Trang nguồn ghi ngày rà soát gần nhất; ngày xuất bản đầu tiên không được nêu.",
+      "last_updated": "2023-07",
+      "kb_reviewed_at": "2026-11-25",
+      "origin": "Trang thông tin sức khỏe chính thức của NIAMS thuộc Viện Y tế Quốc gia Hoa Kỳ.",
+      "url": "https://www.niams.nih.gov/health-topics/acne"
+    },
+    {
+      "id": "aad_acne_care_guideline_2024",
+      "title": "Guidelines of care for the management of acne vulgaris",
+      "organization": "American Academy of Dermatology; Journal of the American Academy of Dermatology",
+      "publication_date": "2024-05",
+      "date_note": "Ngày xuất bản bản in theo metadata Crossref, tập 90, số 5.",
+      "last_updated": "2024-05",
+      "kb_reviewed_at": "2026-11-25",
+      "origin": "Hướng dẫn chuyên môn của AAD, xuất bản trên JAAD; DOI 10.1016/j.jaad.2023.12.017.",
+      "url": "https://doi.org/10.1016/j.jaad.2023.12.017"
+    }
+  ],
+  "chunks": [
+    {
+      "id": "aad_gentle_cleansing",
+      "source_id": "aad_acne_skin_care_2022",
+      "topic": "acne_skin_care",
+      "keywords": ["acne", "mụn", "rửa mặt", "làm sạch", "cleanser", "sweating", "mồ hôi", "scrub", "chà xát", "kích ứng"],
+      "content": "AAD khuyên rửa mặt nhẹ nhàng tối đa hai lần mỗi ngày và sau khi đổ mồ hôi; chọn sản phẩm làm sạch dịu nhẹ, không mài mòn, dùng đầu ngón tay và tránh chà xát vì có thể gây kích ứng."
+    },
+    {
+      "id": "aad_gentle_products",
+      "source_id": "aad_acne_skin_care_2022",
+      "topic": "acne_skin_care",
+      "keywords": ["acne", "mụn", "sản phẩm", "products", "alcohol-free", "cồn", "astringent", "toner", "exfoliant", "tẩy da chết", "kích ứng", "khô da"],
+      "content": "AAD khuyên ưu tiên sản phẩm chăm sóc dịu nhẹ và không cồn; các chất làm se, toner và sản phẩm tẩy da chết có thể gây khô hoặc kích ứng, khiến tình trạng mụn trông tệ hơn."
+    },
+    {
+      "id": "aad_avoid_picking",
+      "source_id": "aad_acne_skin_care_2022",
+      "topic": "acne_skin_care",
+      "keywords": ["acne", "mụn", "nặn", "sờ", "pick", "pop", "squeeze", "sẹo", "thâm"],
+      "content": "AAD khuyên tránh sờ, nặn hoặc bóp mụn; việc này có thể làm mụn lâu lành hơn và tăng nguy cơ sẹo hoặc đốm thâm."
+    },
+    {
+      "id": "aad_sun_protection",
+      "source_id": "aad_acne_skin_care_2022",
+      "topic": "acne_skin_care",
+      "keywords": ["acne", "mụn", "sun", "nắng", "sunscreen", "kem chống nắng", "spf", "non-comedogenic", "cháy nắng"],
+      "content": "AAD khuyên tránh nhuộm da và bảo vệ da khi ở ngoài trời bằng bóng râm, quần áo chống nắng và kem chống nắng phổ rộng, kháng nước SPF 30 trở lên; người dễ nổi mụn có thể tìm nhãn không gây bít tắc lỗ chân lông."
+    },
+    {
+      "id": "niams_blackheads",
+      "source_id": "niams_acne_2023",
+      "topic": "blackheads",
+      "keywords": ["blackheads", "mụn đầu đen", "comedones", "đầu đen"],
+      "content": "NIAMS giải thích mụn đầu đen là nang lông bị bít tắc mở ra bề mặt; màu sẫm xuất hiện do chất bã nhờn đổi màu khi tiếp xúc với không khí, không phải vì da bẩn."
+    },
+    {
+      "id": "niams_possible_worsening_factors",
+      "source_id": "niams_acne_2023",
+      "topic": "acne_factors",
+      "keywords": ["acne", "mụn", "diet", "chế độ ăn", "stress", "căng thẳng", "pressure", "ma sát"],
+      "content": "NIAMS nêu chế độ ăn, căng thẳng, áp lực hoặc ma sát và một số yếu tố môi trường không được xem là nguyên nhân gây mụn trong nội dung này, dù một số yếu tố có thể làm mụn nặng hơn; vai trò của thức ăn vẫn đang được nghiên cứu."
+    },
+    {
+      "id": "aad_clinician_treatment_boundary",
+      "source_id": "aad_acne_care_guideline_2024",
+      "topic": "clinician_treatment",
+      "keywords": ["acne treatment", "điều trị mụn", "thuốc", "medication", "prescription", "kê đơn", "bác sĩ", "dermatologist"],
+      "content": "Hướng dẫn AAD 2024 là hướng dẫn chăm sóc chuyên môn về quản lý mụn. Hệ thống này không lựa chọn hoặc đề xuất thuốc hay phác đồ từ hướng dẫn; câu hỏi về lựa chọn điều trị cần được trao đổi với bác sĩ da liễu."
+    }
+  ]
+}

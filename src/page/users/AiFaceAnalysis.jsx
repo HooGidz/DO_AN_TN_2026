@@ -1,8 +1,73 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import axios from "axios";
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const REQUEST_TIMEOUT_MS = 180000;
+const SUPPORTED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+const skinAttributeLabels = {
+  "Acne Severity": "Mức độ mụn",
+  Blackheads: "Mụn đầu đen",
+  Whiteheads: "Mụn đầu trắng",
+  "Open Pores": "Lỗ chân lông to",
+  "Excessive Oil": "Da tiết nhiều dầu",
+  "Skin Irritation": "Kích ứng da",
+  "Skin Sensitivity": "Độ nhạy cảm của da",
+  "Redness Severity": "Mức độ đỏ da",
+  "Fine Line Around Eyes": "Nếp nhăn nhỏ quanh mắt",
+  "Eye Puffiness": "Bọng mắt",
+  "Dark Circles Around Eyes": "Quầng thâm mắt",
+  "Wrinkles on Forehead": "Nếp nhăn trán",
+  "Skin Elasticity (5-not elastic at all)": "Mức độ kém đàn hồi của da",
+  "Dehydration (5-very dehydrated)": "Mức độ mất nước của da",
+  "Dark Spots": "Đốm sẫm màu",
+  "Post-Acne Marks": "Thâm sau mụn",
+  "Uneven Skin": "Da không đều màu",
+  Freckles: "Tàn nhang",
+};
+
+function validateImageFile(file) {
+  if (!file || !SUPPORTED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    return "Định dạng không hợp lệ. Vui lòng chọn ảnh JPG, PNG hoặc WebP.";
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return "Dung lượng ảnh tối đa là 5MB.";
+  }
+  return "";
+}
+
+function getRequestErrorMessage(error) {
+  const status = error.response?.status;
+  const detail = error.response?.data?.detail;
+  const serverMessage =
+    typeof detail === "string" ? detail : detail?.message;
+
+  if (status === 413) return "Dung lượng ảnh vượt quá giới hạn 5MB.";
+  if (status === 400) {
+    return serverMessage || "Ảnh không hợp lệ hoặc không thể giải mã.";
+  }
+  if (status === 422) {
+    return serverMessage || "Thông tin gửi lên không hợp lệ.";
+  }
+  if (
+    error.code === "ECONNABORTED" ||
+    error.code === "ETIMEDOUT" ||
+    /timeout/i.test(error.message || "")
+  ) {
+    return "Yêu cầu phân tích đã hết thời gian chờ. Vui lòng thử lại.";
+  }
+  return (
+    serverMessage ||
+    error.message ||
+    "Không thể kết nối tới AI Face Service."
+  );
+}
+
 export default function AiFaceAnalysis() {
-  const [textImg, setTextImg] = useState(null);
   const [textPreview, setTextPreview] = useState(null);
   const [textLoading, setTextLoading] = useState(false);
   const [textResult, setTextResult] = useState(null);
@@ -13,15 +78,20 @@ export default function AiFaceAnalysis() {
   const [acneLoading, setAcneLoading] = useState(false);
   const [acneResult, setAcneResult] = useState(null);
   const [acneError, setAcneError] = useState("");
-  const [imageReady, setImageReady] = useState(false);
+  const [skinAnalysisResult, setSkinAnalysisResult] = useState(null);
+  const [analysisMode, setAnalysisMode] = useState(null);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const textRequestRef = useRef(false);
+  const analysisRequestRef = useRef(false);
   const [streamActive, setStreamActive] = useState(false);
   const [liveStatus, setLiveStatus] = useState("Camera chưa bật.");
   const [capturedFrame, setCapturedFrame] = useState(null);
 
-  const API_BASE = "http://localhost:8000";
+  const API_BASE = (
+    import.meta.env.VITE_AI_FACE_API_URL || "http://localhost:8000"
+  ).replace(/\/+$/, "");
 
   const regionsList = [
     { key: "forehead", label: "Trán" },
@@ -50,21 +120,42 @@ export default function AiFaceAnalysis() {
     }
   };
 
+  const normalizeRegionName = (name) => {
+    const normalized = String(name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/_/g, "-")
+      .replace(/\s+/g, "-");
+    return normalized === "fore-head" ? "forehead" : normalized;
+  };
+
   const handleTextFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setTextError("Dung lượng file tối đa là 5MB.");
-        return;
-      }
-      setTextError("");
-      setTextImg(file);
-      setTextPreview(URL.createObjectURL(file));
-      analyzeText(file);
+    if (textRequestRef.current || analysisRequestRef.current) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setTextError(validationError);
+      return;
     }
+
+    setTextError("");
+    setTextPreview(URL.createObjectURL(file));
+    setAnalysisMode("overview");
+    setTextResult(null);
+    setAcneResult(null);
+    setSkinAnalysisResult(null);
+    setAcneError("");
+    setAcneImg(null);
+    setAcnePreview(null);
+    runFullAnalysis(file);
+    analyzeText(file);
   };
 
   const analyzeText = async (file) => {
+    if (textRequestRef.current) return;
+    textRequestRef.current = true;
     setTextLoading(true);
     setTextResult(null);
     const formData = new FormData();
@@ -72,95 +163,211 @@ export default function AiFaceAnalysis() {
 
     try {
       const res = await axios.post(
-        `${API_BASE}/api/v1/step1/analyze?include_debug=true`,
+        `${API_BASE}/api/v1/step1/analyze`,
         formData,
         {
-          headers: { "Content-Type": "multipart/form-data" },
+          timeout: REQUEST_TIMEOUT_MS,
         },
       );
       setTextResult(res.data);
     } catch (err) {
-      setTextError(
-        err.response?.data?.detail || "Lỗi kết nối tới backend FastAPI.",
-      );
+      setTextError(getRequestErrorMessage(err));
     } finally {
+      textRequestRef.current = false;
       setTextLoading(false);
     }
   };
 
   const handleAcneFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setAcneError("Dung lượng file tối đa là 5MB.");
-        return;
-      }
-      setAcneError("");
-      setAcneImg(file);
-      const prevUrl = URL.createObjectURL(file);
-      setAcnePreview(prevUrl);
-      setImageReady(true);
-      runFullAnalysis(file);
+    if (analysisRequestRef.current || textRequestRef.current) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setAcneError(validationError);
+      return;
     }
+
+    setAcneError("");
+    setAcneImg(file);
+    const prevUrl = URL.createObjectURL(file);
+    setAcnePreview(prevUrl);
+    setAnalysisMode("detailed");
+    setTextResult(null);
+    setTextPreview(null);
+    setSkinAnalysisResult(null);
+    runDetailedAcne(file);
   };
 
   const handleRetake = () => {
+    if (analysisRequestRef.current) return;
     setAcneImg(null);
     setAcnePreview(null);
     setAcneResult(null);
-    setImageReady(false);
+    setSkinAnalysisResult(null);
+    setAnalysisMode(null);
     setAcneError("");
   };
 
-  const runFullAnalysis = async (file) => {
-    setAcneLoading(true);
-    setAcneError("");
-
+  const runLegacyAnalysis = async (file) => {
+    const errors = [];
+    let step1Data = null;
+    let step2Data = null;
     try {
       const step1Form = new FormData();
       step1Form.append("file", file);
       const step1Res = await axios.post(
-        `${API_BASE}/api/v1/step1/analyze?include_debug=true`,
+        `${API_BASE}/api/v1/step1/analyze`,
         step1Form,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-        },
+        { timeout: REQUEST_TIMEOUT_MS },
       );
+      step1Data = step1Res.data;
+      setTextResult(step1Data);
+    } catch (err) {
+      errors.push(`Step 1: ${getRequestErrorMessage(err)}`);
+      setTextError(getRequestErrorMessage(err));
+    }
 
+    try {
       const step2Form = new FormData();
       step2Form.append("file", file);
-      step2Form.append("step1_context", JSON.stringify(step1Res.data));
+      if (step1Data) {
+        step2Form.append("step1_context", JSON.stringify(step1Data));
+      }
       const step2Res = await axios.post(
         `${API_BASE}/api/v1/step2/detect-acne`,
         step2Form,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-        },
+        { timeout: REQUEST_TIMEOUT_MS },
       );
-
-      setTextResult(step1Res.data);
-      setAcneResult({
-        ...step2Res.data,
-        faceInfo: step1Res.data,
-      });
+      step2Data = step2Res.data;
     } catch (err) {
-      setAcneError(
-        err.response?.data?.detail ||
-          "Lỗi kết nối tới backend FastAPI cho phân tích da.",
+      errors.push(`Step 2: ${getRequestErrorMessage(err)}`);
+      setAcneError(getRequestErrorMessage(err));
+    }
+    return { step1Data, step2Data, errors };
+  };
+
+  const runFullAnalysis = async (file) => {
+    if (analysisRequestRef.current) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setAcneError(validationError);
+      return;
+    }
+
+    analysisRequestRef.current = true;
+    setAcneLoading(true);
+    setAcneError("");
+    setTextError("");
+    setTextResult(null);
+    setAcneResult(null);
+    setSkinAnalysisResult(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("include_debug", "false");
+      const response = await axios.post(
+        `${API_BASE}/api/v1/skin/analyze`,
+        formData,
+        { timeout: REQUEST_TIMEOUT_MS },
       );
+      const result = response.data;
+      setSkinAnalysisResult(result);
+    } catch (err) {
+      const status = err.response?.status;
+      if ([400, 413, 422].includes(status)) {
+        setTextError(getRequestErrorMessage(err));
+        return;
+      }
+
+      const primaryError = getRequestErrorMessage(err);
+      const legacy = await runLegacyAnalysis(file);
+      const fallbackWarnings = [
+        `Không thể hoàn tất endpoint phân tích tổng hợp: ${primaryError}`,
+        ...legacy.errors,
+      ];
+      setSkinAnalysisResult({
+        quality: null,
+        skin_attributes: null,
+        acne: legacy.step2Data || {},
+        fusion: null,
+        summary:
+          "Dịch vụ phân tích tổng hợp hiện không khả dụng. Các kết quả thị giác máy tính từ Step 1/Step 2 vẫn được hiển thị nếu có.",
+        recommendations: [],
+        follow_up_questions: [],
+        warnings: fallbackWarnings,
+        requires_dermatologist: false,
+        confidence: 0,
+        disclaimer:
+          "Kết quả Step 1/Step 2 chỉ là phân tích hỗ trợ từ ảnh, không phải chẩn đoán y khoa.",
+      });
+      if (!legacy.step1Data && !legacy.step2Data) {
+        setTextError(fallbackWarnings.join(" "));
+      }
     } finally {
+      analysisRequestRef.current = false;
+      setAcneLoading(false);
+    }
+  };
+
+  const runDetailedAcne = async (file) => {
+    if (analysisRequestRef.current) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setAcneError(validationError);
+      return;
+    }
+
+    analysisRequestRef.current = true;
+    setAcneLoading(true);
+    setAcneError("");
+    setAcneResult(null);
+    setSkinAnalysisResult(null);
+    setTextResult(null);
+    setTextPreview(null);
+    setAnalysisMode("detailed");
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await axios.post(
+        `${API_BASE}/api/v1/step2/detect-acne`,
+        formData,
+        { timeout: REQUEST_TIMEOUT_MS },
+      );
+      setAcneResult(response.data);
+    } catch (err) {
+      setAcneError(getRequestErrorMessage(err));
+    } finally {
+      analysisRequestRef.current = false;
       setAcneLoading(false);
     }
   };
 
   const detectAcne = () => {
-    if (acneImg) {
-      runFullAnalysis(acneImg);
+    if (acneImg && !analysisRequestRef.current) {
+      runDetailedAcne(acneImg);
     }
   };
 
   const getRegionStats = () => {
     if (!acneResult) return {};
+    if (acneResult.regions && typeof acneResult.regions === "object") {
+      return Object.fromEntries(
+        regionsList.map((region) => {
+          const stats = acneResult.regions[region.key] || {};
+          return [
+            region.key,
+            {
+              count: stats.count || 0,
+              severity: stats.severity || "Healthy",
+            },
+          ];
+        }),
+      );
+    }
     if (acneResult.region_severity || acneResult.region_acne_counts) {
       const counts = acneResult.region_acne_counts || {};
       const severities = acneResult.region_severity || {};
@@ -219,7 +426,10 @@ export default function AiFaceAnalysis() {
 
   const regionStats = getRegionStats();
   const totalAcne =
-    acneResult?.total_acne ?? acneResult?.detections?.length ?? 0;
+    acneResult?.total ??
+    acneResult?.total_acne ??
+    acneResult?.detections?.length ??
+    0;
   let overallSeverity =
     acneResult?.overall_severity || acneResult?.severity || "Healthy";
 
@@ -261,7 +471,13 @@ export default function AiFaceAnalysis() {
   };
 
   const captureLiveFrame = () => {
-    if (!videoRef.current || !streamActive) return;
+    if (
+      analysisRequestRef.current ||
+      !videoRef.current ||
+      !streamActive
+    ) {
+      return;
+    }
     const video = videoRef.current;
     const canvas = canvasRef.current;
     canvas.width = video.videoWidth || 640;
@@ -278,8 +494,7 @@ export default function AiFaceAnalysis() {
         });
         setAcneImg(file);
         setAcnePreview(dataUrl);
-        setImageReady(true);
-        runFullAnalysis(file);
+        runDetailedAcne(file);
       },
       "image/jpeg",
       0.92,
@@ -458,7 +673,8 @@ export default function AiFaceAnalysis() {
               </span>
               <input
                 type="file"
-                accept="image/jpeg, image/png"
+                accept="image/jpeg, image/png, image/webp"
+                disabled={textLoading || acneLoading}
                 onChange={handleTextFileChange}
                 style={{ display: "none" }}
               />
@@ -489,17 +705,36 @@ export default function AiFaceAnalysis() {
 
             {textPreview && (
               <div
-                style={{ marginTop: "16px", width: "100%", textAlign: "left" }}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "12px",
+                  marginTop: "16px",
+                }}
               >
+                <div
+                  style={{
+                    color: "#10b981",
+                    fontSize: "13px",
+                    fontWeight: 500,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <span>✅</span> Ảnh đã sẵn sàng để phân tích
+                </div>
                 <img
                   src={textPreview}
                   alt="Xem trước"
                   style={{
-                    width: "100%",
-                    maxHeight: "180px",
+                    width: "140px",
+                    height: "140px",
                     objectFit: "cover",
-                    borderRadius: "8px",
-                    marginBottom: "12px",
+                    borderRadius: "12px",
+                    border: "1px solid #cbd5e1",
                   }}
                 />
               </div>
@@ -600,7 +835,8 @@ export default function AiFaceAnalysis() {
                 </span>
                 <input
                   type="file"
-                  accept="image/jpeg, image/png"
+                  accept="image/jpeg, image/png, image/webp"
+                  disabled={acneLoading || textLoading}
                   onChange={handleAcneFileChange}
                   style={{ display: "none" }}
                 />
@@ -649,6 +885,7 @@ export default function AiFaceAnalysis() {
                 >
                   <button
                     onClick={handleRetake}
+                    disabled={acneLoading}
                     style={{
                       flex: 1,
                       padding: "10px",
@@ -661,11 +898,11 @@ export default function AiFaceAnalysis() {
                       cursor: "pointer",
                     }}
                   >
-                    🔄 Chụp lại
+                    {acneLoading ? "Đang phân tích..." : "🔄 Chụp lại"}
                   </button>
                   <button
                     onClick={detectAcne}
-                    disabled={acneLoading}
+                    disabled={acneLoading || !acneImg}
                     style={{
                       flex: 1,
                       padding: "10px",
@@ -699,7 +936,7 @@ export default function AiFaceAnalysis() {
           </div>
         </div>
 
-        {textResult && (
+        {analysisMode === "overview" && textResult && (
           <div
             style={{
               background: "#ffffff",
@@ -915,7 +1152,273 @@ export default function AiFaceAnalysis() {
           </div>
         )}
 
-        {acneResult && (
+        {analysisMode === "overview" && skinAnalysisResult && (
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              padding: "28px",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
+              border: "1px solid #edf2f7",
+              display: "flex",
+              flexDirection: "column",
+              gap: "18px",
+            }}
+          >
+            <h2 style={{ margin: 0, color: "#1e293b", fontSize: "20px" }}>
+              Đánh giá tổng hợp tình trạng da
+            </h2>
+
+            {skinAnalysisResult.quality && (
+              <div
+                role="status"
+                style={{
+                  background: skinAnalysisResult.quality.acceptable
+                    ? "#f0fdf4"
+                    : "#fffbeb",
+                  border: `1px solid ${
+                    skinAnalysisResult.quality.acceptable
+                      ? "#bbf7d0"
+                      : "#fde68a"
+                  }`,
+                  color: skinAnalysisResult.quality.acceptable
+                    ? "#166534"
+                    : "#92400e",
+                  borderRadius: "10px",
+                  padding: "14px 16px",
+                }}
+              >
+                <strong>
+                  {skinAnalysisResult.quality.acceptable
+                    ? "Chất lượng ảnh đạt yêu cầu."
+                    : "Cảnh báo: ảnh chưa đạt chất lượng để đánh giá tin cậy."}
+                </strong>
+                {skinAnalysisResult.quality.warnings?.length > 0 && (
+                  <ul style={{ margin: "8px 0 0", paddingLeft: "20px" }}>
+                    {skinAnalysisResult.quality.warnings.map((warning, index) => (
+                      <li key={`${warning}-${index}`}>{warning}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {skinAnalysisResult.acne &&
+              Object.keys(skinAnalysisResult.acne).length > 0 && (
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "14px 16px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                  }}
+                >
+                  <strong>
+                    Tổng số mụn:{" "}
+                    {skinAnalysisResult.acne.total ??
+                      skinAnalysisResult.acne.total_acne ??
+                      skinAnalysisResult.acne.detections?.length ??
+                      0}
+                  </strong>
+                  <strong>
+                    Mức độ tổng thể:{" "}
+                    {translateSeverity(
+                      skinAnalysisResult.acne.overall_severity ||
+                        skinAnalysisResult.acne.severity,
+                    )}
+                  </strong>
+                </div>
+              )}
+
+            {skinAnalysisResult.requires_dermatologist && (
+              <div
+                role="alert"
+                style={{
+                  background: "#fff1f2",
+                  border: "1px solid #fecdd3",
+                  borderLeft: "5px solid #e11d48",
+                  borderRadius: "10px",
+                  padding: "14px 16px",
+                  color: "#9f1239",
+                  fontWeight: 700,
+                }}
+              >
+                Nên trao đổi với bác sĩ da liễu để được đánh giá trực tiếp.
+              </div>
+            )}
+
+            {skinAnalysisResult.summary && (
+              <div>
+                <h3 style={{ margin: "0 0 8px", color: "#334155" }}>
+                  Nhận xét từ AI
+                </h3>
+                <p
+                  style={{
+                    margin: 0,
+                    color: "#334155",
+                    lineHeight: 1.7,
+                    whiteSpace: "pre-line",
+                  }}
+                >
+                  {skinAnalysisResult.summary}
+                </p>
+              </div>
+            )}
+
+            {skinAnalysisResult.skin_attributes?.top_concern_attributes?.length >
+              0 && (
+              <div>
+                <h3 style={{ margin: "0 0 10px", color: "#334155" }}>
+                  Thuộc tính cần chú ý
+                </h3>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                    gap: "10px",
+                  }}
+                >
+                  {skinAnalysisResult.skin_attributes.top_concern_attributes.map(
+                    ({ name, score }) => (
+                      <div
+                        key={name}
+                        style={{
+                          background: "#fff7ed",
+                          border: "1px solid #fed7aa",
+                          borderRadius: "10px",
+                          padding: "12px",
+                        }}
+                      >
+                        <div style={{ color: "#9a3412", fontSize: "13px" }}>
+                          {skinAttributeLabels[name] || name}
+                        </div>
+                        <strong style={{ color: "#7c2d12" }}>
+                          {Number(score).toFixed(2)} / 5
+                        </strong>
+                      </div>
+                    ),
+                  )}
+                </div>
+              </div>
+            )}
+
+            {skinAnalysisResult.skin_attributes?.attributes && (
+              <div>
+                <h3 style={{ margin: "0 0 10px", color: "#334155" }}>
+                  Đầy đủ 18 thuộc tính da
+                </h3>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                    gap: "8px",
+                    marginTop: "12px",
+                  }}
+                >
+                  {Object.entries(
+                    skinAnalysisResult.skin_attributes.attributes,
+                  ).map(([name, score]) => (
+                    <div
+                      key={name}
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "8px",
+                        padding: "10px",
+                      }}
+                    >
+                      <span style={{ color: "#475569" }}>
+                        {skinAttributeLabels[name] || name}
+                      </span>
+                      <strong style={{ float: "right", color: "#0f172a" }}>
+                        {Number(score).toFixed(2)} / 5
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {skinAnalysisResult.recommendations?.length > 0 && (
+              <div>
+                <h3 style={{ margin: "0 0 8px", color: "#334155" }}>
+                  Khuyến nghị
+                </h3>
+                <ul style={{ margin: 0, paddingLeft: "22px", lineHeight: 1.7 }}>
+                  {skinAnalysisResult.recommendations.map((recommendation, index) => (
+                    <li key={`${recommendation}-${index}`}>{recommendation}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {skinAnalysisResult.warnings?.length > 0 && (
+              <div>
+                <h3 style={{ margin: "0 0 8px", color: "#92400e" }}>
+                  Lưu ý
+                </h3>
+                <ul style={{ margin: 0, paddingLeft: "22px", color: "#92400e" }}>
+                  {skinAnalysisResult.warnings.map((warning, index) => (
+                    <li key={`${warning}-${index}`}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {skinAnalysisResult.disclaimer && (
+              <small style={{ color: "#64748b" }}>
+                {skinAnalysisResult.disclaimer}
+              </small>
+            )}
+
+            {skinAnalysisResult.sources?.length > 0 && (
+              <div>
+                <h3 style={{ margin: "0 0 8px", color: "#334155" }}>
+                  Nguồn tham khảo
+                </h3>
+                <ul style={{ margin: 0, paddingLeft: "22px", lineHeight: 1.7 }}>
+                  {skinAnalysisResult.sources.map((source) => (
+                    <li key={source.id}>
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ color: "#4f46e5" }}
+                      >
+                        {source.title}
+                      </a>
+                      {" — "}
+                      {source.organization}
+                      {source.publication_date && (
+                        <span style={{ color: "#64748b" }}>
+                          {" "}
+                          (mốc ngày: {source.publication_date})
+                        </span>
+                      )}
+                      {source.last_updated && (
+                        <span style={{ color: "#64748b" }}>
+                          {" "}
+                          — cập nhật: {source.last_updated}
+                        </span>
+                      )}
+                      {source.date_note && (
+                        <div style={{ color: "#64748b", fontSize: "12px" }}>
+                          {source.date_note}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+
+        {analysisMode === "detailed" && acneResult && (
           <div
             style={{
               background: "#ffffff",
@@ -938,7 +1441,7 @@ export default function AiFaceAnalysis() {
                 fontSize: "18px",
               }}
             >
-              <span>🔍</span> Acne Detection Results
+              <span>🔍</span> Phát hiện mụn (YOLOv8)
             </div>
 
             <div
@@ -963,7 +1466,7 @@ export default function AiFaceAnalysis() {
                   gap: "6px",
                 }}
               >
-                <span>🖼️</span> Full Analysis
+                <span>🖼️</span> Ảnh dùng để phân tích
               </div>
               <div
                 style={{
@@ -1004,13 +1507,13 @@ export default function AiFaceAnalysis() {
               <div
                 style={{ fontSize: "15px", fontWeight: 600, color: "#1e293b" }}
               >
-                📊 Total Acne:{" "}
+                📊 Tổng số mụn:{" "}
                 <span style={{ color: "#ef4444" }}>{totalAcne}</span>
               </div>
               <div
                 style={{ fontSize: "15px", fontWeight: 600, color: "#1e293b" }}
               >
-                🏷️ Overall Severity:{" "}
+                🏷️ Mức độ tổng thể:{" "}
                 <span
                   style={{
                     color:
@@ -1021,7 +1524,7 @@ export default function AiFaceAnalysis() {
                           : "#ef4444",
                   }}
                 >
-                  {overallSeverity}
+                  {translateSeverity(overallSeverity)}
                 </span>
               </div>
             </div>
@@ -1036,7 +1539,7 @@ export default function AiFaceAnalysis() {
                   textAlign: "center",
                 }}
               >
-                📌 Region Analysis (3x3 Grid)
+                📌 Kết quả theo vùng da
               </div>
               <div
                 style={{
@@ -1050,9 +1553,12 @@ export default function AiFaceAnalysis() {
                     count: 0,
                     severity: "Healthy",
                   };
-                  const regionImage = acneResult.region_images?.find(
-                    (item) => item.name === reg.key,
-                  );
+                  const regionImage = Array.isArray(acneResult.region_images)
+                    ? acneResult.region_images.find(
+                        (item) =>
+                          normalizeRegionName(item.name) === reg.key,
+                      )
+                    : null;
                   return (
                     <div
                       key={reg.key}
@@ -1094,7 +1600,7 @@ export default function AiFaceAnalysis() {
                           />
                         ) : (
                           <span style={{ color: "#94a3b8", fontSize: "12px" }}>
-                            Not detected
+                            Chưa có ảnh vùng
                           </span>
                         )}
                       </div>
@@ -1129,7 +1635,7 @@ export default function AiFaceAnalysis() {
                                 : "#ef4444",
                         }}
                       >
-                        {stat.severity}
+                        {translateSeverity(stat.severity)}
                       </div>
                     </div>
                   );
@@ -1146,7 +1652,7 @@ export default function AiFaceAnalysis() {
                   marginBottom: "12px",
                 }}
               >
-                📋 Severity Table
+                📋 Bảng mức độ theo vùng
               </div>
               <div
                 style={{
@@ -1178,7 +1684,7 @@ export default function AiFaceAnalysis() {
                         Số lượng Mụn
                       </th>
                       <th style={{ padding: "12px 16px", fontWeight: 600 }}>
-                        Tinh trạng
+                        Mức độ
                       </th>
                     </tr>
                   </thead>
@@ -1224,7 +1730,7 @@ export default function AiFaceAnalysis() {
                                     : "#ef4444",
                             }}
                           >
-                            {stat.severity}
+                            {translateSeverity(stat.severity)}
                           </td>
                         </tr>
                       );
@@ -1338,6 +1844,7 @@ export default function AiFaceAnalysis() {
             {streamActive && (
               <button
                 onClick={captureLiveFrame}
+                disabled={acneLoading}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -1349,8 +1856,9 @@ export default function AiFaceAnalysis() {
                   borderRadius: "8px",
                   fontWeight: 500,
                   fontSize: "14px",
-                  cursor: "pointer",
+                  cursor: acneLoading ? "not-allowed" : "pointer",
                   boxShadow: "0 2px 4px rgba(16,185,129,0.3)",
+                  opacity: acneLoading ? 0.6 : 1,
                 }}
               >
                 📸 Chụp & Phân tích khung hình

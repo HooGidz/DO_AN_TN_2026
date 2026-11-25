@@ -1,0 +1,11 @@
+fastapi>=0.115.2,<0.116.0
+httpx>=0.28.0,<0.29.0
+uvicorn>=0.28.0
+python-multipart>=0.0.9
+opencv-python>=4.5.0
+uniface>=4.3.0
+groq>=0.4.0
+python-dotenv>=1.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+pillow>=9.0.0

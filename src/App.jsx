@@ -76,6 +76,7 @@ import ProfileInfoPage from './page/users/ProfileInfo.jsx';
 import Wishlist from './page/users/Wishlist.jsx';
 
 import AiFaceAnalysis from './page/users/AiFaceAnalysis.jsx';
+import AiFaceAgentTest from './page/users/AiFaceAgentTest.jsx';
 
 
 function App() {
@@ -112,6 +113,7 @@ function App() {
             <Route path="user/thong-tin" element={<ProfileInfoPage />} />
             <Route path="user/wishlists" element={<Wishlist />} />
             <Route path="user/face-analysis" element={<AiFaceAnalysis />} />
+            <Route path="user/agent-test" element={<AiFaceAgentTest />} />
 
             <Route path="user/address" element={<MyAddress />} />
 
