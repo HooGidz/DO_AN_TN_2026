@@ -328,7 +328,8 @@ const cancelOrder = async (req, res) => {
       [req.params.id],
     );
     const latestStatus = statusResult.rows[0]?.name || 'Chờ xác nhận';
-    if (!['chờ xác nhận', 'mới đặt'].some((status) => latestStatus.toLowerCase().includes(status))) {
+    const cancellableStatuses = ['chờ xác nhận', 'mới đặt', 'chờ duyệt', 'đã xác nhận', 'đang chuẩn bị hàng', 'đang xử lý', 'đang đóng gói'];
+    if (!cancellableStatuses.some((status) => latestStatus.toLowerCase().includes(status))) {
       return res.status(400).json({ success: false, message: 'Không thể hủy đơn hàng ở trạng thái hiện tại' });
     }
 

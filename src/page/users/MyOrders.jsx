@@ -39,6 +39,9 @@ export default function MyOrdersPage() {
   const navigate = useNavigate();
   const { addToCart } = useCart();
 
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+
   const fetchUserOrders = useCallback(async () => {
     setLoading(true);
     try {
@@ -66,18 +69,28 @@ export default function MyOrdersPage() {
     return () => clearTimeout(timer);
   }, [fetchUserOrders]);
 
-  const handleCancelOrder = async (orderId) => {
-    if (!window.confirm("Bạn có chắc chắn muốn hủy đơn hàng này?")) return;
+  const handleOpenCancelModal = (orderId) => {
+    setSelectedOrderId(orderId);
+    setCancelModalOpen(true);
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!selectedOrderId) return;
     try {
-      const response = await fetch(`${API_URL}/api/orders/${orderId}/cancel`, {
+      const response = await fetch(`${API_URL}/api/orders/${selectedOrderId}/cancel`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${getToken()}` },
       });
-      if (!response.ok) throw new Error("Không thể hủy đơn hàng");
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Không thể hủy đơn hàng");
+      }
+      setCancelModalOpen(false);
+      setSelectedOrderId(null);
       await fetchUserOrders();
     } catch (error) {
       console.error("Cancel order error:", error);
-      window.alert("Có lỗi xảy ra khi hủy đơn hàng");
+      window.alert(error.message || "Có lỗi xảy ra khi hủy đơn hàng");
     }
   };
 
@@ -188,7 +201,7 @@ export default function MyOrdersPage() {
                       <button
                         type="button"
                         className="btn-cancel"
-                        onClick={() => handleCancelOrder(order.order_id)}
+                        onClick={() => handleOpenCancelModal(order.order_id)}
                       >
                         Hủy đơn hàng
                       </button>
@@ -210,6 +223,29 @@ export default function MyOrdersPage() {
           </div>
         </main>
       </div>
+
+      {cancelModalOpen && (
+        <div className="delete-modal-overlay">
+          <div className="delete-modal-content">
+            <div className="delete-modal-icon-wrapper">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </div>
+            <h3 className="delete-modal-title">Hủy đơn hàng #{selectedOrderId}?</h3>
+            <p className="delete-modal-desc">
+              Bạn có chắc chắn muốn hủy đơn hàng này không? Thao tác này không thể hoàn tác.
+            </p>
+            <div className="delete-modal-actions">
+              <button type="button" className="btn-delete-cancel" onClick={() => setCancelModalOpen(false)}>Không</button>
+              <button type="button" className="btn-delete-confirm" onClick={handleConfirmCancelOrder}>Xác nhận hủy</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
