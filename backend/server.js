@@ -106,7 +106,7 @@ const productReviewRoutes = require('./routes/admin/ProductReview_Route');
 app.use('/api/product-review', productReviewRoutes);
 
 const productQaRoutes = require('./routes/admin/ProductQA_Route');
-app.use('/api/product-qa', productQaRoutes);
+app.use('/api/admin/product-qa', productQaRoutes);
 
 const inventoryRoutes = require('./routes/admin/Inventory_Route');
 app.use('/api/inventory', inventoryRoutes);

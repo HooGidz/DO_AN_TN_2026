@@ -199,6 +199,38 @@ const deleteProductQa = async (req, res) => {
   }
 };
 
+const setProductQaVisibility = async (req, res) => {
+  const qaId = parseId(req.params.id);
+  if (!Number.isInteger(qaId) || !req.body || typeof req.body.isactive !== 'boolean') {
+    return res.status(400).json({ message: 'Dữ liệu trạng thái hỏi đáp không hợp lệ' });
+  }
+
+  try {
+    const result = await pool.query(
+      'UPDATE tbl_productqa SET isactive = $1 WHERE qa_id = $2 RETURNING qa_id',
+      [req.body.isactive, qaId],
+    );
+    if (!result.rows.length) return res.status(404).json({ message: 'Không tìm thấy câu hỏi/đáp' });
+    const updated = await pool.query(`${qaSelect} WHERE qa.qa_id = $1`, [qaId]);
+    res.json(updated.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: 'Lỗi Server khi cập nhật trạng thái hỏi đáp' });
+  }
+};
+
+const getMyProductQas = async (req, res) => {
+  try {
+    const accountId = req.user.account_id;
+    const result = await pool.query(`${qaSelect} WHERE qa.account_id = $1 ORDER BY qa.createdat DESC`, [accountId]);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: 'Lỗi Server khi lấy danh sách câu hỏi của bạn' });
+  }
+};
+
+
 module.exports = {
   getProductQaOptions,
   getProductQas,
@@ -207,4 +239,6 @@ module.exports = {
   replyProductQa,
   updateProductQa,
   deleteProductQa,
+  setProductQaVisibility,
+  getMyProductQas,
 };

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { authFetch as fetch } from "../apiFetch";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const PRODUCT_QA_API = `${API_URL}/api/admin/product-qa`;
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("vi-VN") : "—";
 
@@ -26,6 +27,7 @@ export default function AllProductQA() {
   const [reply, setReply] = useState("");
   const [replyActive, setReplyActive] = useState(true);
   const [replySaving, setReplySaving] = useState(false);
+  const [visibilityUpdatingId, setVisibilityUpdatingId] = useState(null);
 
   const loadQas = useCallback(async () => {
     setLoading(true);
@@ -34,8 +36,9 @@ export default function AllProductQA() {
       if (filters.search.trim()) params.set("search", filters.search.trim());
       if (filters.isapproved) params.set("isapproved", filters.isapproved);
       if (filters.isactive) params.set("isactive", filters.isactive);
-      if (filters.type && filters.type !== "ALL") params.set("type", filters.type);
-      const response = await fetch(`${API_URL}/api/product-qa?${params}`);
+      if (filters.type && filters.type !== "ALL")
+        params.set("type", filters.type);
+      const response = await fetch(`${PRODUCT_QA_API}?${params}`);
       const data = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(data?.message || "Không thể tải danh sách hỏi đáp");
@@ -49,18 +52,47 @@ export default function AllProductQA() {
   }, [filters]);
 
   useEffect(() => {
-    loadQas();
+    const timer = setTimeout(loadQas, 0);
+    return () => clearTimeout(timer);
   }, [loadQas]);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Bạn có chắc chắn muốn xóa câu hỏi này không?")) return;
-    const response = await fetch(`${API_URL}/api/product-qa/${id}`, {
+    const response = await fetch(`${PRODUCT_QA_API}/${id}`, {
       method: "DELETE",
     });
     const data = await response.json().catch(() => null);
     if (!response.ok)
       return setMessage(data?.message || "Xóa câu hỏi thất bại");
     loadQas();
+  };
+
+  const handleToggleVisibility = async (qa) => {
+    const isActive = qa.isactive === true || qa.isactive === 1;
+    const nextIsActive = !isActive;
+    const action = nextIsActive ? "hiển thị" : "ẩn";
+    if (!window.confirm(`Bạn có chắc chắn muốn ${action} câu hỏi này không?`)) {
+      return;
+    }
+
+    setVisibilityUpdatingId(qa.qa_id);
+    setMessage("");
+    try {
+      const response = await fetch(`${PRODUCT_QA_API}/${qa.qa_id}/visibility`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isactive: nextIsActive }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message || `Không thể ${action} câu hỏi`);
+      }
+      await loadQas();
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setVisibilityUpdatingId(null);
+    }
   };
 
   const openReply = (qa) => {
@@ -86,17 +118,14 @@ export default function AllProductQA() {
     setReplySaving(true);
     setMessage("");
     try {
-      const response = await fetch(
-        `${API_URL}/api/product-qa/${replyQa.qa_id}/reply`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            answer: reply.trim(),
-            isactive: replyActive,
-          }),
-        },
-      );
+      const response = await fetch(`${PRODUCT_QA_API}/${replyQa.qa_id}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          answer: reply.trim(),
+          isactive: replyActive,
+        }),
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.message || "Không thể gửi phản hồi");
@@ -123,7 +152,11 @@ export default function AllProductQA() {
         </Link>
       </div>
       {message && <div className="alert alert-danger">{message}</div>}
-      <div className="btn-group mb-3" role="group" aria-label="Lọc loại hỏi đáp">
+      <div
+        className="btn-group mb-3"
+        role="group"
+        aria-label="Lọc loại hỏi đáp"
+      >
         {[
           { value: "ALL", label: "Tất cả" },
           { value: "product", label: "Sản phẩm" },
@@ -255,13 +288,21 @@ export default function AllProductQA() {
                   </td>
                   <td
                     className="text-wrap text-center"
-                    style={{ minWidth: 220, maxWidth: 320, verticalAlign: "middle" }}
+                    style={{
+                      minWidth: 220,
+                      maxWidth: 320,
+                      verticalAlign: "middle",
+                    }}
                   >
                     {qa.question}
                   </td>
                   <td
                     className="text-wrap text-center"
-                    style={{ minWidth: 220, maxWidth: 320, verticalAlign: "middle" }}
+                    style={{
+                      minWidth: 220,
+                      maxWidth: 320,
+                      verticalAlign: "middle",
+                    }}
                   >
                     {qa.answer || "Chưa phản hồi"}
                   </td>
@@ -286,12 +327,24 @@ export default function AllProductQA() {
                   <td>{formatDate(qa.createddate)}</td>
                   <td className="text-center">
                     <div className="d-flex justify-content-center align-items-center flex-wrap gap-2">
-                      <Link
+                      {/* <Link
                         to={`/admin/edit-product-qa/${qa.qa_id}`}
                         className="btn btn-sm btn-outline-primary"
                       >
                         Sửa
-                      </Link>
+                      </Link> */}
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${qa.isactive ? "btn-outline-warning" : "btn-outline-primary"}`}
+                        onClick={() => handleToggleVisibility(qa)}
+                        disabled={visibilityUpdatingId === qa.qa_id}
+                      >
+                        {visibilityUpdatingId === qa.qa_id
+                          ? "Đang cập nhật..."
+                          : qa.isactive
+                            ? "Ẩn"
+                            : "Hiện"}
+                      </button>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-success"
@@ -380,7 +433,10 @@ export default function AllProductQA() {
                       {replyQa.question}
                     </div>
                   </div>
-                  <label htmlFor="quick-product-qa-reply" className="form-label">
+                  <label
+                    htmlFor="quick-product-qa-reply"
+                    className="form-label"
+                  >
                     Nội dung phản hồi
                   </label>
                   <textarea

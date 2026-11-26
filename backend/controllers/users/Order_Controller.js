@@ -333,10 +333,13 @@ const cancelOrder = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Không thể hủy đơn hàng ở trạng thái hiện tại' });
     }
 
+    const { reason } = req.body || {};
+    const cancelReason = reason ? String(reason).trim() : 'Không có nhu cầu mua nữa';
+
     await pool.query(
       `INSERT INTO tbl_orderstatus (order_id, name, statusdate, description)
        VALUES ($1, $2, NOW(), $3)`,
-      [req.params.id, 'Đã hủy', 'Khách đã hủy đơn hàng.'],
+      [req.params.id, 'Đã hủy', cancelReason],
     );
     return res.json({ success: true, message: 'Đã hủy thành công' });
   } catch (error) {

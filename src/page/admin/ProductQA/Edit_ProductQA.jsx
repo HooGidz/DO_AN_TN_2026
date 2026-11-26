@@ -4,6 +4,7 @@ import { authFetch as fetch } from "../apiFetch";
 import { QaForm } from "./Create_ProductQA";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const PRODUCT_QA_API = `${API_URL}/api/admin/product-qa`;
 
 export default function EditProductQA() {
   const { id } = useParams();
@@ -29,8 +30,8 @@ export default function EditProductQA() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API_URL}/api/product-qa/${id}`),
-      fetch(`${API_URL}/api/product-qa/options`),
+      fetch(`${PRODUCT_QA_API}/${id}`),
+      fetch(`${PRODUCT_QA_API}/options`),
     ])
       .then(async ([qaResponse, optionsResponse]) => {
         const [qa, optionsData] = await Promise.all([
@@ -78,8 +79,8 @@ export default function EditProductQA() {
     try {
       const endpoint =
         searchParams.get("reply") === "1"
-          ? `${API_URL}/api/product-qa/${id}/reply`
-          : `${API_URL}/api/product-qa/${id}`;
+          ? `${PRODUCT_QA_API}/${id}/reply`
+          : `${PRODUCT_QA_API}/${id}`;
       const response = await fetch(endpoint, {
         method: searchParams.get("reply") === "1" ? "POST" : "PUT",
         headers: { "Content-Type": "application/json" },

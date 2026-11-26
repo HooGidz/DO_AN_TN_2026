@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { authFetch as fetch } from "../apiFetch";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const PRODUCT_QA_API = `${API_URL}/api/admin/product-qa`;
 
 export default function CreateProductQA() {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ export default function CreateProductQA() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/product-qa/options`)
+    fetch(`${PRODUCT_QA_API}/options`)
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok)
@@ -47,7 +48,7 @@ export default function CreateProductQA() {
     setSaving(true);
     setMessage("");
     try {
-      const response = await fetch(`${API_URL}/api/product-qa`, {
+      const response = await fetch(PRODUCT_QA_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),

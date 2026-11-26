@@ -82,10 +82,15 @@ export default function OrderDetailPage() {
   const [error, setError] = useState(null);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [invoiceData, setInvoiceData] = useState(null);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("Không có nhu cầu mua nữa");
+  const [customReason, setCustomReason] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const fetchOrderDetail = useCallback(async () => {
     if (!order_id) return;
     setLoading(true);
+    setError(null);
     try {
       const response = await fetch(
         `${API_URL}/api/orders/${encodeURIComponent(order_id)}`,
@@ -110,6 +115,39 @@ export default function OrderDetailPage() {
     const timer = setTimeout(fetchOrderDetail, 0);
     return () => clearTimeout(timer);
   }, [fetchOrderDetail]);
+
+  const handleOpenCancelModal = () => {
+    setCancelModalOpen(true);
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!order?.order_id || isCancelling) return;
+    setIsCancelling(true);
+    try {
+      const finalReason = cancelReason === "Khác" ? (customReason.trim() || "Khác") : cancelReason;
+      const response = await fetch(`${API_URL}/api/orders/${encodeURIComponent(order.order_id)}/cancel`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify({ reason: finalReason }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Không thể hủy đơn hàng");
+      }
+      setCancelModalOpen(false);
+      setCancelReason("Không có nhu cầu mua nữa");
+      setCustomReason("");
+      await fetchOrderDetail();
+    } catch (error) {
+      console.error("Cancel order error:", error);
+      window.alert(error.message || "Có lỗi xảy ra khi hủy đơn hàng");
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   const handleBuyAgain = async (items) => {
     await Promise.all(
@@ -330,6 +368,15 @@ export default function OrderDetailPage() {
             </div>
 
             <div className="package-card-footer">
+              {(order.status === "pending" || order.status === "confirmed" || order.status === "preparing") && (
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={handleOpenCancelModal}
+                >
+                  Hủy đơn hàng
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-buy-again-pill"
@@ -339,6 +386,77 @@ export default function OrderDetailPage() {
               </button>
             </div>
           </div>
+          {cancelModalOpen && (
+            <div className="delete-modal-overlay">
+              <div
+                className="delete-modal-content"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="order-cancel-title"
+              >
+                <div className="delete-modal-icon-wrapper">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </div>
+                <h3 className="delete-modal-title" id="order-cancel-title">
+                  Hủy đơn hàng #{order.order_id}?
+                </h3>
+                <div className="my-orders-cancel-reasons">
+                  <p className="my-orders-cancel-title">Vui lòng chọn lý do hủy:</p>
+                  {[
+                    "Không có nhu cầu mua nữa",
+                    "Muốn thay đổi sản phẩm / kích thước / địa chỉ",
+                    "Tìm thấy giá rẻ hơn ở nơi khác",
+                    "Khác",
+                  ].map((reason) => (
+                    <label key={reason} className="my-orders-cancel-radio-label">
+                      <input
+                        type="radio"
+                        name="cancelReason"
+                        value={reason}
+                        checked={cancelReason === reason}
+                        onChange={() => setCancelReason(reason)}
+                        className="my-orders-cancel-radio-input"
+                        disabled={isCancelling}
+                      />
+                      <span>{reason}</span>
+                    </label>
+                  ))}
+                  {cancelReason === "Khác" && (
+                    <textarea
+                      placeholder="Nhập lý do cụ thể của bạn..."
+                      value={customReason}
+                      onChange={(event) => setCustomReason(event.target.value)}
+                      className="my-orders-cancel-textarea"
+                      disabled={isCancelling}
+                    />
+                  )}
+                </div>
+                <div className="delete-modal-actions">
+                  <button
+                    type="button"
+                    className="btn-delete-cancel"
+                    onClick={() => setCancelModalOpen(false)}
+                    disabled={isCancelling}
+                  >
+                    Không
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-delete-confirm"
+                    onClick={handleConfirmCancelOrder}
+                    disabled={isCancelling}
+                  >
+                    {isCancelling ? "Đang hủy..." : "Xác nhận hủy"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="order-detail-card card-invoice-info">
             <div className="invoice-bar-header">

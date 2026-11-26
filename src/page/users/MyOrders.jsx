@@ -41,6 +41,8 @@ export default function MyOrdersPage() {
 
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [cancelReason, setCancelReason] = useState("Không có nhu cầu mua nữa");
+  const [customReason, setCustomReason] = useState("");
 
   const fetchUserOrders = useCallback(async () => {
     setLoading(true);
@@ -77,9 +79,14 @@ export default function MyOrdersPage() {
   const handleConfirmCancelOrder = async () => {
     if (!selectedOrderId) return;
     try {
+      const finalReason = cancelReason === "Khác" ? (customReason.trim() || "Khác") : cancelReason;
       const response = await fetch(`${API_URL}/api/orders/${selectedOrderId}/cancel`, {
         method: "PATCH",
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify({ reason: finalReason }),
       });
       const data = await response.json();
       if (!response.ok || !data.success) {
@@ -87,6 +94,8 @@ export default function MyOrdersPage() {
       }
       setCancelModalOpen(false);
       setSelectedOrderId(null);
+      setCancelReason("Không có nhu cầu mua nữa");
+      setCustomReason("");
       await fetchUserOrders();
     } catch (error) {
       console.error("Cancel order error:", error);
@@ -236,9 +245,35 @@ export default function MyOrdersPage() {
               </svg>
             </div>
             <h3 className="delete-modal-title">Hủy đơn hàng #{selectedOrderId}?</h3>
-            <p className="delete-modal-desc">
-              Bạn có chắc chắn muốn hủy đơn hàng này không? Thao tác này không thể hoàn tác.
-            </p>
+            <div className="my-orders-cancel-reasons">
+              <p className="my-orders-cancel-title">Vui lòng chọn lý do hủy:</p>
+              {[
+                "Không có nhu cầu mua nữa",
+                "Muốn thay đổi sản phẩm / kích thước / địa chỉ",
+                "Tìm thấy giá rẻ hơn ở nơi khác",
+                "Khác"
+              ].map((reason) => (
+                <label key={reason} className="my-orders-cancel-radio-label">
+                  <input
+                    type="radio"
+                    name="cancelReason"
+                    value={reason}
+                    checked={cancelReason === reason}
+                    onChange={() => setCancelReason(reason)}
+                    className="my-orders-cancel-radio-input"
+                  />
+                  <span>{reason}</span>
+                </label>
+              ))}
+              {cancelReason === "Khác" && (
+                <textarea
+                  placeholder="Nhập lý do cụ thể của bạn..."
+                  value={customReason}
+                  onChange={(e) => setCustomReason(e.target.value)}
+                  className="my-orders-cancel-textarea"
+                />
+              )}
+            </div>
             <div className="delete-modal-actions">
               <button type="button" className="btn-delete-cancel" onClick={() => setCancelModalOpen(false)}>Không</button>
               <button type="button" className="btn-delete-confirm" onClick={handleConfirmCancelOrder}>Xác nhận hủy</button>

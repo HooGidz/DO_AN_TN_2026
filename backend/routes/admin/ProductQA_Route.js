@@ -7,6 +7,7 @@ const {
   replyProductQa,
   updateProductQa,
   deleteProductQa,
+  setProductQaVisibility,
 } = require('../../controllers/admin/ProductQA_Controller');
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.get('/:id', getProductQaById);
 router.post('/', createProductQa);
 router.post('/:id/reply', replyProductQa);
 router.put('/:id', updateProductQa);
+router.patch('/:id/visibility', setProductQaVisibility);
 router.delete('/:id', deleteProductQa);
 
 module.exports = router;
