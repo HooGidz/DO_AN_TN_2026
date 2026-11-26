@@ -1,5 +1,15 @@
+import asyncio
+import json
+import os
 import re
-from typing import Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+GROQ_MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
 
 VI_KEYWORDS: Dict[str, List[str]] = {
     "GREETING": [
@@ -55,24 +65,17 @@ EN_KEYWORDS: Dict[str, List[str]] = {
     "ORDER.RETURN": ["return", "refund", "warranty", "exchange", "damaged", "broken"]
 }
 
-class ProcessedInput:
-    def __init__(self, cleaned_text: str, language: str = "vi", **kwargs):
-        self.cleaned_text = cleaned_text
-        self.language = language
-        for k, v in kwargs.items():
-            setattr(self, k, v)
-
 class IntentResult:
-    def __init__(self, intent: str, confidence: int, secondary_intent: Optional[str] = None):
+    def __init__(self, intent: str, confidence: int, entities: Optional[Dict[str, Any]] = None):
         self.intent = intent
         self.confidence = confidence
-        self.secondary_intent = secondary_intent
+        self.entities = entities or {}
 
     def to_dict(self):
         return {
             "intent": self.intent,
             "confidence": self.confidence,
-            "secondary_intent": self.secondary_intent
+            "entities": self.entities,
         }
 
 def _match_score(text: str, phrases: List[str]) -> int:
@@ -83,43 +86,171 @@ def _match_score(text: str, phrases: List[str]) -> int:
             score += text_lower.count(phrase)
     return score
 
+def extract_entities(text: str) -> Dict[str, Any]:
+    entities = {}
+    order_id_match = re.search(
+        r"\b(?:"
+        r"mã\s*(?:(?:đơn(?:\s*hàng)?|order)\s*)?"
+        r"|(?:đơn(?:\s*hàng)?|order)\s*mã\s*"
+        r"|order\s*(?:id|no|number)\s*"
+        r")"
+        r"\s*(?:(?:là|số|[:#-])\s*)*([A-Za-z0-9-]+)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    contextual_id = order_id_match.group(1).lstrip("#") if order_id_match else ""
+    if _is_order_id(contextual_id, allow_short_numeric=True):
+        entities["order_id"] = contextual_id
+    else:
+        for token in re.findall(r"(?<!\w)#?[A-Za-z0-9-]+", text):
+            candidate = token.lstrip("#")
+            if _is_order_id(candidate):
+                entities["order_id"] = candidate
+                break
+
+    skin_types = [
+        "da dầu", "da khô", "da nhạy cảm", "da hỗn hợp", "mụn ẩn",
+        "mụn viêm", "thâm mụn", "nám", "lão hóa", "oily skin",
+        "dry skin", "sensitive skin", "combination skin",
+    ]
+    found_skin = [st for st in skin_types if st in text.lower()]
+    if found_skin:
+        entities["skin_type"] = found_skin[0]
+
+    product_terms = [
+        "kem chống nắng", "sữa rửa mặt", "tẩy trang", "toner", "serum",
+        "mặt nạ", "kem dưỡng", "sunscreen", "cleanser", "moisturizer",
+    ]
+    found_prod = [pt for pt in product_terms if pt in text.lower()]
+    if found_prod:
+        entities["product_name"] = found_prod[0]
+
+    return entities
+
+
+def _is_order_id(candidate: str, allow_short_numeric: bool = False) -> bool:
+    candidate = candidate.strip()
+    if candidate.lower() in {"shop", "hoogi", "admin", "http", "https", "là", "số", "của"}:
+        return False
+    minimum_length = 1 if allow_short_numeric else 4
+    if candidate.isdigit():
+        return len(candidate) >= minimum_length
+    return (
+        len(candidate) >= 4
+        and any(char.isdigit() for char in candidate)
+        and any(char.isalpha() for char in candidate)
+    )
+
+
+async def _llm_fallback_intent(text: str) -> Dict[str, Any]:
+    try:
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        if not groq_key:
+            print("[IntentClassifier] GROQ_API_KEY is not configured; returning UNKNOWN.")
+            return {"intent": "UNKNOWN", "confidence": 0, "entities": {}}
+        client = Groq(api_key=groq_key)
+        system_prompt = """
+Bạn là bộ phân loại ý định (Intent Classifier) cho trợ lý AI thương mại điện tử và da liễu HOOGI.
+Phân tích câu thoại của người dùng. Chỉ trả về một JSON hợp lệ, không markdown,
+theo cấu trúc này. intent phải là một trong các giá trị:
+GREETING, PRODUCT.SEARCH, PRODUCT.DETAIL, PRODUCT.RECOMMEND, CLINIC.SERVICE,
+ORDER.TRACK, ORDER.CANCEL, ORDER.RETURN, UNKNOWN.
+{
+  "intent": "UNKNOWN",
+  "confidence": 0,
+  "entities": {
+    "order_id": null,
+    "product_name": null,
+    "skin_type": null
+  }
+}
+"""
+        completion = await asyncio.to_thread(
+            client.chat.completions.create,
+            model=GROQ_MODEL_NAME,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": text},
+            ],
+            temperature=0.1,
+            max_tokens=300,
+        )
+        content = completion.choices[0].message.content if completion.choices else ""
+        content = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", content, flags=re.IGNORECASE)
+        data = json.loads(content)
+        allowed_intents = {
+            "GREETING", "PRODUCT.SEARCH", "PRODUCT.DETAIL", "PRODUCT.RECOMMEND",
+            "CLINIC.SERVICE", "ORDER.TRACK", "ORDER.CANCEL", "ORDER.RETURN", "UNKNOWN",
+        }
+        intent = str(data.get("intent", "UNKNOWN")).strip().upper()
+        if intent not in allowed_intents:
+            intent = "UNKNOWN"
+        entities = data.get("entities", {})
+        if not isinstance(entities, dict):
+            entities = {}
+        try:
+            confidence = max(0, min(10, int(data.get("confidence", 0))))
+        except (TypeError, ValueError):
+            confidence = 0
+        return {
+            "intent": intent,
+            "confidence": confidence,
+            "entities": entities,
+        }
+    except Exception as e:
+        print(f"[IntentClassifier LLM Fallback Error]: {e}")
+        return {"intent": "UNKNOWN", "confidence": 0, "entities": {}}
+
 class IntentClassifier:
-    async def run(self, processed: ProcessedInput) -> IntentResult:
+    async def run(self, processed: Any) -> IntentResult:
         if isinstance(processed, dict):
             text = processed.get("message") or processed.get("cleaned_text") or processed.get("raw_message", "")
             lang = processed.get("language", "vi")
-            processed = ProcessedInput(cleaned_text=text, language=lang)
-        elif isinstance(processed, str):
-            processed = ProcessedInput(cleaned_text=processed, language="vi")
+        elif hasattr(processed, "message"):
+            text = processed.message
+            lang = getattr(processed, "language", "vi")
+        else:
+            text = str(processed)
+            lang = "vi"
 
-        print(f"[IntentClassifier] Classifying: '{getattr(processed, 'cleaned_text', '')}'")
-        text = getattr(processed, 'cleaned_text', '')
-        lang = getattr(processed, 'language', 'vi') or "vi"
-
-        # Chọn bảng từ khóa theo ngôn ngữ
+        print(f"[IntentClassifier] Classifying: '{text}'")
         table = VI_KEYWORDS if lang == "vi" else EN_KEYWORDS
 
-        # Tính điểm khớp từ khóa
         scores: Dict[str, int] = {}
         for key, phrases in table.items():
             scores[key] = _match_score(text, phrases)
 
-        # Lấy top các intent có điểm cao nhất
         sorted_scores = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
         top_key = sorted_scores[0][0] if sorted_scores and sorted_scores[0][1] > 0 else "UNKNOWN"
         top_score = sorted_scores[0][1] if sorted_scores else 0
 
-        # Phát hiện ý định phụ (Secondary Intent)
-        secondary_intent = None
-        if len(sorted_scores) > 1 and sorted_scores[1][1] >= 2:
-            secondary_intent = sorted_scores[1][0]
+        entities = extract_entities(text)
 
-        print(f"[IntentClassifier] Top: {top_key} ({top_score}), Secondary: {secondary_intent}")
+        # A zero keyword score means the utterance needs semantic classification.
+        if top_score == 0 or top_key == "UNKNOWN":
+            print("[IntentClassifier] Keyword confidence = 0 (UNKNOWN), activating LLM Fallback...")
+            llm_result = await _llm_fallback_intent(text)
+            top_key = llm_result.get("intent", "UNKNOWN")
+            top_score = llm_result.get("confidence", 0)
+            llm_entities = llm_result.get("entities", {})
+            entities.update(
+                {
+                    key: value
+                    for key, value in llm_entities.items()
+                    if value is not None and str(value).strip()
+                }
+            )
+            if top_key == "UNKNOWN":
+                top_score = 0
+        else:
+            top_score = min(10, top_score)
+
+        print(f"[IntentClassifier] Final Intent: {top_key} ({top_score}), Entities: {entities}")
 
         return IntentResult(
             intent=top_key,
             confidence=top_score,
-            secondary_intent=secondary_intent
+            entities=entities,
         )
 
     def classify(self, message: str) -> str:

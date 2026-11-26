@@ -3,21 +3,49 @@ import json
 import re
 import asyncio
 from pathlib import Path
-import google.generativeai as genai
+
+# import google.generativeai as genai
 from groq import Groq
 from dotenv import load_dotenv
+from jinja2 import Environment
 
 AI_SERVICE_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(AI_SERVICE_DIR / ".env")
-GEMINI_API_KEY = (
-    os.getenv("GEMINI_API_KEY")
-    or os.getenv("GOOGLE_API_KEY")
-    or ""
-).strip()
-GEMINI_MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip()
+# GEMINI_API_KEY = (
+#     os.getenv("GEMINI_API_KEY")
+#     or os.getenv("GOOGLE_API_KEY")
+#     or ""
+# ).strip()
+# GEMINI_MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash").strip()
 GROQ_MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+# if GEMINI_API_KEY:
+#     genai.configure(api_key=GEMINI_API_KEY)
+
+_TEMPLATE_ENV = Environment(autoescape=False, trim_blocks=True, lstrip_blocks=True)
+_RESPONSE_TEMPLATES = {
+    "return_policy": _TEMPLATE_ENV.from_string(
+        "HOOGI hỗ trợ đổi trả trong 7 ngày nếu sản phẩm bị bể vỡ, hư hỏng "
+        "hoặc lỗi do vận chuyển. Bạn vui lòng giữ nguyên sản phẩm và bao bì, "
+        "chụp ảnh/video làm minh chứng rồi liên hệ CSKH qua Hotline/Zalo "
+        "của HOOGI để được hỗ trợ kiểm tra nhé."
+    ),
+    "cancel_policy": _TEMPLATE_ENV.from_string(
+        "HOOGI sẽ hỗ trợ kiểm tra yêu cầu hủy đơn #{{ order_id }}. "
+        "Bạn vui lòng liên hệ CSKH qua Hotline/Zalo sớm nhất, vì đơn đã "
+        "bàn giao cho đơn vị vận chuyển có thể không hủy được."
+    ),
+    "order_not_found": _TEMPLATE_ENV.from_string("{{ message }}"),
+    "order_tracking": _TEMPLATE_ENV.from_string(
+        "📦 **Thông tin đơn hàng #{{ order_id }}**:\n"
+        "- Trạng thái: **{{ order_status }}**\n"
+        "{% if total_text %}- Tổng tiền: `{{ total_text }} VNĐ`\n{% endif %}"
+        "Cảm ơn bạn đã mua hàng tại HOOGI!"
+    ),
+}
+
+
+def _render_template(name: str, **context) -> str:
+    return _RESPONSE_TEMPLATES[name].render(**context).strip()
 
 
 def clean_markdown_response(text: str) -> str:
@@ -35,47 +63,61 @@ def format_item_list(reply_text: str, items: list) -> str:
         for item in items
         if isinstance(item, dict) and (item.get("name") or item.get("servicename"))
     ]
-    if len(names) < 2:
-        return clean_markdown_response(reply_text)
+    names = list(dict.fromkeys(names))
+    formatted = clean_markdown_response(reply_text)
+    if not names:
+        return formatted
 
-    formatted = reply_text
-    found = 0
-    for name in sorted(names, key=len, reverse=True):
-        if name in formatted:
-            formatted = formatted.replace(name, f"\n- {name}", 1)
-            found += 1
+    existing_names = [
+        name for name in names if name.casefold() in formatted.casefold()
+    ]
+    if not existing_names:
+        product_list = "\n".join(f"- {name}" for name in names)
+        intro = "Sản phẩm phù hợp hiện có tại cửa hàng:"
+        return clean_markdown_response(
+            f"{formatted}\n\n{intro}\n{product_list}"
+        )
 
-    if found < 2:
-        return clean_markdown_response(reply_text)
+    for name in sorted(existing_names, key=len, reverse=True):
+        formatted = re.sub(
+            re.escape(name),
+            lambda match: f"\n- {match.group(0)}",
+            formatted,
+            count=1,
+            flags=re.IGNORECASE,
+        )
 
-    # Remove separators left behind by the old comma-separated fallback.
+    missing_names = [name for name in names if name not in existing_names]
+    if missing_names:
+        product_list = "\n".join(f"- {name}" for name in missing_names)
+        formatted += f"\n\nSản phẩm phù hợp khác:\n{product_list}"
+
     return clean_markdown_response(
         formatted.replace(", \n- ", "\n- ").replace(",\n- ", "\n- ")
     )
 
 
 async def call_llm_with_fallback(system_prompt: str, user_message: str) -> str:
-    full_prompt = f"{system_prompt}\n\nTin nhắn người dùng: {user_message}"
-
-    try:
-        gemini_key = (
-            os.getenv("GEMINI_API_KEY")
-            or os.getenv("GOOGLE_API_KEY")
-            or GEMINI_API_KEY
-        ).strip()
-        if gemini_key:
-            genai.configure(api_key=gemini_key)
-            model = genai.GenerativeModel(GEMINI_MODEL_NAME)
-            response = await model.generate_content_async(full_prompt)
-            if response and response.text:
-                print("[LLM Info] Đã xử lý thành công qua Gemini API.")
-                return clean_markdown_response(response.text)
-            raise RuntimeError("Gemini trả về nội dung rỗng.")
-        raise ValueError("Chưa cấu hình GEMINI_API_KEY hoặc GOOGLE_API_KEY.")
-    except Exception as gemini_error:
-        print(f"[LLM Warning] Gemini API gặp lỗi hoặc dính Rate Limit (429): {gemini_error}")
-        print("[LLM Info] Tự động kích hoạt Groq Fallback Engine...")
-
+    # full_prompt = f"{system_prompt}\n\nTin nhắn người dùng: {user_message}"
+    #
+    # try:
+    #     gemini_key = (
+    #         os.getenv("GEMINI_API_KEY")
+    #         or os.getenv("GOOGLE_API_KEY")
+    #         or GEMINI_API_KEY
+    #     ).strip()
+    #     if gemini_key:
+    #         genai.configure(api_key=gemini_key)
+    #         model = genai.GenerativeModel(GEMINI_MODEL_NAME)
+    #         response = await model.generate_content_async(full_prompt)
+    #         if response and response.text:
+    #             print("[LLM Info] Đã xử lý thành công qua Gemini API.")
+    #             return clean_markdown_response(response.text)
+    #         raise RuntimeError("Gemini trả về nội dung rỗng.")
+    #     raise ValueError("Chưa cấu hình GEMINI_API_KEY hoặc GOOGLE_API_KEY.")
+    # except Exception as gemini_error:
+    #     print(f"[LLM Warning] Gemini API gặp lỗi hoặc dính Rate Limit (429): {gemini_error}")
+    #     print("[LLM Info] Tự động kích hoạt Groq Fallback Engine...")
     try:
         groq_key = os.getenv("GROQ_API_KEY", "").strip()
         if not groq_key:
@@ -98,29 +140,18 @@ async def call_llm_with_fallback(system_prompt: str, user_message: str) -> str:
         print(f"[LLM Info] Đã xử lý thành công qua Groq API ({GROQ_MODEL_NAME}).")
         return clean_markdown_response(reply)
     except Exception as groq_error:
-        print(f"[LLM Error] Cả Gemini và Groq đều thất bại: {groq_error}")
+        print(f"[LLM Error] Groq API gặp lỗi: {groq_error}")
         return "Rất tiếc, hệ thống Trợ lý AI đang bận xử lý nhiều yêu cầu. Vui lòng thử lại sau giây lát!"
-
-
-def _call_llm(system_prompt: str, user_message: str) -> str:
-    return asyncio.run(call_llm_with_fallback(system_prompt, user_message))
 
 
 class ResponseGenerator:
     def __init__(self):
-        if GEMINI_API_KEY:
-            print(f"[ResponseGenerator] Gemini primary model: {GEMINI_MODEL_NAME}")
-        else:
-            print("[ResponseGenerator] Gemini API key is not configured; using fallback chain.")
         if os.getenv("GROQ_API_KEY", "").strip():
-            print(f"[ResponseGenerator] Groq fallback model: {GROQ_MODEL_NAME}")
+            print(f"[ResponseGenerator] Groq model: {GROQ_MODEL_NAME}")
         else:
-            print("[ResponseGenerator] GROQ_API_KEY is not configured; final fallback is enabled.")
+            print("[ResponseGenerator] GROQ_API_KEY is not configured.")
 
-    def _generate_content(self, prompt: str):
-        return _call_llm("", prompt)
-
-    def _generate_conversation(self, message: str, history: list) -> tuple:
+    async def _generate_conversation(self, message: str, history: list) -> tuple:
         prompt = f"""
 Bạn là Trợ lý AI tư vấn da liễu và chăm sóc khách hàng của HOOGI. Nhiệm vụ của bạn là tư vấn thân thiện, chuyên nghiệp...
 Khách hàng đang chào hỏi hoặc hỏi ngoài phạm vi tra cứu sản phẩm/đơn hàng.
@@ -137,7 +168,7 @@ Lịch sử gần đây:
 
 Câu hỏi của khách hàng: "{message}"
 """
-        reply = _call_llm(
+        reply = await call_llm_with_fallback(
             "Bạn là Trợ lý AI tư vấn da liễu và chăm sóc khách hàng của HOOGI. Nhiệm vụ của bạn là tư vấn thân thiện, chuyên nghiệp...",
             prompt,
         )
@@ -151,44 +182,94 @@ Câu hỏi của khách hàng: "{message}"
         )
 
 
-    def generate(self, intent: str, plan: dict, execution_result: dict, message: str, history: list) -> tuple:
+    async def generate(
+        self,
+        intent: str,
+        plan: dict,
+        execution_result: dict,
+        message: str,
+        history: list,
+    ) -> tuple:
         # Returns (reply_text, quick_replies)
 
         mode = plan.get("response_mode", "conversation")
+
+        if mode == "require_auth" or execution_result.get("status") == "unauthorized":
+            return (
+                plan.get("clarification_message")
+                or execution_result.get("message")
+                or "Bạn cần đăng nhập để thực hiện tính năng này.",
+                ["Đăng nhập ngay", "Xem sản phẩm", "Tư vấn thêm"],
+            )
+
         if plan.get("requires_clarification"):
-            return plan["clarification_message"], ["Tra cứu đơn hàng", "Tìm sản phẩm", "Tư vấn da"]
+            if intent in {"ORDER.CANCEL", "ORDER_CANCEL"}:
+                quick_replies = ["Cung cấp mã đơn", "Liên hệ hỗ trợ"]
+            else:
+                quick_replies = ["Tra cứu đơn hàng", "Tìm sản phẩm", "Tư vấn da"]
+            return plan["clarification_message"], quick_replies
+
+        if execution_result.get("status") == "error":
+            return (
+                execution_result.get(
+                    "message",
+                    "Hệ thống đang gặp sự cố kết nối. Vui lòng thử lại sau.",
+                ),
+                ["Thử lại", "Liên hệ hỗ trợ"],
+            )
 
         if mode == "conversation":
-            return self._generate_conversation(message, history)
+            return await self._generate_conversation(message, history)
 
         if mode == "return_policy":
             return (
-                "HOOGI hỗ trợ đổi trả trong 7 ngày nếu sản phẩm bị bể vỡ, hư hỏng "
-                "hoặc lỗi do vận chuyển. Bạn vui lòng giữ nguyên sản phẩm và bao bì, "
-                "chụp ảnh/video làm minh chứng rồi liên hệ CSKH qua Hotline/Zalo "
-                "của HOOGI để được hỗ trợ kiểm tra nhé.",
+                _render_template("return_policy"),
                 ["Liên hệ CSKH", "Xem chính sách", "Tư vấn thêm"],
             )
 
         if mode == "cancel_policy":
             return (
-                "HOOGI sẽ hỗ trợ kiểm tra yêu cầu hủy đơn. Bạn vui lòng gửi Mã đơn hàng "
-                "và liên hệ CSKH qua Hotline/Zalo sớm nhất, vì đơn đã bàn giao cho đơn vị "
-                "vận chuyển có thể không hủy được.",
+                _render_template(
+                    "cancel_policy",
+                    order_id=plan.get("tool_args", {}).get("order_id", ""),
+                ),
                 ["Gửi mã đơn hàng", "Liên hệ CSKH", "Tư vấn thêm"],
             )
 
         if mode == "order_tracking":
             status = execution_result.get("status")
             if status == "not_found":
-                return execution_result.get("message"), ["Kiểm tra lại mã đơn", "Liên hệ nhân viên hỗ trợ"]
-            
+                return _render_template(
+                    "order_not_found",
+                    message=execution_result.get("message", "Không tìm thấy đơn hàng."),
+                ), [
+                    "Kiểm tra lại mã đơn",
+                    "Liên hệ nhân viên hỗ trợ",
+                ]
+
             order_data = execution_result.get("data", {})
+            if isinstance(order_data, dict) and isinstance(order_data.get("order"), dict):
+                order_data = order_data["order"]
+            if not isinstance(order_data, dict):
+                order_data = {}
             order_id = order_data.get("order_id") or order_data.get("id") or "N/A"
-            order_status = order_data.get("status_name") or order_data.get("status") or "Đang xử lý"
+            order_status = (
+                order_data.get("status_name")
+                or order_data.get("statusText")
+                or order_data.get("latest_status")
+                or order_data.get("status")
+                or "Đang xử lý"
+            )
             total = order_data.get("totalamount") or order_data.get("total") or 0
-            
-            reply = f"📦 **Thông tin đơn hàng #{order_id}**:\n- Trạng thái: **{order_status}**\n- Tổng tiền: `{total:,.0f} VNĐ`\nCảm ơn bạn đã mua hàng tại HOOGI!" if isinstance(total, (int, float)) else f"📦 **Thông tin đơn hàng #{order_id}**:\n- Trạng thái: **{order_status}**"
+            total_text = (
+                f"{total:,.0f}" if isinstance(total, (int, float)) else ""
+            )
+            reply = _render_template(
+                "order_tracking",
+                order_id=order_id,
+                order_status=order_status,
+                total_text=total_text,
+            )
             return reply, ["Xem sản phẩm khác", "Đặt lịch khám da"]
 
         exec_data = execution_result.get("data", [])
@@ -251,7 +332,7 @@ YÊU CẦU TRẢ LỜI:
    - Sữa Rửa Mặt CeraVe Sạch Sâu Cho Da Dầu 473ml
 """
 
-        reply = self._generate_content(prompt)
+        reply = await call_llm_with_fallback("", prompt)
         if reply:
             reply_text = format_item_list(reply, exec_data)
             quick_replies = ["Xem sản phẩm", "Đặt lịch hẹn ngay", "Tư vấn thêm"]
@@ -259,9 +340,11 @@ YÊU CẦU TRẢ LỜI:
                 "Dựa trên câu trả lời sau, đề xuất 3 nút bấm ngắn (mỗi nút dưới 4 từ). "
                 f"Chỉ trả về các cụm từ, phân tách bằng dấu phẩy:\n{reply_text}"
             )
-            quick_reply_text = self._generate_content(qr_prompt)
+            quick_reply_text = await call_llm_with_fallback("", qr_prompt)
             if quick_reply_text:
-                parts = [part.strip().strip('"*.-') for part in quick_reply_text.split(",")]
+                parts = [
+                    part.strip().strip('"*.-') for part in quick_reply_text.split(",")
+                ]
                 if len(parts) >= 2:
                     quick_replies = parts[:3]
             return reply_text, quick_replies
@@ -270,7 +353,8 @@ YÊU CẦU TRẢ LỜI:
             names = [
                 item.get("name") or item.get("servicename")
                 for item in exec_data
-                if isinstance(item, dict) and (item.get("name") or item.get("servicename"))
+                if isinstance(item, dict)
+                and (item.get("name") or item.get("servicename"))
             ]
             item_text = "\n".join(f"- {name}" for name in names[:3])
             return (

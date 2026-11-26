@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import Cookies from "js-cookie";
+import { getUserAuthHeaders } from "../utils/auth";
 
 const API = "http://localhost:8000/api/v1/chat";
 
@@ -78,7 +79,7 @@ export default function ChatbotWidget() {
     try {
       const res = await fetch(API, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getUserAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ message: text.trim(), session_id: sessionId, customer_id: customerId }),
       });
       if (!res.ok) throw new Error(`API error status: ${res.status}`);

@@ -1,9 +1,10 @@
 import os
 from pathlib import Path
 from typing import Optional, Any
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 
 from agents.input_processor import InputProcessor
@@ -43,15 +44,23 @@ class ChatRequest(BaseModel):
     customer_id: Optional[Any] = None
     user_id: Optional[Any] = None
 
+    def get_raw_message(self) -> str:
+        if self.message is not None and self.message.strip():
+            return self.message
+        return self.text or ""
+
     def get_clean_message(self) -> str:
-        return (self.message or self.text or "").strip()
+        return self.get_raw_message().strip()
 
     def get_clean_session(self) -> str:
         return self.session_id or self.sessionId or "default_session"
 
     def get_clean_customer_id(self) -> Optional[str]:
-        val = self.customer_id or self.user_id
-        return str(val) if val is not None else None
+        val = self.customer_id if self.customer_id is not None else self.user_id
+        if val is None:
+            return None
+        cleaned = str(val).strip()
+        return cleaned or None
 
 class ChatResponse(BaseModel):
     success: bool
@@ -64,35 +73,44 @@ def read_root():
     return {"status": "running", "service": "AI Multi-Agent Chatbot Service", "port": 8000}
 
 @app.post("/api/v1/chat", response_model=ChatResponse)
-def chat_endpoint(payload: ChatRequest):
+async def chat_endpoint(
+    payload: ChatRequest,
+    authorization: Optional[str] = Header(default=None),
+):
     try:
-        clean_message = payload.get_clean_message()
+        raw_message = payload.get_raw_message()
+        clean_message = raw_message.strip()
         clean_session = payload.get_clean_session()
         clean_customer_id = payload.get_clean_customer_id()
+        authenticated_customer_id = clean_customer_id if authorization else None
 
         if not clean_message:
             raise HTTPException(status_code=400, detail="Message cannot be empty")
 
         processed_input = input_processor.process(
             session_id=clean_session,
-            message=clean_message,
+            message=raw_message,
             customer_id=clean_customer_id
         )
 
         chat_memory.add_message(clean_session, "user", clean_message)
 
-        intent = intent_classifier.classify(processed_input["message"])
+        intent_result = await intent_classifier.run(processed_input)
 
-        plan = orchestrator.orchestrate(intent, processed_input["message"])
+        plan = orchestrator.orchestrate(
+            intent_result.to_dict(),
+            processed_input.message,
+            customer_id=authenticated_customer_id,
+        )
 
-        execution_result = executor.execute(plan)
+        execution_result = await run_in_threadpool(executor.execute, plan, authorization)
 
-        reply, quick_replies = response_generator.generate(
-            intent=intent,
+        reply, quick_replies = await response_generator.generate(
+            intent=intent_result.intent,
             plan=plan,
             execution_result=execution_result,
             message=clean_message,
-            history=processed_input["history"]
+            history=processed_input.history
         )
 
         chat_memory.add_message(clean_session, "assistant", reply)
@@ -100,7 +118,7 @@ def chat_endpoint(payload: ChatRequest):
         return {
             "success": True,
             "reply": reply,
-            "intent": intent,
+            "intent": intent_result.intent,
             "quick_replies": quick_replies
         }
 

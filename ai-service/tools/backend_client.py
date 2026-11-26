@@ -1,13 +1,15 @@
 import os
 import re
+import time
+from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:5000")
 
 PRODUCT_TYPE_ALIASES = {
-    "kem chống nắng": ("kem chống nắng", "chống nắng", "sunscreen", "sun cream"),
+    "kem chống nắng": ("kem chống nắng", "sữa chống nắng", "sunscreen", "sun cream"),
     "sữa rửa mặt": ("sữa rửa mặt", "srm", "gel rửa mặt", "foam rửa mặt", "cleanser"),
     "nước tẩy trang": ("nước tẩy trang", "tẩy trang", "micellar", "cleansing water"),
     "tẩy tế bào chết": ("tẩy tế bào chết", "tẩy da chết", "exfoliant", "peeling"),
@@ -27,7 +29,7 @@ ATTRIBUTE_ALIASES = {
     "mụn ẩn": ("mụn ẩn", "mụn dưới da"),
     "mụn đầu đen": ("mụn đầu đen", "đầu đen"),
     "mụn viêm": ("mụn viêm", "mụn sưng", "mụn đỏ"),
-    "da dầu": ("da dầu", "da nhờn", "dầu nhờn"),
+    "da dầu": ("da dầu", "da nhờn", "dầu nhờn", "kiềm dầu", "oil control", "oily skin"),
     "da khô": ("da khô", "khô căng", "thiếu ẩm"),
     "da nhạy cảm": ("da nhạy cảm", "da dễ kích ứng"),
     "da hỗn hợp": ("da hỗn hợp", "hỗn hợp thiên dầu", "hỗn hợp thiên khô"),
@@ -104,21 +106,65 @@ def _item_search_text(item: dict) -> str:
             "name", "title", "englishname", "category", "categoryname",
             "CategoryName", "categorynames", "brandname", "Brands",
             "description", "subtitle", "ingredients", "productfunction",
-            "usageguide",
+            "usageguide", "skintype", "skin_type", "skinType",
         )
     ).lower()
 
+
+def _attribute_match_score(item: dict, attribute: str) -> int:
+    aliases = ATTRIBUTE_ALIASES[attribute]
+    skin_type_text = " ".join(
+        str(item.get(key, ""))
+        for key in ("skintype", "skin_type", "skinType")
+    ).lower()
+    if any(alias in skin_type_text for alias in aliases):
+        return 2
+    return int(any(alias in _item_search_text(item) for alias in aliases))
+
+
+def _request_with_retry(
+    url: str,
+    params: dict = None,
+    max_retries: int = 3,
+    timeout: int = 5,
+    headers: dict | None = None,
+):
+    if max_retries < 0:
+        raise ValueError("max_retries cannot be negative")
+    max_retries = min(max_retries, 3)
+    max_attempts = max_retries + 1
+
+    backoff_seconds = 1
+    for attempt in range(max_attempts):
+        try:
+            response = requests.get(
+                url,
+                params=params,
+                timeout=timeout,
+                headers=headers,
+            )
+            return response
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            current_attempt = attempt + 1
+            print(
+                f"[BackendClient Warning] Attempt {current_attempt}/{max_attempts} "
+                f"failed for {url}: {exc}"
+            )
+            if current_attempt == max_attempts:
+                print(f"[BackendClient Error] All {max_attempts} attempts failed for {url}")
+                raise
+            time.sleep(backoff_seconds)
+            backoff_seconds *= 2
+    return None
+
 def _search_resource(resource: str, keyword: str) -> list:
-    try:
-        response = requests.get(
-            f"{BACKEND_URL}/api/{resource}",
-            params={"search": keyword},
-            timeout=5,
-        )
-        if response.status_code == 200:
-            return _items_from_response(response.json())
-    except requests.RequestException as exc:
-        print(f"Error searching {resource} for '{keyword}': {exc}")
+    response = _request_with_retry(
+        f"{BACKEND_URL}/api/{resource}",
+        params={"search": keyword},
+    )
+    if response.status_code == 200:
+        return _items_from_response(response.json())
+    response.raise_for_status()
     return []
 
 def search_catalog(message: str) -> dict:
@@ -141,7 +187,7 @@ def search_catalog(message: str) -> dict:
         ]
         candidates.sort(
             key=lambda item: sum(
-                attribute in _item_search_text(item) for attribute in attributes
+                _attribute_match_score(item, attribute) for attribute in attributes
             ),
             reverse=True,
         )
@@ -181,11 +227,15 @@ def search_services(message: str) -> list:
 def search_products(query: str):
     return search_items_from_backend(query)
 
-def get_order(order_id: str):
-    try:
-        res = requests.get(f"{BACKEND_URL}/api/order/{order_id}", timeout=5)
-        if res.status_code == 200:
-            return res.json()
-    except Exception as e:
-        print(f"Error fetching order {order_id}: {e}")
+def get_order(order_id: str, authorization: str | None = None):
+    headers = {"Authorization": authorization} if authorization else None
+    res = _request_with_retry(
+        f"{BACKEND_URL}/api/orders/{order_id}",
+        headers=headers,
+    )
+    if res.status_code == 404:
+        return None
+    if res.status_code == 200:
+        return res.json()
+    res.raise_for_status()
     return None
