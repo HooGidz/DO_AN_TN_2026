@@ -35,6 +35,7 @@ class SkinAnalyzeEndpointTests(unittest.TestCase):
             analyze=Mock(
                 return_value={
                     "acceptable": True,
+                    "technical_quality_acceptable": True,
                     "face_detected": True,
                     "width": 128,
                     "height": 128,
@@ -163,6 +164,7 @@ class SkinAnalyzeEndpointTests(unittest.TestCase):
     def test_quality_gate_skips_detection_and_attribute_models(self):
         self.quality_agent.analyze.return_value = {
             "acceptable": False,
+            "technical_quality_acceptable": False,
             "face_detected": True,
             "width": 128,
             "height": 128,
@@ -179,6 +181,33 @@ class SkinAnalyzeEndpointTests(unittest.TestCase):
         self.skin_agent.analyze.assert_not_called()
         self.assertEqual(payload["fusion"]["overall_severity"], "insufficient_image_quality")
         self.assertEqual(payload["debug"]["agents"]["acne"], "skipped_quality_gate")
+
+    def test_runs_skin_agents_for_technically_good_closeup_without_face(self):
+        self.quality_agent.analyze.return_value = {
+            "acceptable": False,
+            "technical_quality_acceptable": True,
+            "face_detected": False,
+            "width": 320,
+            "height": 240,
+            "brightness": "good",
+            "blur_score": 250.0,
+            "warnings": ["Không tìm thấy khuôn mặt nào trong ảnh."],
+        }
+
+        response = self.post_image(data={"include_debug": "true"})
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.acne_predictor.assert_called_once()
+        self.skin_agent.analyze.assert_called_once()
+        self.assertEqual(payload["acne"]["total"], 2)
+        self.assertEqual(payload["debug"]["agents"]["acne"], "completed")
+        self.assertEqual(payload["debug"]["agents"]["skin_attributes"], "completed")
+        self.assertEqual(payload["fusion"]["overall_severity"], "Mild")
+        self.assertIn(
+            "Không tìm thấy khuôn mặt nào trong ảnh.",
+            payload["warnings"],
+        )
 
     def test_quality_agent_exception_returns_insufficient_quality_response(self):
         self.quality_agent.analyze.side_effect = RuntimeError("detector failed")

@@ -63,14 +63,15 @@ class ImageQualityAgent:
         if not face_detected:
             warnings.append("Không tìm thấy khuôn mặt nào trong ảnh.")
 
+        technical_quality_acceptable = (
+            width >= self.MIN_WIDTH
+            and height >= self.MIN_HEIGHT
+            and brightness == "good"
+            and blur_score >= self.MIN_BLUR_SCORE
+        )
         return {
-            "acceptable": (
-                width >= self.MIN_WIDTH
-                and height >= self.MIN_HEIGHT
-                and brightness == "good"
-                and blur_score >= self.MIN_BLUR_SCORE
-                and face_detected
-            ),
+            "acceptable": technical_quality_acceptable and face_detected,
+            "technical_quality_acceptable": technical_quality_acceptable,
             "face_detected": face_detected,
             "width": int(width),
             "height": int(height),
@@ -96,6 +97,7 @@ class ImageQualityAgent:
     def _invalid_result(warning: str) -> dict[str, Any]:
         return {
             "acceptable": False,
+            "technical_quality_acceptable": False,
             "face_detected": False,
             "width": 0,
             "height": 0,

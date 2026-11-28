@@ -58,6 +58,23 @@ class SafetyAgentTests(unittest.TestCase):
         self.assertIn(DISCLAIMER, result["message"])
         self.assertIn(WARNING_SIGNS_MESSAGE, result["message"])
 
+    def test_allows_technically_good_closeup_without_detected_face(self):
+        result = self.agent.check(
+            groq_payload(),
+            fusion_payload(
+                source_summary={
+                    "image_quality": {
+                        "acceptable": True,
+                        "technical_quality_acceptable": True,
+                        "face_detected": False,
+                    }
+                }
+            ),
+        )
+
+        self.assertTrue(result["safe"])
+        self.assertEqual(result["blocked_reasons"], [])
+
     def test_blocks_prescription_medication_advice(self):
         result = self.agent.check(
             groq_payload(

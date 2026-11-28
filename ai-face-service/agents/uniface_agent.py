@@ -31,7 +31,7 @@ from uniface import (
     RetinaFace,
 )
 
-logger = logging.getLogger("uniface_step1")
+logger = logging.getLogger("uniface_agent")
 logging.basicConfig(level=logging.INFO)
 
 
@@ -59,7 +59,11 @@ def _ndarray_to_json(obj: np.ndarray) -> Any:
         image = obj
     elif np.issubdtype(obj.dtype, np.floating) and (is_2d or is_image_3d):
         finite = np.where(np.isfinite(obj), obj, 0)
-        if finite.size > 0 and float(finite.min()) >= 0.0 and float(finite.max()) <= 1.0:
+        if (
+            finite.size > 0
+            and float(finite.min()) >= 0.0
+            and float(finite.max()) <= 1.0
+        ):
             image = np.clip(finite * 255.0, 0, 255).astype(np.uint8)
         else:
             image = np.clip(finite, 0, 255).astype(np.uint8)
@@ -111,7 +115,9 @@ clean_numpy = to_json_safe
 def log_ndarray_paths(payload: Any, context: str) -> None:
     paths = find_ndarray_paths(payload)
     if paths:
-        logger.warning("%s có np.ndarray trước khi trả payload: %s", context, ", ".join(paths))
+        logger.warning(
+            "%s có np.ndarray trước khi trả payload: %s", context, ", ".join(paths)
+        )
     else:
         logger.info("%s không có np.ndarray trước khi trả payload.", context)
 
@@ -152,16 +158,25 @@ class UnifacePipeline:
         if cls._instance is None:
             cls._instance = cls()
         return cls._instance
-    def analyze_image(self, image_bgr: np.ndarray, include_debug: bool = False) -> FaceAnalysisResult:
+
+    def analyze_image(
+        self, image_bgr: np.ndarray, include_debug: bool = False
+    ) -> FaceAnalysisResult:
         if image_bgr is None or image_bgr.size == 0:
-            result = FaceAnalysisResult(valid=False, warnings=["Ảnh đầu vào trống hoặc không hợp lệ."])
+            result = FaceAnalysisResult(
+                valid=False, warnings=["Ảnh đầu vào trống hoặc không hợp lệ."]
+            )
             log_ndarray_paths(result.__dict__, "UniFace empty-input branch")
             return result
 
         # 1. Detect faces
         faces = self.detector.detect(image_bgr)
         if not faces:
-            result = FaceAnalysisResult(valid=False, warnings=["Không tìm thấy khuôn mặt nào trong ảnh."], face_count=0)
+            result = FaceAnalysisResult(
+                valid=False,
+                warnings=["Không tìm thấy khuôn mặt nào trong ảnh."],
+                face_count=0,
+            )
             log_ndarray_paths(result.__dict__, "UniFace no-face branch")
             return result
 
@@ -219,24 +234,34 @@ class UnifacePipeline:
 
         # Kiểm tra ngưỡng cảnh báo (quality, head pose, mask, sunglasses)
         if quality_score is not None and quality_score < 0.3:
-            warnings.append(f"Chất lượng ảnh thấp (score: {quality_score:.2f}). Ảnh có thể bị mờ.")
+            warnings.append(
+                f"Chất lượng ảnh thấp (score: {quality_score:.2f}). Ảnh có thể bị mờ."
+            )
 
         if head_pose_dict is not None:
             if abs(head_pose_dict["yaw"]) > 35.0:
-                warnings.append(f"Góc xoay ngang (yaw) quá lớn: {head_pose_dict['yaw']:.1f}°.")
+                warnings.append(
+                    f"Góc xoay ngang (yaw) quá lớn: {head_pose_dict['yaw']:.1f}°."
+                )
             if abs(head_pose_dict["pitch"]) > 30.0:
-                warnings.append(f"Góc ngước/cúi (pitch) quá lớn: {head_pose_dict['pitch']:.1f}°.")
+                warnings.append(
+                    f"Góc ngước/cúi (pitch) quá lớn: {head_pose_dict['pitch']:.1f}°."
+                )
 
         mask_score = getattr(face, "mask", 0.0) or 0.0
         sunglasses_score = getattr(face, "sunglasses", 0.0) or 0.0
         eyeglasses_score = getattr(face, "eyeglasses", 0.0) or 0.0
 
         if mask_score > 0.5:
-            warnings.append("Phát hiện đeo khẩu trang, có thể che khuất vùng da mặt dưới.")
+            warnings.append(
+                "Phát hiện đeo khẩu trang, có thể che khuất vùng da mặt dưới."
+            )
         if sunglasses_score > 0.5:
             warnings.append("Phát hiện đeo kính râm, che khuất vùng mắt.")
 
-        valid = len(warnings) == 0 or (quality_score is not None and quality_score >= 0.2)
+        valid = len(warnings) == 0 or (
+            quality_score is not None and quality_score >= 0.2
+        )
 
         demographics = {
             "gender": "Female" if getattr(face, "gender", 0) == 0 else "Male",
@@ -245,8 +270,12 @@ class UnifacePipeline:
         }
 
         face_states = {
-            "eyeglasses": float(eyeglasses_score) if eyeglasses_score is not None else 0.0,
-            "sunglasses": float(sunglasses_score) if sunglasses_score is not None else 0.0,
+            "eyeglasses": (
+                float(eyeglasses_score) if eyeglasses_score is not None else 0.0
+            ),
+            "sunglasses": (
+                float(sunglasses_score) if sunglasses_score is not None else 0.0
+            ),
             "mask": float(mask_score) if mask_score is not None else 0.0,
             "left_eye_open": float(getattr(face, "left_eye_open", 1.0) or 1.0),
             "right_eye_open": float(getattr(face, "right_eye_open", 1.0) or 1.0),
@@ -263,7 +292,9 @@ class UnifacePipeline:
             valid=valid,
             warnings=warnings,
             face_count=len(faces),
-            bbox=face.bbox.tolist() if hasattr(face.bbox, "tolist") else list(face.bbox),
+            bbox=(
+                face.bbox.tolist() if hasattr(face.bbox, "tolist") else list(face.bbox)
+            ),
             confidence=float(face.confidence),
             quality_score=quality_score,
             head_pose=head_pose_dict,
@@ -274,4 +305,3 @@ class UnifacePipeline:
         )
         log_ndarray_paths(result.__dict__, "UniFace normal branch")
         return result
-

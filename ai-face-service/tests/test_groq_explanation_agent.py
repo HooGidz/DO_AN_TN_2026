@@ -32,6 +32,7 @@ def fusion_payload(requires_dermatologist=False):
         "source_summary": {
             "image_quality": {
                 "acceptable": True,
+                "technical_quality_acceptable": True,
                 "face_detected": True,
                 "brightness": "good",
                 "blur_score": 250.0,
@@ -93,6 +94,12 @@ class GroqExplanationAgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("150–250 từ tiếng Việt", SYSTEM_PROMPT)
         self.assertIn("không giả làm bác sĩ", SYSTEM_PROMPT)
         self.assertIn("không phải xác suất mắc bệnh", SYSTEM_PROMPT)
+        request_payload = json.loads(request["messages"][1]["content"])
+        self.assertTrue(
+            request_payload["fusion_result"]["source_summary"]["image_quality"][
+                "technical_quality_acceptable"
+            ]
+        )
         self.assertIn("knowledge_evidence", SYSTEM_PROMPT)
         user_payload = json.loads(request["messages"][1]["content"])
         self.assertIn("fusion_result", user_payload)

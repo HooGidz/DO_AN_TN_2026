@@ -40,8 +40,13 @@ class FusionAgent:
             raise ValueError("Thiếu kết quả hợp lệ từ Skin Attribute Agent.")
 
         quality_warnings = self._normalize_warnings(image_quality.get("warnings"))
+        technical_quality_acceptable = image_quality.get(
+            "technical_quality_acceptable"
+        )
         quality_acceptable = (
-            image_quality.get("acceptable") is True
+            technical_quality_acceptable is True
+            if isinstance(technical_quality_acceptable, bool)
+            else image_quality.get("acceptable") is True
             and image_quality.get("face_detected") is True
         )
         if not quality_acceptable:
@@ -59,6 +64,7 @@ class FusionAgent:
                 "source_summary": {
                     "image_quality": {
                         "acceptable": False,
+                        "technical_quality_acceptable": False,
                         "face_detected": bool(image_quality.get("face_detected", False)),
                     },
                     "acne": {},
@@ -74,6 +80,10 @@ class FusionAgent:
         }
 
         warnings = list(quality_warnings)
+        if image_quality.get("face_detected") is not True:
+            warnings.append(
+                "Không phát hiện khuôn mặt; kết quả có thể không phản ánh chính xác vị trí các vùng da."
+            )
         warnings.extend(self._check_acne_consistency(total, acne_severity))
 
         acne_attribute_severity = attribute_severities["Acne Severity"]
@@ -120,6 +130,8 @@ class FusionAgent:
             acne_confidence,
             warnings,
         )
+        if image_quality.get("face_detected") is not True:
+            confidence = max(0.0, confidence - 0.2)
         return {
             "overall_severity": overall_severity,
             "risk_level": risk_level,
@@ -130,6 +142,7 @@ class FusionAgent:
             "source_summary": {
                 "image_quality": {
                     "acceptable": True,
+                    "technical_quality_acceptable": True,
                     "face_detected": bool(image_quality.get("face_detected", False)),
                     "brightness": image_quality.get("brightness", "unknown"),
                     "blur_score": self._optional_finite_float(

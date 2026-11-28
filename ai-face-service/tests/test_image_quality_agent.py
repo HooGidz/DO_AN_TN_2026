@@ -29,6 +29,7 @@ class ImageQualityAgentTests(unittest.TestCase):
         result = self.agent.analyze(self.clear_image)
 
         self.assertTrue(result["acceptable"])
+        self.assertTrue(result["technical_quality_acceptable"])
         self.assertTrue(result["face_detected"])
         self.assertEqual(result["width"], 320)
         self.assertEqual(result["height"], 240)
@@ -53,6 +54,7 @@ class ImageQualityAgentTests(unittest.TestCase):
         result = agent.analyze(self.clear_image)
 
         self.assertFalse(result["acceptable"])
+        self.assertTrue(result["technical_quality_acceptable"])
         self.assertFalse(result["face_detected"])
         self.assertIn("Không tìm thấy khuôn mặt nào trong ảnh.", result["warnings"])
 
@@ -64,9 +66,11 @@ class ImageQualityAgentTests(unittest.TestCase):
         bright_result = self.agent.analyze(bright_image)
 
         self.assertFalse(dark_result["acceptable"])
+        self.assertFalse(dark_result["technical_quality_acceptable"])
         self.assertEqual(dark_result["brightness"], "dark")
         self.assertIn("Ảnh quá tối.", dark_result["warnings"])
         self.assertFalse(bright_result["acceptable"])
+        self.assertFalse(bright_result["technical_quality_acceptable"])
         self.assertEqual(bright_result["brightness"], "bright")
         self.assertIn("Ảnh quá sáng.", bright_result["warnings"])
 
@@ -78,8 +82,10 @@ class ImageQualityAgentTests(unittest.TestCase):
         small_result = self.agent.analyze(small_image)
 
         self.assertFalse(blurry_result["acceptable"])
+        self.assertFalse(blurry_result["technical_quality_acceptable"])
         self.assertIn("Ảnh quá mờ.", blurry_result["warnings"])
         self.assertFalse(small_result["acceptable"])
+        self.assertFalse(small_result["technical_quality_acceptable"])
         self.assertTrue(any("Kích thước ảnh quá nhỏ" in w for w in small_result["warnings"]))
 
 

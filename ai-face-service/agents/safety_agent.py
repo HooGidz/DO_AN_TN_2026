@@ -206,11 +206,22 @@ class SafetyAgent:
             if isinstance(source_summary, Mapping)
             else None
         )
+        technical_quality_acceptable = (
+            quality.get("technical_quality_acceptable")
+            if isinstance(quality, Mapping)
+            else None
+        )
+        quality_acceptable = (
+            technical_quality_acceptable is True
+            if isinstance(technical_quality_acceptable, bool)
+            else isinstance(quality, Mapping)
+            and quality.get("acceptable") is True
+            and quality.get("face_detected") is True
+        )
         if (
             severity == "insufficient_image_quality"
             or not isinstance(quality, Mapping)
-            or quality.get("acceptable") is not True
-            or quality.get("face_detected") is not True
+            or not quality_acceptable
         ):
             return "insufficient_image_quality"
         if not isinstance(severity, str) or severity not in CONCLUSIVE_SEVERITIES:

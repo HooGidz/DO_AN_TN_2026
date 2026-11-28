@@ -83,6 +83,7 @@ export default function AiFaceAgentTest() {
   const [agent, setAgent] = useState("both");
   const [results, setResults] = useState({
     quality: null,
+    uniface: null,
     acne: null,
     skin: null,
     fusion: null,
@@ -119,6 +120,7 @@ export default function AiFaceAgentTest() {
     setFile(selectedFile);
     setResults({
       quality: null,
+      uniface: null,
       acne: null,
       skin: null,
       fusion: null,
@@ -133,6 +135,7 @@ export default function AiFaceAgentTest() {
     setError("");
     setResults({
       quality: null,
+      uniface: null,
       acne: null,
       skin: null,
       fusion: null,
@@ -141,19 +144,20 @@ export default function AiFaceAgentTest() {
 
     try {
       let qualityResult = null;
+      let unifaceResult = null;
       let acneResult = null;
       let skinResult = null;
-      const runFusion =
-        agent === "fusion" || agent === "groq" || agent === "all";
-      const runGroq = agent === "groq" || agent === "all";
-
-      if (
+      const runQuality =
         agent === "quality" ||
         agent === "both" ||
         agent === "fusion" ||
         agent === "groq" ||
-        agent === "all"
-      ) {
+        agent === "all";
+      const runFusion =
+        agent === "fusion" || agent === "groq" || agent === "all";
+      const runGroq = agent === "groq" || agent === "all";
+
+      if (runQuality) {
         const formData = new FormData();
         formData.append("file", file);
         const response = await axios.post(
@@ -162,6 +166,15 @@ export default function AiFaceAgentTest() {
         );
         qualityResult = response.data;
         setResults((current) => ({ ...current, quality: qualityResult }));
+
+        const unifaceForm = new FormData();
+        unifaceForm.append("file", file);
+        const unifaceResponse = await axios.post(
+          `${API_BASE}/api/v1/step1/analyze`,
+          unifaceForm,
+        );
+        unifaceResult = unifaceResponse.data;
+        setResults((current) => ({ ...current, uniface: unifaceResult }));
       }
 
       if (
@@ -226,6 +239,7 @@ export default function AiFaceAgentTest() {
   };
 
   const quality = results.quality;
+  const uniface = results.uniface;
   const acne = results.acne;
   const skin = results.skin;
   const fusion = results.fusion;
@@ -259,7 +273,9 @@ export default function AiFaceAgentTest() {
           </h1>
           <p style={{ margin: 0, color: "#64748b" }}>
             Tải ảnh lên để kiểm tra các agent đã tích hợp. Ảnh được gửi tới
-            backend AI Face Service tại {API_BASE}.
+            backend AI Face Service tại {API_BASE}. Quality Agent và UniFace
+            hiển thị kết quả riêng; UniFace bổ sung cảnh báo về góc mặt và khẩu
+            trang như trang Face Analysis.
           </p>
         </header>
 
@@ -315,12 +331,12 @@ export default function AiFaceAgentTest() {
                 background: "white",
               }}
             >
-              <option value="both">Quality Agent + Acne Agent</option>
+              <option value="both">Quality + UniFace + Acne Agents</option>
               <option value="skin">Skin Attribute Agent</option>
               <option value="fusion">Fusion Agent (chạy 3 agent đầu vào)</option>
               <option value="groq">Groq Explanation Agent (chạy full pipeline)</option>
               <option value="all">Chạy full pipeline + Groq</option>
-              <option value="quality">Quality Agent</option>
+              <option value="quality">Quality Agent + UniFace</option>
               <option value="acne">Acne Agent (YOLOv8)</option>
             </select>
             <button
@@ -411,6 +427,69 @@ export default function AiFaceAgentTest() {
               {quality.warnings?.length > 0 && (
                 <ul style={{ marginBottom: 0, color: "#b45309" }}>
                   {quality.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              )}
+            </ResultCard>
+          </div>
+        )}
+
+        {uniface && (
+          <div style={{ marginTop: "18px" }}>
+            <ResultCard title="UniFace (Face Analysis)">
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                  gap: "10px",
+                }}
+              >
+                <Metric
+                  label="Trạng thái"
+                  value={uniface.valid ? "Hợp lệ" : "Cần cải thiện"}
+                />
+                <Metric label="Số khuôn mặt" value={uniface.face_count ?? 0} />
+                <Metric
+                  label="Điểm chất lượng UniFace"
+                  value={
+                    uniface.quality_score == null
+                      ? "N/A"
+                      : `${(Number(uniface.quality_score) * 100).toFixed(1)}%`
+                  }
+                />
+                <Metric
+                  label="Góc mặt (pitch / yaw / roll)"
+                  value={
+                    uniface.head_pose
+                      ? `${Number(uniface.head_pose.pitch).toFixed(1)}° / ${Number(uniface.head_pose.yaw).toFixed(1)}° / ${Number(uniface.head_pose.roll).toFixed(1)}°`
+                      : "N/A"
+                  }
+                />
+                <Metric
+                  label="Khẩu trang"
+                  value={
+                    uniface.face_states?.mask == null
+                      ? "N/A"
+                      : uniface.face_states.mask > 0.5
+                        ? "Có"
+                        : "Không"
+                  }
+                />
+                <Metric
+                  label="Kính râm"
+                  value={
+                    uniface.face_states?.sunglasses == null
+                      ? "N/A"
+                      : uniface.face_states.sunglasses > 0.5
+                        ? "Có"
+                        : "Không"
+                  }
+                />
+              </div>
+              {uniface.warnings?.length > 0 && (
+                <ul style={{ marginBottom: 0, color: "#b45309" }}>
+                  {uniface.warnings.map((warning) => (
                     <li key={warning}>{warning}</li>
                   ))}
                 </ul>

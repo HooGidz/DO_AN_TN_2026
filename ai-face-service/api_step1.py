@@ -28,7 +28,7 @@ from agents.groq_explanation_agent import DISCLAIMER, GroqExplanationAgent
 from agents.image_quality_agent import ImageQualityAgent
 from agents.safety_agent import SafetyAgent, WARNING_SIGNS_MESSAGE
 from agents.skin_attribute_agent import SkinAttributeAgent
-from uniface_step1 import (
+from agents.uniface_agent import (
     FaceAnalysisResult,
     UnifacePipeline,
     find_ndarray_paths,
@@ -87,10 +87,20 @@ agent_status = {
 def find_acne_model() -> Path:
     base_path = Path(__file__).resolve().parent
     candidates = [
-        base_path / "runs" / "detect" / "acne_yolov8s_v2_22_11_2026" / "weights" / "best.pt",
+        base_path
+        / "runs"
+        / "detect"
+        / "acne_yolov8s_v2_22_11_2026"
+        / "weights"
+        / "best.pt",
         base_path / "yolov8s.pt",
         base_path / "yolov8n.pt",
-        base_path / "runs" / "detect" / "acne_yolov8s_optimized" / "weights" / "best.pt",
+        base_path
+        / "runs"
+        / "detect"
+        / "acne_yolov8s_optimized"
+        / "weights"
+        / "best.pt",
     ]
     model_path = next((path for path in candidates if path.is_file()), None)
     if model_path is None:
@@ -167,13 +177,17 @@ def encode_annotated_image(image_bgr: np.ndarray) -> str:
     ok, buffer = cv2.imencode(".jpg", image_bgr)
     if not ok:
         return ""
-    return "data:image/jpeg;base64," + base64.b64encode(buffer.tobytes()).decode("ascii")
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.tobytes()).decode(
+        "ascii"
+    )
 
 
 async def decode_image_upload(file: UploadFile) -> tuple[bytes, np.ndarray]:
     content_type = (file.content_type or "").lower()
     if not content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File tải lên phải là định dạng hình ảnh.")
+        raise HTTPException(
+            status_code=400, detail="File tải lên phải là định dạng hình ảnh."
+        )
 
     contents = await file.read(MAX_IMAGE_BYTES + 1)
     if not contents:
@@ -189,7 +203,9 @@ async def decode_image_upload(file: UploadFile) -> tuple[bytes, np.ndarray]:
             detail="Không thể giải mã hình ảnh từ file tải lên.",
         ) from exc
     if image_bgr is None:
-        raise HTTPException(status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên.")
+        raise HTTPException(
+            status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên."
+        )
     return contents, image_bgr
 
 
@@ -244,11 +260,13 @@ def detect_acne_in_api(
             for prediction in result.object_prediction_list:
                 bbox = prediction.bbox
                 x1, y1, x2, y2 = map(int, (bbox.minx, bbox.miny, bbox.maxx, bbox.maxy))
-                acne_detections.append({
-                    "bbox": [x1, y1, x2, y2],
-                    "confidence": float(prediction.score.value),
-                    "label": str(prediction.category.name),
-                })
+                acne_detections.append(
+                    {
+                        "bbox": [x1, y1, x2, y2],
+                        "confidence": float(prediction.score.value),
+                        "label": str(prediction.category.name),
+                    }
+                )
 
     if not use_sahi:
         model = get_acne_model()
@@ -268,11 +286,13 @@ def detect_acne_in_api(
                 x1, y1, x2, y2 = map(int, box.xyxy[0].detach().cpu().numpy().tolist())
                 cls_id = int(box.cls[0].detach().cpu().item())
                 confidence = float(box.conf[0].detach().cpu().item())
-                acne_detections.append({
-                    "bbox": [x1, y1, x2, y2],
-                    "confidence": confidence,
-                    "label": str(model.names.get(cls_id, cls_id)),
-                })
+                acne_detections.append(
+                    {
+                        "bbox": [x1, y1, x2, y2],
+                        "confidence": confidence,
+                        "label": str(model.names.get(cls_id, cls_id)),
+                    }
+                )
 
     height, width = image_bgr.shape[:2]
     face_region_model = get_face_region_model()
@@ -295,15 +315,17 @@ def detect_acne_in_api(
             if name is None:
                 logger.warning("Bỏ qua class vùng mặt không hỗ trợ: %s", class_id)
                 continue
-            face_regions.append({
-                "name": name,
-                "bbox": [
-                    max(0, x1),
-                    max(0, y1),
-                    min(width, x2),
-                    min(height, y2),
-                ],
-            })
+            face_regions.append(
+                {
+                    "name": name,
+                    "bbox": [
+                        max(0, x1),
+                        max(0, y1),
+                        min(width, x2),
+                        min(height, y2),
+                    ],
+                }
+            )
 
     normalized = acne_agent.analyze(
         acne_detections=acne_detections,
@@ -353,12 +375,15 @@ def detect_acne_in_api(
                 cv2.rectangle(cropped, (cx1, cy1), (cx2, cy2), (255, 0, 0), 1)
         ok, cropped_buffer = cv2.imencode(".jpg", cropped)
         if ok:
-            region_images.append({
-                "name": name,
-                "image": "data:image/jpeg;base64," + base64.b64encode(cropped_buffer).decode("utf-8"),
-                "acne_count": region_acne_counts[name],
-                "severity": region_severity[name],
-            })
+            region_images.append(
+                {
+                    "name": name,
+                    "image": "data:image/jpeg;base64,"
+                    + base64.b64encode(cropped_buffer).decode("utf-8"),
+                    "acne_count": region_acne_counts[name],
+                    "severity": region_severity[name],
+                }
+            )
 
     return {
         "success": True,
@@ -480,17 +505,23 @@ def health_check():
 @app.post("/api/v1/test/image-quality")
 async def test_image_quality(file: UploadFile = File(...)):
     if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File tải lên phải là định dạng hình ảnh.")
+        raise HTTPException(
+            status_code=400, detail="File tải lên phải là định dạng hình ảnh."
+        )
 
     contents = await file.read()
     if not contents:
         raise HTTPException(status_code=400, detail="File ảnh rỗng.")
     if image_quality_agent is None:
-        raise HTTPException(status_code=503, detail="Image Quality Agent chưa sẵn sàng.")
+        raise HTTPException(
+            status_code=503, detail="Image Quality Agent chưa sẵn sàng."
+        )
 
     image_bgr = cv2.imdecode(np.frombuffer(contents, np.uint8), cv2.IMREAD_COLOR)
     if image_bgr is None:
-        raise HTTPException(status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên.")
+        raise HTTPException(
+            status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên."
+        )
 
     with image_quality_inference_lock:
         result = image_quality_agent.analyze(image_bgr)
@@ -500,13 +531,17 @@ async def test_image_quality(file: UploadFile = File(...)):
 @app.post("/api/v1/test/skin-attributes")
 async def test_skin_attributes(file: UploadFile = File(...)):
     if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File tải lên phải là định dạng hình ảnh.")
+        raise HTTPException(
+            status_code=400, detail="File tải lên phải là định dạng hình ảnh."
+        )
 
     image_bytes = await file.read()
     if not image_bytes:
         raise HTTPException(status_code=400, detail="File ảnh rỗng.")
     if skin_attribute_agent is None:
-        raise HTTPException(status_code=503, detail="Skin Attribute Agent chưa sẵn sàng.")
+        raise HTTPException(
+            status_code=503, detail="Skin Attribute Agent chưa sẵn sàng."
+        )
 
     try:
         with skin_attribute_inference_lock:
@@ -596,6 +631,7 @@ async def analyze_skin(
     execution_status: dict[str, str] = {}
 
     try:
+
         def analyze_quality():
             with image_quality_inference_lock:
                 return image_quality_agent.analyze(image_bgr)
@@ -610,6 +646,7 @@ async def analyze_skin(
         execution_status["image_quality"] = "failed"
         quality_result = {
             "acceptable": False,
+            "technical_quality_acceptable": False,
             "face_detected": False,
             "width": int(image_bgr.shape[1]),
             "height": int(image_bgr.shape[0]),
@@ -621,9 +658,13 @@ async def analyze_skin(
     quality_warnings = quality_result.get("warnings", [])
     if isinstance(quality_warnings, list):
         warnings.extend(item for item in quality_warnings if isinstance(item, str))
+    technical_quality_acceptable = quality_result.get(
+        "technical_quality_acceptable"
+    )
     quality_acceptable = (
-        quality_result.get("acceptable") is True
-        and quality_result.get("face_detected") is True
+        technical_quality_acceptable is True
+        if isinstance(technical_quality_acceptable, bool)
+        else quality_result.get("acceptable") is True
     )
 
     acne_result: dict = {}
@@ -656,6 +697,7 @@ async def analyze_skin(
             warnings.append("Không thể hoàn tất bước phát hiện mụn.")
 
         try:
+
             def analyze_skin_attributes():
                 with skin_attribute_inference_lock:
                     return skin_attribute_agent.analyze(contents)
@@ -663,7 +705,9 @@ async def analyze_skin(
             skin_result = await asyncio.to_thread(analyze_skin_attributes)
             execution_status["skin_attributes"] = "completed"
         except Exception as exc:
-            logger.exception("Skin Attribute Agent thất bại trong skin analyze endpoint.")
+            logger.exception(
+                "Skin Attribute Agent thất bại trong skin analyze endpoint."
+            )
             agent_errors["skin_attributes"] = type(exc).__name__
             execution_status["skin_attributes"] = "failed"
             warnings.append("Không thể hoàn tất bước phân tích thuộc tính da.")
@@ -716,8 +760,7 @@ async def analyze_skin(
                 or any(
                     not isinstance(generated_result.get(field), list)
                     or not all(
-                        isinstance(item, str)
-                        for item in generated_result[field]
+                        isinstance(item, str) for item in generated_result[field]
                     )
                     for field in (
                         "recommendations",
@@ -744,16 +787,16 @@ async def analyze_skin(
             execution_status["groq"] = (
                 "fallback_unconfigured"
                 if not agent_status["groq"].get("configured")
-                else "fallback"
-                if has_fallback_summary
-                else "completed"
+                else "fallback" if has_fallback_summary else "completed"
             )
             if has_fallback_summary:
                 warnings.append(
                     "Groq chưa tạo được phần giải thích; vẫn giữ lại kết quả có cấu trúc."
                 )
         except Exception as exc:
-            logger.exception("Groq Explanation Agent thất bại trong skin analyze endpoint.")
+            logger.exception(
+                "Groq Explanation Agent thất bại trong skin analyze endpoint."
+            )
             agent_errors["groq"] = type(exc).__name__
             execution_status["groq"] = "failed"
             warnings.append("Không thể tạo phần giải thích từ Groq.")
@@ -828,17 +871,23 @@ async def analyze_skin(
 @app.post("/api/v1/step1/analyze")
 async def analyze_face(
     file: UploadFile = File(...),
-    include_debug: bool = Query(False, description="Bật cờ để trả về debug chi tiết (landmarks, face dict...)"),
+    include_debug: bool = Query(
+        False, description="Bật cờ để trả về debug chi tiết (landmarks, face dict...)"
+    ),
 ):
     if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File tải lên phải là định dạng hình ảnh.")
+        raise HTTPException(
+            status_code=400, detail="File tải lên phải là định dạng hình ảnh."
+        )
 
     try:
         contents = await file.read()
         nparr = np.frombuffer(contents, np.uint8)
         image_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if image_bgr is None:
-            raise HTTPException(status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên.")
+            raise HTTPException(
+                status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên."
+            )
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Lỗi đọc file ảnh: {str(e)}")
 
@@ -851,13 +900,19 @@ async def analyze_face(
         raw_payload = result.__dict__
         ndarray_paths = find_ndarray_paths(raw_payload)
         if ndarray_paths:
-            logger.warning("UniFace payload còn np.ndarray trước JSON: %s", ", ".join(ndarray_paths))
+            logger.warning(
+                "UniFace payload còn np.ndarray trước JSON: %s",
+                ", ".join(ndarray_paths),
+            )
         else:
             logger.info("UniFace payload không còn np.ndarray trước JSON.")
         safe_payload = to_json_safe(raw_payload)
         return JSONResponse(content=safe_payload)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Lỗi xử lý hệ thống uniface: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Lỗi xử lý hệ thống uniface: {str(e)}"
+        )
+
 
 @app.post("/api/v1/step2/detect-acne")
 async def detect_acne(
@@ -873,14 +928,18 @@ async def detect_acne(
     standard_pred: bool = Query(False),
 ):
     if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File tải lên phải là định dạng hình ảnh.")
+        raise HTTPException(
+            status_code=400, detail="File tải lên phải là định dạng hình ảnh."
+        )
 
     try:
         contents = await file.read()
         nparr = np.frombuffer(contents, np.uint8)
         image_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if image_bgr is None:
-            raise HTTPException(status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên.")
+            raise HTTPException(
+                status_code=400, detail="Không thể giải mã hình ảnh từ file tải lên."
+            )
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Lỗi đọc file ảnh: {str(e)}")
 
@@ -905,13 +964,17 @@ async def detect_acne(
         )
         ndarray_paths = find_ndarray_paths(raw_payload)
         if ndarray_paths:
-            logger.warning("Step2 payload còn np.ndarray trước JSON: %s", ", ".join(ndarray_paths))
+            logger.warning(
+                "Step2 payload còn np.ndarray trước JSON: %s", ", ".join(ndarray_paths)
+            )
         return JSONResponse(content=to_json_safe(raw_payload))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Loi xu ly nhan dien mun: {str(e)}")
-
+        raise HTTPException(
+            status_code=500, detail=f"Loi xu ly nhan dien mun: {str(e)}"
+        )
 
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("api_step1:app", host="0.0.0.0", port=8000, reload=True)

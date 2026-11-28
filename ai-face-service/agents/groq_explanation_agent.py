@@ -291,7 +291,11 @@ class GroqExplanationAgent:
         quality = source_summary.get("image_quality")
         if isinstance(quality, Mapping):
             safe_quality = {}
-            for key in ("acceptable", "face_detected"):
+            for key in (
+                "acceptable",
+                "technical_quality_acceptable",
+                "face_detected",
+            ):
                 if isinstance(quality.get(key), bool):
                     safe_quality[key] = quality[key]
             if quality.get("brightness") in {"good", "dark", "bright", "unknown"}:
