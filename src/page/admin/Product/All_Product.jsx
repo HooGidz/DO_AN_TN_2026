@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const getImageUrl = (image) => {
@@ -15,6 +17,14 @@ export default function AllProduct() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('danger');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(products);
 
   useEffect(() => {
     let mounted = true;
@@ -49,7 +59,10 @@ export default function AllProduct() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý sản phẩm</h1>
-        <Link to="/admin/create-product" className="btn btn-primary">Thêm sản phẩm</Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-product" className="btn btn-primary">Thêm sản phẩm</Link>
+        </div>
       </div>
       {message && <div className={`alert alert-${messageType}`} role="alert">{message}</div>}
       <div className="table-responsive">
@@ -70,7 +83,7 @@ export default function AllProduct() {
             </tr>
           </thead>
           <tbody className="table-border-bottom-0">
-            {loading ? <tr><td colSpan="11">Đang tải dữ liệu...</td></tr> : products.length === 0 ? <tr><td colSpan="11">Chưa có sản phẩm.</td></tr> : products.map((product, index) => {
+            {loading ? <tr><td colSpan="11">Đang tải dữ liệu...</td></tr> : products.length === 0 ? <tr><td colSpan="11">Chưa có sản phẩm.</td></tr> : pageItems.map((product, index) => {
               const productId = product.product_id ?? product.Product_ID;
               const name = product.name ?? product.Name ?? product.productname ?? product.ProductName;
               const englishName = product.englishname ?? product.EnglishName ?? product.english_name;
@@ -78,7 +91,7 @@ export default function AllProduct() {
               const active = product.isactive ?? product.IsActive;
               return (
                 <tr key={productId}>
-                  <td>{index + 1}</td>
+                  <td>{startIndex + index + 1}</td>
                   <td>{image ? <img src={getImageUrl(image)} alt={name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 4 }} /> : <span className="text-muted">Chưa có ảnh</span>}</td>
                   <td className="text-start"><strong>{name}</strong>{englishName && <><br /><small className="text-muted">{englishName}</small></>}</td>
                   <td>{product.categorynames ?? product.CategoryNames ?? product.categoryname ?? product.CategoryName ?? '—'}</td>
@@ -95,6 +108,7 @@ export default function AllProduct() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={products.length} itemLabel="sản phẩm" />
     </div>
   );
 }

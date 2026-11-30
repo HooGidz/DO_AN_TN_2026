@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -9,6 +11,14 @@ export default function AllBanner() {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(banners);
 
   // Lấy danh sách banner từ API Backend
   const fetchBanners = async () => {
@@ -55,11 +65,10 @@ export default function AllBanner() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý thanh banner</h1>
-        <Link to="/admin/create-banner">
-          <button type="button" className="btn btn-primary">
-            Thêm mới
-          </button>
-        </Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-banner" className="btn btn-primary">Thêm mới</Link>
+        </div>
       </div>
 
       {/* Thông báo lỗi nếu có */}
@@ -96,7 +105,7 @@ export default function AllBanner() {
                 </td>
               </tr>
             ) : (
-              banners.map((banner, index) => {
+              pageItems.map((banner, index) => {
                 const bannerId = banner.banner_id ?? banner.Banner_ID;
                 const title = banner.title ?? banner.Title;
                 const image = banner.image ?? banner.Image;
@@ -105,7 +114,7 @@ export default function AllBanner() {
 
                 return (
                   <tr key={bannerId}>
-                    <td>{index + 1}</td>
+                    <td>{startIndex + index + 1}</td>
                     <td>
                       <i className="fab fa-angular fa-lg text-danger me-3"></i>
                       <strong>{title}</strong>
@@ -142,6 +151,7 @@ export default function AllBanner() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={banners.length} itemLabel="banner" />
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -10,6 +12,14 @@ export default function AllProvider() {
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
     const [messageType, setMessageType] = useState('danger');
+    const {
+        currentPage,
+        handlePageSizeChange,
+        pageItems,
+        pageSize,
+        setCurrentPage,
+        startIndex,
+    } = useAdminPagination(providers);
 
     useEffect(() => {
         const loadProviders = async () => {
@@ -50,7 +60,10 @@ export default function AllProvider() {
         <div className="p-3">
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <h1>Quản lý nhà cung cấp</h1>
-                <Link to="/admin/create-provider" className="btn btn-primary">Thêm mới</Link>
+                <div className="admin-page-actions">
+                    <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+                    <Link to="/admin/create-provider" className="btn btn-primary">Thêm mới</Link>
+                </div>
             </div>
 
             {message && <div className={`alert alert-${messageType}`} role="alert">{message}</div>}
@@ -73,14 +86,14 @@ export default function AllProvider() {
                             <tr><td colSpan="7" className="text-center">Đang tải dữ liệu...</td></tr>
                         ) : providers.length === 0 ? (
                             <tr><td colSpan="7" className="text-center">Chưa có nhà cung cấp.</td></tr>
-                        ) : providers.map((provider, index) => {
+                        ) : pageItems.map((provider, index) => {
                             const providerId = provider.provider_id ?? provider.Provider_ID;
                             const name = provider.providername ?? provider.ProviderName;
                             const isActive = provider.status ?? provider.Status;
 
                             return (
                                 <tr key={providerId}>
-                                    <td>{index + 1}</td>
+                                    <td>{startIndex + index + 1}</td>
                                     <td><strong>{name}</strong></td>
                                     <td>{provider.address ?? provider.Address ?? <span className="text-muted">Chưa có</span>}</td>
                                     <td>{provider.phone ?? provider.Phone ?? <span className="text-muted">Chưa có</span>}</td>
@@ -104,6 +117,7 @@ export default function AllProvider() {
                     </tbody>
                 </table>
             </div>
+            <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={providers.length} itemLabel="nhà cung cấp" />
         </div>
     );
 }

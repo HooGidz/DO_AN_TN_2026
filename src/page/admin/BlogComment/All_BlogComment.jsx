@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -9,6 +11,14 @@ export default function AllBlogComment() {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(comments);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +50,10 @@ export default function AllBlogComment() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý bình luận bài viết</h1>
-        <Link to="/admin/create-blog-comment" className="btn btn-primary">Thêm bình luận</Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-blog-comment" className="btn btn-primary">Thêm bình luận</Link>
+        </div>
       </div>
       {message && <div className="alert alert-danger" role="alert">{message}</div>}
       <div className="table-responsive">
@@ -61,9 +74,9 @@ export default function AllBlogComment() {
               <tr><td colSpan="8" className="text-center">Đang tải dữ liệu...</td></tr>
             ) : comments.length === 0 ? (
               <tr><td colSpan="8" className="text-center">Chưa có bình luận.</td></tr>
-            ) : comments.map((comment, index) => (
+            ) : pageItems.map((comment, index) => (
               <tr key={comment.comment_id}>
-                <td>{index + 1}</td>
+                <td>{startIndex + index + 1}</td>
                 <td>{comment.blog_title || `Bài viết #${comment.blog_id}`}</td>
                 <td>{comment.name}</td>
                 <td className="text-wrap" style={{ minWidth: '220px', maxWidth: '360px' }}>{comment.detail}</td>
@@ -80,6 +93,7 @@ export default function AllBlogComment() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={comments.length} itemLabel="bình luận" />
     </div>
   );
 }

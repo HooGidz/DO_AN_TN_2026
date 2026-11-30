@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const tabs = [
@@ -40,6 +42,14 @@ export default function AllInventory() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('danger');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(transactions);
 
   useEffect(() => {
     let active = true;
@@ -182,7 +192,10 @@ export default function AllInventory() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1 className="mb-0">Quản lý tồn kho</h1>
-        <Link to={`/admin/inventory/new${filter === 'ALL' ? '' : `?type=${filter}`}`} className="btn btn-primary">Tạo phiếu</Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to={`/admin/inventory/new${filter === 'ALL' ? '' : `?type=${filter}`}`} className="btn btn-primary">Tạo phiếu</Link>
+        </div>
       </div>
       <div className="btn-group mb-3" role="group" aria-label="Lọc loại phiếu kho">
         {tabs.map((tab) => (
@@ -214,9 +227,9 @@ export default function AllInventory() {
               <tr><td colSpan="12" className="text-center">Đang tải dữ liệu...</td></tr>
             ) : transactions.length === 0 ? (
               <tr><td colSpan="12" className="text-center">Chưa có phiếu kho.</td></tr>
-            ) : transactions.map((transaction, index) => (
+            ) : pageItems.map((transaction, index) => (
               <tr key={transaction.transaction_id}>
-                <td>{index + 1}</td>
+                <td>{startIndex + index + 1}</td>
                 <td><strong>{transaction.transactioncode}</strong></td>
                 <td>{transaction.transactiontype === 'IMPORT' ? <span className="badge bg-label-success">Nhập</span> : <span className="badge bg-label-warning">Xuất</span>}</td>
                 <td>{getReasonLabel(transaction.reason)}</td>
@@ -238,6 +251,7 @@ export default function AllInventory() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={transactions.length} itemLabel="phiếu kho" />
     </div>
   );
 }

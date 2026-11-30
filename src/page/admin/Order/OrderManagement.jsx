@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { authFetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
@@ -30,6 +31,7 @@ export default function OrderManagement() {
   const [statuses, setStatuses] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -49,7 +51,7 @@ export default function OrderManagement() {
 
   useEffect(() => {
     let active = true;
-    const query = new URLSearchParams({ page: String(page), limit: '10', search, status: statusFilter });
+    const query = new URLSearchParams({ page: String(page), limit: String(pageSize), search, status: statusFilter });
     authFetch(`${API_URL}/api/order?${query}`)
       .then((response) => readResponse(response, 'Không thể tải danh sách đơn hàng'))
       .then((result) => {
@@ -61,7 +63,7 @@ export default function OrderManagement() {
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, search, statusFilter, refreshVersion]);
+  }, [page, pageSize, search, statusFilter, refreshVersion]);
 
   const reloadOrders = () => {
     setLoading(true);
@@ -1035,8 +1037,6 @@ export default function OrderManagement() {
     }
   };
 
-  const pageCount = Math.max(1, Math.ceil(total / 10));
-
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -1048,9 +1048,19 @@ export default function OrderManagement() {
             </h4>
             </div>
         </div>
-        <button type="button" className="btn btn-outline-secondary" onClick={reloadOrders} disabled={loading} aria-label="Tải lại danh sách">
-          <i className="bx bx-refresh me-1"></i>Tải lại
-        </button>
+        <div className="admin-page-actions">
+          <PageSizeSelector
+            pageSize={pageSize}
+            onChange={(event) => {
+              setPageSize(Number(event.target.value));
+              setPage(1);
+              setLoading(true);
+            }}
+          />
+          <button type="button" className="btn btn-outline-secondary" onClick={reloadOrders} disabled={loading} aria-label="Tải lại danh sách">
+            <i className="bx bx-refresh me-1"></i>Tải lại
+          </button>
+        </div>
       </div>
 
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
@@ -1108,12 +1118,17 @@ export default function OrderManagement() {
             </tbody>
           </table>
         </div>
-        <div className="card-body d-flex justify-content-between align-items-center border-top">
-          <small className="text-muted">Trang {page} / {pageCount}</small>
-          <div className="btn-group" role="group" aria-label="Phân trang đơn hàng">
-            <button type="button" className="btn btn-outline-secondary" disabled={page <= 1 || loading} onClick={() => { setLoading(true); setPage((current) => current - 1); }}>Trước</button>
-            <button type="button" className="btn btn-outline-secondary" disabled={page >= pageCount || loading} onClick={() => { setLoading(true); setPage((current) => current + 1); }}>Sau</button>
-          </div>
+        <div className="card-body border-top">
+          <PaginationFooter
+            currentPage={page}
+            onPageChange={(nextPage) => {
+              setLoading(true);
+              setPage(nextPage);
+            }}
+            pageSize={pageSize}
+            total={total}
+            itemLabel="đơn hàng"
+          />
         </div>
       </div>
 

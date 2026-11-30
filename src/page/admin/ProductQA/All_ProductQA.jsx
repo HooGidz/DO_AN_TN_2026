@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { authFetch as fetch } from "../apiFetch";
+import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const PRODUCT_QA_API = `${API_URL}/api/admin/product-qa`;
@@ -16,9 +17,10 @@ export default function AllProductQA() {
     type: "ALL",
     page: 1,
   });
+  const [pageSize, setPageSize] = useState(15);
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: 20,
+    limit: 15,
     total: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -32,7 +34,7 @@ export default function AllProductQA() {
   const loadQas = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: filters.page, limit: 20 });
+      const params = new URLSearchParams({ page: filters.page, limit: pageSize });
       if (filters.search.trim()) params.set("search", filters.search.trim());
       if (filters.isapproved) params.set("isapproved", filters.isapproved);
       if (filters.isactive) params.set("isactive", filters.isactive);
@@ -43,13 +45,13 @@ export default function AllProductQA() {
       if (!response.ok)
         throw new Error(data?.message || "Không thể tải danh sách hỏi đáp");
       setQas(Array.isArray(data?.data) ? data.data : []);
-      setPagination(data?.pagination || { page: 1, limit: 20, total: 0 });
+      setPagination(data?.pagination || { page: 1, limit: pageSize, total: 0 });
     } catch (error) {
       setMessage(error.message);
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, pageSize]);
 
   useEffect(() => {
     const timer = setTimeout(loadQas, 0);
@@ -64,7 +66,11 @@ export default function AllProductQA() {
     const data = await response.json().catch(() => null);
     if (!response.ok)
       return setMessage(data?.message || "Xóa câu hỏi thất bại");
-    loadQas();
+    if (qas.length === 1 && filters.page > 1) {
+      setFilters((current) => ({ ...current, page: current.page - 1 }));
+    } else {
+      loadQas();
+    }
   };
 
   const handleToggleVisibility = async (qa) => {
@@ -139,17 +145,22 @@ export default function AllProductQA() {
     }
   };
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(pagination.total / pagination.limit),
-  );
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý hỏi đáp</h1>
-        <Link to="/admin/create-product-qa" className="btn btn-primary">
-          Thêm câu hỏi
-        </Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector
+            pageSize={pageSize}
+            onChange={(event) => {
+              setPageSize(Number(event.target.value));
+              setFilters((current) => ({ ...current, page: 1 }));
+            }}
+          />
+          <Link to="/admin/create-product-qa" className="btn btn-primary">
+            Thêm câu hỏi
+          </Link>
+        </div>
       </div>
       {message && <div className="alert alert-danger">{message}</div>}
       <div
@@ -259,7 +270,7 @@ export default function AllProductQA() {
             ) : (
               qas.map((qa, key) => (
                 <tr key={qa.qa_id}>
-                  <td>{key + 1}</td>
+                  <td>{(pagination.page - 1) * pagination.limit + key + 1}</td>
                   <td>
                     <div className="fw-semibold">
                       {qa.item_name ||
@@ -366,37 +377,15 @@ export default function AllProductQA() {
           </tbody>
         </table>
       </div>
-      {totalPages > 1 && (
-        <div className="d-flex justify-content-between align-items-center">
-          <span>Tổng {pagination.total} câu hỏi</span>
-          <div className="btn-group">
-            <button
-              className="btn btn-outline-secondary"
-              disabled={pagination.page <= 1}
-              onClick={() =>
-                setFilters((current) => ({
-                  ...current,
-                  page: current.page - 1,
-                }))
-              }
-            >
-              Trước
-            </button>
-            <button
-              className="btn btn-outline-secondary"
-              disabled={pagination.page >= totalPages}
-              onClick={() =>
-                setFilters((current) => ({
-                  ...current,
-                  page: current.page + 1,
-                }))
-              }
-            >
-              Sau
-            </button>
-          </div>
-        </div>
-      )}
+      <PaginationFooter
+        currentPage={pagination.page}
+        onPageChange={(page) =>
+          setFilters((current) => ({ ...current, page }))
+        }
+        pageSize={pagination.limit}
+        total={pagination.total}
+        itemLabel="câu hỏi"
+      />
       {replyQa && (
         <div
           className="modal fade show d-block"

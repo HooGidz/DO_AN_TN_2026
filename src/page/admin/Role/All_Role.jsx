@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -10,6 +12,14 @@ export default function AllRole() {
     const [roles, setRoles] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [message, setMessage] = useState('');
+    const {
+        currentPage,
+        handlePageSizeChange,
+        pageItems,
+        pageSize,
+        setCurrentPage,
+        startIndex,
+    } = useAdminPagination(roles);
 
     useEffect(() => {
         let active = true;
@@ -44,21 +54,24 @@ export default function AllRole() {
         <div className="p-3">
             <div className="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <h1 className="mb-0">Quản lý vai trò</h1>
-                <Link to="/admin/create-role" className="btn btn-primary"><i className="bx bx-plus me-1" aria-hidden="true"></i>Thêm vai trò</Link>
+                <div className="admin-page-actions">
+                    <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+                    <Link to="/admin/create-role" className="btn btn-primary"><i className="bx bx-plus me-1" aria-hidden="true"></i>Thêm vai trò</Link>
+                </div>
             </div>
             {message && <div className="alert alert-info" role="status">{message}</div>}
             <div className="table-responsive text-nowrap">
                 <table className="table text-center align-middle">
                     <thead><tr><th>STT</th><th>Tên vai trò</th><th>Mô tả</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody className="table-border-bottom-0">
-                        {isLoading ? <tr><td colSpan="5">Đang tải dữ liệu...</td></tr> : roles.length === 0 ? <tr><td colSpan="5">Chưa có vai trò nào.</td></tr> : roles.map((role, index) => {
+                        {isLoading ? <tr><td colSpan="5">Đang tải dữ liệu...</td></tr> : roles.length === 0 ? <tr><td colSpan="5">Chưa có vai trò nào.</td></tr> : pageItems.map((role, index) => {
                             const roleId = role.role_id ?? role.Role_ID;
                             const roleName = role.rolename ?? role.RoleName;
                             const description = role.description ?? role.Description;
                             const isActive = (role.isactive ?? role.IsActive ?? role.status ?? role.Status) === true || Number(role.isactive ?? role.IsActive ?? role.status ?? role.Status) === 1;
                             return (
                                 <tr key={roleId}>
-                                    <td>{index + 1}</td>
+                                    <td>{startIndex + index + 1}</td>
                                     <td><strong>{roleName}</strong></td>
                                     <td>{description || <span className="text-muted">Chưa có mô tả</span>}</td>
                                     <td><span className={`badge ${isActive ? 'bg-label-primary' : 'bg-label-danger'}`}>{isActive ? 'Hoạt động' : 'Ngừng hoạt động'}</span></td>
@@ -74,6 +87,7 @@ export default function AllRole() {
                     </tbody>
                 </table>
             </div>
+            <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={roles.length} itemLabel="vai trò" />
         </div>
     );
 }

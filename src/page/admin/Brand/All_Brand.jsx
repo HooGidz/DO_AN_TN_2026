@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { authFetch as fetch } from "../apiFetch";
+import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
+import { useAdminPagination } from "../useAdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getImageUrl = (image) => {
@@ -17,6 +19,14 @@ export default function AllBrand() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("danger");
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(brands);
 
   useEffect(() => {
     fetch(`${API_URL}/api/brand`)
@@ -60,9 +70,12 @@ export default function AllBrand() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý thương hiệu</h1>
-        <Link to="/admin/create-brand" className="btn btn-primary">
-          Thêm thương hiệu
-        </Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-brand" className="btn btn-primary">
+            Thêm thương hiệu
+          </Link>
+        </div>
       </div>
       {message && (
         <div className={`alert alert-${messageType}`} role="alert">
@@ -95,7 +108,7 @@ export default function AllBrand() {
                 <td colSpan="8">Chưa có thương hiệu.</td>
               </tr>
             ) : (
-              brands.map((brand, index) => {
+              pageItems.map((brand, index) => {
                 const brandId = brand.brand_id ?? brand.Brand_ID;
                 const brandName = brand.brandname ?? brand.BrandName;
                 const logo = brand.logo ?? brand.Logo;
@@ -106,7 +119,7 @@ export default function AllBrand() {
                 // const createdAt = brand.createdat ?? brand.CreatedAt;
                 return (
                   <tr key={brandId}>
-                    <td>{index + 1}</td>
+                    <td>{startIndex + index + 1}</td>
                     <td>
                       {logo ? (
                         <img
@@ -210,6 +223,7 @@ export default function AllBrand() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={brands.length} itemLabel="thương hiệu" />
     </div>
   );
 }

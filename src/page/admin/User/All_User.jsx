@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -11,6 +13,14 @@ export default function AllUser() {
     const [roles, setRoles] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [message, setMessage] = useState('');
+    const {
+        currentPage,
+        handlePageSizeChange,
+        pageItems,
+        pageSize,
+        setCurrentPage,
+        startIndex,
+    } = useAdminPagination(users);
 
     useEffect(() => {
         let active = true;
@@ -49,14 +59,17 @@ export default function AllUser() {
         <div className="p-3">
             <div className="d-flex justify-content-between align-items-center gap-3 mb-3">
                 <h1 className="mb-0">Quản lý tài khoản</h1>
-                <Link to="/admin/users/create" className="btn btn-primary"><i className="bx bx-user-plus me-1" aria-hidden="true"></i>Thêm mới</Link>
+                <div className="admin-page-actions">
+                    <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+                    <Link to="/admin/users/create" className="btn btn-primary"><i className="bx bx-user-plus me-1" aria-hidden="true"></i>Thêm mới</Link>
+                </div>
             </div>
             {message && <div className="alert alert-info" role="status">{message}</div>}
             <div className="table-responsive text-nowrap">
                 <table className="table text-center align-middle">
                     <thead><tr><th>STT</th><th>Tên tài khoản</th><th>Tên đầy đủ</th><th>Giới tính</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody className="table-border-bottom-0">
-                        {isLoading ? <tr><td colSpan="7">Đang tải dữ liệu...</td></tr> : users.length === 0 ? <tr><td colSpan="7">Chưa có tài khoản nào.</td></tr> : users.map((user, index) => {
+                        {isLoading ? <tr><td colSpan="7">Đang tải dữ liệu...</td></tr> : users.length === 0 ? <tr><td colSpan="7">Chưa có tài khoản nào.</td></tr> : pageItems.map((user, index) => {
                             const userId = user.account_id ?? user.Account_ID;
                             const roleId = user.role_id ?? user.Role_ID;
                             const role = roles.find((item) => String(item.role_id) === String(roleId));
@@ -65,7 +78,7 @@ export default function AllUser() {
                             const gender = user.gender ?? user.Gender;
                             return (
                                 <tr key={userId}>
-                                    <td>{index + 1}</td>
+                                    <td>{startIndex + index + 1}</td>
                                     <td><div className="d-flex align-items-center justify-content-center gap-2">{avatar && <img src={`${API_URL}${avatar}`} alt="" width="36" height="36" className="rounded-circle" style={{ objectFit: 'cover' }} />}<strong>{user.username ?? user.Username}</strong></div></td>
                                     <td>{user.fullname ?? user.FullName}</td>
                                     <td>{gender || '—'}</td>
@@ -83,6 +96,7 @@ export default function AllUser() {
                     </tbody>
                 </table>
             </div>
+            <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={users.length} itemLabel="tài khoản" />
         </div>
     );
 }

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -9,6 +11,14 @@ export default function AllClinicService() {
   const [clinics, setClinics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(clinics);
 
   // Lấy danh sách clinic từ API Backend
   const fetchClinics = async () => {
@@ -55,11 +65,10 @@ export default function AllClinicService() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý dịch vụ</h1>
-        <Link to="/admin/create-clinic">
-          <button type="button" className="btn btn-primary">
-            Thêm mới
-          </button>
-        </Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-clinic" className="btn btn-primary">Thêm mới</Link>
+        </div>
       </div>
 
       {/* Thông báo lỗi nếu có */}
@@ -97,7 +106,7 @@ export default function AllClinicService() {
                 </td>
               </tr>
             ) : (
-              clinics.map((clinic, index) => {
+              pageItems.map((clinic, index) => {
                 const serviceId = clinic.service_id ?? clinic.Service_ID ?? clinic.clinic_id ?? clinic.Clinic_ID;
                 const name = clinic.servicename ?? clinic.ServiceName;
                 const code = clinic.servicecode ?? clinic.ServiceCode;
@@ -107,7 +116,7 @@ export default function AllClinicService() {
 
                 return (
                   <tr key={serviceId}>
-                    <td>{index + 1}</td>
+                    <td>{startIndex + index + 1}</td>
                     <td>
                       <i className="fab fa-angular fa-lg text-danger me-3"></i>
                       <strong>{name}</strong>
@@ -150,6 +159,7 @@ export default function AllClinicService() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={clinics.length} itemLabel="dịch vụ" />
     </div>
   );
 }

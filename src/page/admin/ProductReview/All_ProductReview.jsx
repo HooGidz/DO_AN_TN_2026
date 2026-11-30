@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { authFetch as fetch } from "../apiFetch";
+import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
+import { useAdminPagination } from "../useAdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getImageUrl = (imagePath) => {
@@ -15,6 +17,14 @@ export default function AllProductReview() {
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(reviews);
 
   useEffect(() => {
     let active = true;
@@ -71,9 +81,12 @@ export default function AllProductReview() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý đánh giá</h1>
-        <Link to="/admin/create-product-review" className="btn btn-primary">
-          Thêm đánh giá
-        </Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-product-review" className="btn btn-primary">
+            Thêm đánh giá
+          </Link>
+        </div>
       </div>
       {message && (
         <div className="alert alert-danger" role="alert">
@@ -130,9 +143,9 @@ export default function AllProductReview() {
                 </td>
               </tr>
             ) : (
-              reviews.map((review, index) => (
+              pageItems.map((review, index) => (
                 <tr key={review.productreview_id}>
-                  <td>{index + 1}</td>
+                  <td>{startIndex + index + 1}</td>
                   <td>
                     <div className="fw-semibold">
                       {review.item_name ||
@@ -231,6 +244,7 @@ export default function AllProductReview() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={reviews.length} itemLabel="đánh giá" />
     </div>
   );
 }

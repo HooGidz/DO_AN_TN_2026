@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { authFetch as fetch } from "../apiFetch";
+import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
+import { useAdminPagination } from "../useAdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -88,6 +90,30 @@ export default function MenuPage() {
     return { childrenByParent, getMenuId };
   }, [allMenu]);
 
+  const visibleMenuRows = useMemo(() => {
+    const flattenMenus = (menus, level = 0) =>
+      menus.flatMap((menu) => {
+        const menuId = menuTree.getMenuId(menu);
+        const children = menuTree.childrenByParent.get(String(menuId)) || [];
+        return [
+          { menu, level },
+          ...(expandedMenus.has(String(menuId))
+            ? flattenMenus(children, level + 1)
+            : []),
+        ];
+      });
+
+    return flattenMenus(menuTree.childrenByParent.get("root") || []);
+  }, [expandedMenus, menuTree]);
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(visibleMenuRows);
+
   const toggleMenu = (menuId) => {
     setExpandedMenus((current) => {
       const next = new Set(current);
@@ -98,99 +124,15 @@ export default function MenuPage() {
     });
   };
 
-  const renderMenuRows = (menus, level = 0, rowNumber = { value: 0 }) =>
-    menus.flatMap((menu) => {
-      const menuId = menuTree.getMenuId(menu);
-      const children = menuTree.childrenByParent.get(String(menuId)) || [];
-      const isExpanded = expandedMenus.has(String(menuId));
-      const name = menu.name ?? menu.Name;
-      const description = menu.description ?? menu.Description;
-      const position = menu.position ?? menu.Position;
-      const isActive = menu.isactive ?? menu.IsActive;
-      if (level === 0) rowNumber.value += 1;
-
-      const row = (
-        <tr key={menuId}>
-          <td>{level === 0 ? rowNumber.value : ""}</td>
-          <td>
-            <div
-              className="d-flex align-items-center"
-              style={{ paddingLeft: `${level * 28}px` }}
-            >
-              {children.length > 0 ? (
-                <button
-                  type="button"
-                  className="btn p-0 me-2"
-                  style={{ width: "30px", height: "30px", fontSize: "1.25rem" }}
-                  onClick={() => toggleMenu(menuId)}
-                  aria-label={
-                    isExpanded ? `Thu gọn ${name}` : `Mở rộng ${name}`
-                  }
-                >
-                  <i
-                    className={`bx ${isExpanded ? "bx-chevron-down" : "bx-chevron-right"}`}
-                  ></i>
-                </button>
-              ) : (
-                <span style={{ width: "24px" }} />
-              )}
-              {level > 0 && (
-                <span className="me-2" aria-hidden="true">
-                  &#8226;
-                </span>
-              )}
-              <i className="fab fa-angular fa-lg text-danger me-2"></i>
-              <strong>{name}</strong>
-            </div>
-          </td>
-          <td>{description}</td>
-          <td>{position}</td>
-          <td>
-            {isActive == 1 || isActive === true ? (
-              <span className="badge bg-label-primary me-1">Hoạt động</span>
-            ) : (
-              <span className="badge bg-label-danger me-1">
-                Ngừng hoạt động
-              </span>
-            )}
-          </td>
-          <td>
-            <div className="d-flex justify-content-center gap-2">
-              <Link
-                to={`/admin/edit-menu/${menuId}`}
-                className="btn btn-sm btn-outline-primary"
-              >
-                Sửa
-              </Link>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-danger"
-                onClick={() => handleDelete(menuId)}
-              >
-                Xóa
-              </button>
-            </div>
-          </td>
-        </tr>
-      );
-
-      return isExpanded
-        ? [row, ...renderMenuRows(children, level + 1, rowNumber)]
-        : [row];
-    });
-
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý thanh menu</h1>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-menu" className="btn btn-primary">Thêm mới</Link>
+        </div>
       </div>
-
-      {/* Nút thêm mới */}
-      <Link to="/admin/create-menu">
-        <button type="button" className="btn btn-primary">
-          Thêm mới
-        </button>
-      </Link>
 
       {/* Thông báo */}
       {message && (
@@ -227,11 +169,56 @@ export default function MenuPage() {
                 </td>
               </tr>
             ) : (
-              renderMenuRows(menuTree.childrenByParent.get("root") || [])
+              pageItems.map(({ menu, level }, index) => {
+                const menuId = menuTree.getMenuId(menu);
+                const children = menuTree.childrenByParent.get(String(menuId)) || [];
+                const isExpanded = expandedMenus.has(String(menuId));
+                const name = menu.name ?? menu.Name;
+                const isActive = menu.isactive ?? menu.IsActive;
+                return (
+                  <tr key={menuId}>
+                    <td>{startIndex + index + 1}</td>
+                    <td>
+                      <div className="d-flex align-items-center" style={{ paddingLeft: `${level * 28}px` }}>
+                        {children.length > 0 ? (
+                          <button
+                            type="button"
+                            className="btn p-0 me-2"
+                            style={{ width: "30px", height: "30px", fontSize: "1.25rem" }}
+                            onClick={() => toggleMenu(menuId)}
+                            aria-label={isExpanded ? `Thu gọn ${name}` : `Mở rộng ${name}`}
+                          >
+                            <i className={`bx ${isExpanded ? "bx-chevron-down" : "bx-chevron-right"}`}></i>
+                          </button>
+                        ) : <span style={{ width: "24px" }} />}
+                        {level > 0 && <span className="me-2" aria-hidden="true">&#8226;</span>}
+                        <i className="fab fa-angular fa-lg text-danger me-2"></i>
+                        <strong>{name}</strong>
+                      </div>
+                    </td>
+                    <td>{menu.description ?? menu.Description}</td>
+                    <td>{menu.position ?? menu.Position}</td>
+                    <td>
+                      {isActive == 1 || isActive === true ? (
+                        <span className="badge bg-label-primary me-1">Hoạt động</span>
+                      ) : (
+                        <span className="badge bg-label-danger me-1">Ngừng hoạt động</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="d-flex justify-content-center gap-2">
+                        <Link to={`/admin/edit-menu/${menuId}`} className="btn btn-sm btn-outline-primary">Sửa</Link>
+                        <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(menuId)}>Xóa</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={visibleMenuRows.length} itemLabel="mục menu" />
     </div>
   );
 }

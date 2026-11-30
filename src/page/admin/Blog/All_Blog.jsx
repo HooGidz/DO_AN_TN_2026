@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -9,6 +11,14 @@ export default function AllBlog() {
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(blogs);
 
   useEffect(() => {
     let isMounted = true;
@@ -56,11 +66,10 @@ export default function AllBlog() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý bài viết</h1>
-        <Link to="/admin/create-blog">
-          <button type="button" className="btn btn-primary">
-            Thêm mới
-          </button>
-        </Link>
+        <div className="admin-page-actions">
+          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <Link to="/admin/create-blog" className="btn btn-primary">Thêm mới</Link>
+        </div>
       </div>
 
       {message && (
@@ -95,7 +104,7 @@ export default function AllBlog() {
                 </td>
               </tr>
             ) : (
-              blogs.map((blog, index) => {
+              pageItems.map((blog, index) => {
                 const blogId = blog.blog_id ?? blog.Blog_ID;
                 const title = blog.title ?? blog.Title;
                 const image = blog.image ?? blog.Image;
@@ -104,7 +113,7 @@ export default function AllBlog() {
 
                 return (
                   <tr key={blogId}>
-                    <td>{index + 1}</td>
+                    <td>{startIndex + index + 1}</td>
                     <td>
                       <strong>{title}</strong>
                     </td>
@@ -140,6 +149,7 @@ export default function AllBlog() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={blogs.length} itemLabel="bài viết" />
     </div>
   );
 }

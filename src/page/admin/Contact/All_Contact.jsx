@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { authFetch as fetch } from '../apiFetch';
+import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useAdminPagination } from '../useAdminPagination';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -9,6 +11,14 @@ export default function AllContact() {
   const [contacts, setContacts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [message, setMessage] = useState('');
+  const {
+    currentPage,
+    handlePageSizeChange,
+    pageItems,
+    pageSize,
+    setCurrentPage,
+    startIndex,
+  } = useAdminPagination(contacts);
 
   useEffect(() => {
     let active = true;
@@ -40,6 +50,7 @@ export default function AllContact() {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý liên hệ</h1>
+        <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
       </div>
 
       {/* Thông báo lỗi nếu có */}
@@ -66,13 +77,13 @@ export default function AllContact() {
               <tr><td colSpan="6" className="text-center">Đang tải dữ liệu...</td></tr>
             ) : contacts.length === 0 ? (
               <tr><td colSpan="6" className="text-center">Chưa có liên hệ nào.</td></tr>
-            ) : contacts.map((contact, index) => {
+            ) : pageItems.map((contact, index) => {
                 const contactId = contact.contact_id ?? contact.Contact_ID;
                 const name = contact.name ?? contact.Name;
                 const isRead = (contact.isread ?? contact.IsRead) === true || Number(contact.isread ?? contact.IsRead) === 1;
                 return (
                   <tr key={contactId}>
-                    <td>{index + 1}</td>
+                    <td>{startIndex + index + 1}</td>
                     <td><strong>{name || '—'}</strong></td>
                     <td className="text-start" style={{ maxWidth: '360px', whiteSpace: 'normal' }}>{contact.message ?? contact.Message ?? '—'}</td>
                     <td>
@@ -91,6 +102,7 @@ export default function AllContact() {
           </tbody>
         </table>
       </div>
+      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={contacts.length} itemLabel="liên hệ" />
     </div>
   );
 }

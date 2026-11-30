@@ -14675,3 +14675,88 @@ div[class*="service-inline-38"] {
 .my-qa-loading {
   color: #6b7280;
 }
+
+.admin-page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #697a8d;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.admin-page-size .form-select {
+  width: 76px;
+}
+.admin-page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.admin-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0 4px;
+}
+.admin-pagination-summary {
+  color: #697a8d;
+  font-size: 0.875rem;
+}
+.admin-pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-pagination-button {
+  display: inline-flex;
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid #d9dee3;
+  border-radius: 6px;
+  background: #fff;
+  color: #697a8d;
+  cursor: pointer;
+}
+.admin-pagination-button:hover:not(:disabled) {
+  border-color: #696cff;
+  color: #696cff;
+}
+.admin-pagination-button.is-active {
+  border-color: #696cff;
+  background: #696cff;
+  color: #fff;
+}
+.admin-pagination-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.admin-pagination-ellipsis {
+  padding: 0 4px;
+  color: #697a8d;
+}
+@media (max-width: 576px) {
+  .admin-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .admin-pagination-pages {
+    flex-wrap: wrap;
+  }
+  .admin-page-actions {
+    flex-wrap: wrap;
+  }
+  .admin-pagination-button {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 5px 8px;
+  }
+}
