@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { authFetch as fetch } from "../apiFetch";
+import AdminSearchBar from "../AdminSearchBar";
+import { useAdminSearch } from "../useAdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -10,6 +12,11 @@ export default function ClinicCategoryPage() {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [expandedMenus, setExpandedMenus] = useState(new Set());
+  const {
+    filteredItems: matchingCategories,
+    searchTerm,
+    setSearchTerm,
+  } = useAdminSearch(allMenu);
 
   useEffect(() => {
     const loadMenus = async () => {
@@ -105,7 +112,9 @@ export default function ClinicCategoryPage() {
   const renderMenuRows = (menus, level = 0, rowNumber = { value: 0 }) =>
     menus.flatMap((menu) => {
       const menuId = menuTree.getMenuId(menu);
-      const children = menuTree.childrenByParent.get(String(menuId)) || [];
+      const children = searchTerm
+        ? []
+        : menuTree.childrenByParent.get(String(menuId)) || [];
       const isExpanded = expandedMenus.has(String(menuId));
       const name = menu.categoryname ?? menu.name ?? menu.Name;
       const description = menu.description ?? menu.Description;
@@ -178,7 +187,7 @@ export default function ClinicCategoryPage() {
         </tr>
       );
 
-      return isExpanded
+      return isExpanded && !searchTerm
         ? [row, ...renderMenuRows(children, level + 1, rowNumber)]
         : [row];
     });
@@ -195,6 +204,11 @@ export default function ClinicCategoryPage() {
         </Link>
       </div>
 
+      <AdminSearchBar
+        onSearch={setSearchTerm}
+        placeholder="Tìm tên danh mục, mô tả hoặc vị trí..."
+      />
+
       {/* Thông báo */}
       {message && (
         <div className="alert alert-danger" role="alert">
@@ -203,7 +217,7 @@ export default function ClinicCategoryPage() {
       )}
 
       {/* Danh sách menu */}
-      <div className="table-responsive text-nowrap">
+      <div className="card table-responsive text-nowrap">
         <table className="table text-center">
           <thead>
             <tr>
@@ -230,7 +244,11 @@ export default function ClinicCategoryPage() {
                 </td>
               </tr>
             ) : (
-              renderMenuRows(menuTree.childrenByParent.get("root") || [])
+              renderMenuRows(
+                searchTerm
+                  ? matchingCategories
+                  : menuTree.childrenByParent.get("root") || [],
+              )
             )}
           </tbody>
         </table>

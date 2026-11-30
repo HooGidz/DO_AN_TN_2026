@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { authFetch as fetch } from "../apiFetch";
+import AdminSearchBar from "../AdminSearchBar";
 import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
-import { useAdminPagination } from "../useAdminPagination";
+import { useAdminPagination, useAdminSearch } from "../useAdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getImageUrl = (imagePath) => {
@@ -17,6 +18,7 @@ export default function AllProductReview() {
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const { filteredItems, setSearchTerm } = useAdminSearch(reviews);
   const {
     currentPage,
     handlePageSizeChange,
@@ -24,7 +26,7 @@ export default function AllProductReview() {
     pageSize,
     setCurrentPage,
     startIndex,
-  } = useAdminPagination(reviews);
+  } = useAdminPagination(filteredItems);
 
   useEffect(() => {
     let active = true;
@@ -82,18 +84,32 @@ export default function AllProductReview() {
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý đánh giá</h1>
         <div className="admin-page-actions">
-          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <PageSizeSelector
+            pageSize={pageSize}
+            onChange={handlePageSizeChange}
+          />
           <Link to="/admin/create-product-review" className="btn btn-primary">
             Thêm đánh giá
           </Link>
         </div>
       </div>
+      <AdminSearchBar
+        onSearch={(searchTerm) => {
+          setSearchTerm(searchTerm);
+          setCurrentPage(1);
+        }}
+        placeholder="Tìm sản phẩm, người đánh giá hoặc nội dung..."
+      />
       {message && (
         <div className="alert alert-danger" role="alert">
           {message}
         </div>
       )}
-      <div className="btn-group mb-3" role="group" aria-label="Lọc loại đánh giá">
+      <div
+        className="btn-group mb-3"
+        role="group"
+        aria-label="Lọc loại đánh giá"
+      >
         {[
           { value: "ALL", label: "Tất cả" },
           { value: "product", label: "Sản phẩm" },
@@ -110,7 +126,7 @@ export default function AllProductReview() {
           </button>
         ))}
       </div>
-      <div className="table-responsive">
+      <div className="card table-responsive">
         <table className="table text-center align-middle">
           <thead>
             <tr>
@@ -244,7 +260,13 @@ export default function AllProductReview() {
           </tbody>
         </table>
       </div>
-      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={reviews.length} itemLabel="đánh giá" />
+      <PaginationFooter
+        currentPage={currentPage}
+        onPageChange={setCurrentPage}
+        pageSize={pageSize}
+        total={filteredItems.length}
+        itemLabel="đánh giá"
+      />
     </div>
   );
 }

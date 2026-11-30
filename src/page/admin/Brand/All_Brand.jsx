@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { authFetch as fetch } from "../apiFetch";
+import AdminSearchBar from "../AdminSearchBar";
 import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
-import { useAdminPagination } from "../useAdminPagination";
+import { useAdminPagination, useAdminSearch } from "../useAdminPagination";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getImageUrl = (image) => {
@@ -19,6 +20,7 @@ export default function AllBrand() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("danger");
+  const { filteredItems, setSearchTerm } = useAdminSearch(brands);
   const {
     currentPage,
     handlePageSizeChange,
@@ -26,7 +28,7 @@ export default function AllBrand() {
     pageSize,
     setCurrentPage,
     startIndex,
-  } = useAdminPagination(brands);
+  } = useAdminPagination(filteredItems);
 
   useEffect(() => {
     fetch(`${API_URL}/api/brand`)
@@ -71,18 +73,28 @@ export default function AllBrand() {
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1>Quản lý thương hiệu</h1>
         <div className="admin-page-actions">
-          <PageSizeSelector pageSize={pageSize} onChange={handlePageSizeChange} />
+          <PageSizeSelector
+            pageSize={pageSize}
+            onChange={handlePageSizeChange}
+          />
           <Link to="/admin/create-brand" className="btn btn-primary">
             Thêm thương hiệu
           </Link>
         </div>
       </div>
+      <AdminSearchBar
+        onSearch={(searchTerm) => {
+          setSearchTerm(searchTerm);
+          setCurrentPage(1);
+        }}
+        placeholder="Tìm tên thương hiệu hoặc trạng thái..."
+      />
       {message && (
         <div className={`alert alert-${messageType}`} role="alert">
           {message}
         </div>
       )}
-      <div className="table-responsive">
+      <div className="card table-responsive">
         <table className="table text-center align-middle">
           <thead>
             <tr>
@@ -112,7 +124,8 @@ export default function AllBrand() {
                 const brandId = brand.brand_id ?? brand.Brand_ID;
                 const brandName = brand.brandname ?? brand.BrandName;
                 const logo = brand.logo ?? brand.Logo;
-                const brandProductImage = brand.brandprodcutimage ?? brand.BrandProdcutImage;
+                const brandProductImage =
+                  brand.brandprodcutimage ?? brand.BrandProdcutImage;
                 const banner = brand.banner ?? brand.Banner;
                 const isActive = brand.isactive ?? brand.IsActive;
                 const isFeatured = brand.isfeatured ?? brand.IsFeatured;
@@ -223,7 +236,13 @@ export default function AllBrand() {
           </tbody>
         </table>
       </div>
-      <PaginationFooter currentPage={currentPage} onPageChange={setCurrentPage} pageSize={pageSize} total={brands.length} itemLabel="thương hiệu" />
+      <PaginationFooter
+        currentPage={currentPage}
+        onPageChange={setCurrentPage}
+        pageSize={pageSize}
+        total={filteredItems.length}
+        itemLabel="thương hiệu"
+      />
     </div>
   );
 }

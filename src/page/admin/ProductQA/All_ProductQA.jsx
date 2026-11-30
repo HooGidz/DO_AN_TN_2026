@@ -34,7 +34,10 @@ export default function AllProductQA() {
   const loadQas = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: filters.page, limit: pageSize });
+      const params = new URLSearchParams({
+        page: filters.page,
+        limit: pageSize,
+      });
       if (filters.search.trim()) params.set("search", filters.search.trim());
       if (filters.isapproved) params.set("isapproved", filters.isapproved);
       if (filters.isactive) params.set("isactive", filters.isactive);
@@ -240,7 +243,7 @@ export default function AllProductQA() {
           </select>
         </div>
       </div>
-      <div className="table-responsive">
+      <div className="card table-responsive">
         <table className="table align-middle text-center">
           <thead>
             <tr>
@@ -379,9 +382,7 @@ export default function AllProductQA() {
       </div>
       <PaginationFooter
         currentPage={pagination.page}
-        onPageChange={(page) =>
-          setFilters((current) => ({ ...current, page }))
-        }
+        onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
         pageSize={pagination.limit}
         total={pagination.total}
         itemLabel="câu hỏi"

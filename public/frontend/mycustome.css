@@ -14693,6 +14693,9 @@ div[class*="service-inline-38"] {
   justify-content: flex-end;
   gap: 12px;
 }
+.admin-search-card .card-body {
+  padding: 1rem;
+}
 .admin-pagination {
   display: flex;
   justify-content: space-between;

@@ -1,23 +1,74 @@
-import { useEffect, useState } from 'react';
-import { authFetch } from '../apiFetch';
-import { PageSizeSelector, PaginationFooter } from '../AdminPagination';
+import { useEffect, useState } from "react";
+import { authFetch } from "../apiFetch";
+import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
-const formatDate = (value) => value ? new Date(value).toLocaleString('vi-VN') : '—';
-const normalizeStatus = (status) => String(status || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-const isCancelledStatus = (status) => ['da huy', 'canceled', 'cancelled'].includes(normalizeStatus(status));
-const isReturnedStatus = (status) => ['hoan hang', 'da hoan hang', 'returned', 'return'].includes(normalizeStatus(status));
-const canPrintInvoice = (status) => ['dang chuan bi hang', 'dang xu ly', 'dang dong goi', 'processing', 'dang giao hang', 'hoan thanh', 'da giao hang', 'completed'].includes(normalizeStatus(status));
-const isOrderPaid = (value) => value === true || value === 1 || ['true', '1', 'paid', 'yes'].includes(String(value ?? '').trim().toLowerCase());
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const formatMoney = (value) =>
+  `${Number(value || 0).toLocaleString("vi-VN")} đ`;
+const formatDate = (value) =>
+  value ? new Date(value).toLocaleString("vi-VN") : "—";
+const normalizeStatus = (status) =>
+  String(status || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+const isCancelledStatus = (status) =>
+  ["da huy", "canceled", "cancelled"].includes(normalizeStatus(status));
+const isReturnedStatus = (status) =>
+  ["hoan hang", "da hoan hang", "returned", "return"].includes(
+    normalizeStatus(status),
+  );
+const canPrintInvoice = (status) =>
+  [
+    "dang chuan bi hang",
+    "dang xu ly",
+    "dang dong goi",
+    "processing",
+    "dang giao hang",
+    "hoan thanh",
+    "da giao hang",
+    "completed",
+  ].includes(normalizeStatus(status));
+const isOrderPaid = (value) =>
+  value === true ||
+  value === 1 ||
+  ["true", "1", "paid", "yes"].includes(
+    String(value ?? "")
+      .trim()
+      .toLowerCase(),
+  );
+const escapeHtml = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        character
+      ],
+  );
 const statusClass = (status) => {
   const normalized = normalizeStatus(status);
-  if (['hoan thanh', 'completed'].includes(normalized)) return 'bg-label-success';
-  if (['da huy', 'canceled', 'cancelled'].includes(normalized)) return 'bg-label-danger';
-  if (['dang giao hang', 'hoan hang', 'da hoan hang', 'returned'].includes(normalized)) return 'bg-label-info';
-  if (['da xac nhan', 'dang chuan bi hang', 'dang xu ly', 'dang dong goi', 'processing'].includes(normalized)) return 'bg-label-primary';
-  return 'bg-label-warning';
+  if (["hoan thanh", "completed"].includes(normalized))
+    return "bg-label-success";
+  if (["da huy", "canceled", "cancelled"].includes(normalized))
+    return "bg-label-danger";
+  if (
+    ["dang giao hang", "hoan hang", "da hoan hang", "returned"].includes(
+      normalized,
+    )
+  )
+    return "bg-label-info";
+  if (
+    [
+      "da xac nhan",
+      "dang chuan bi hang",
+      "dang xu ly",
+      "dang dong goi",
+      "processing",
+    ].includes(normalized)
+  )
+    return "bg-label-primary";
+  return "bg-label-warning";
 };
 
 async function readResponse(response, fallback) {
@@ -32,57 +83,87 @@ export default function OrderManagement() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [nextStatus, setNextStatus] = useState('');
-  const [description, setDescription] = useState('');
+  const [nextStatus, setNextStatus] = useState("");
+  const [description, setDescription] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
   const [editingOrder, setEditingOrder] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
-  const [editForm, setEditForm] = useState({ customername: '', phone: '', address: '' });
+  const [editForm, setEditForm] = useState({
+    customername: "",
+    phone: "",
+    address: "",
+  });
   const [editDetails, setEditDetails] = useState([]);
 
   useEffect(() => {
     let active = true;
-    const query = new URLSearchParams({ page: String(page), limit: String(pageSize), search, status: statusFilter });
+    const query = new URLSearchParams({
+      page: String(page),
+      limit: String(pageSize),
+      search,
+      status: statusFilter,
+    });
     authFetch(`${API_URL}/api/order?${query}`)
-      .then((response) => readResponse(response, 'Không thể tải danh sách đơn hàng'))
+      .then((response) =>
+        readResponse(response, "Không thể tải danh sách đơn hàng"),
+      )
       .then((result) => {
         if (!active) return;
         setOrders(result.orders || []);
         setStatuses(result.statuses || []);
         setTotal(Number(result.total || 0));
       })
-      .catch((requestError) => { if (active) setError(requestError.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [page, pageSize, search, statusFilter, refreshVersion]);
 
   const reloadOrders = () => {
     setLoading(true);
-    setError('');
+    setError("");
     setRefreshVersion((current) => current + 1);
   };
 
   const openOrder = async (orderId) => {
     setSelected(null);
     setDetailLoading(true);
-    setError('');
+    setError("");
     try {
       const response = await authFetch(`${API_URL}/api/order/${orderId}`);
-      const result = await readResponse(response, 'Không thể tải chi tiết đơn hàng');
+      const result = await readResponse(
+        response,
+        "Không thể tải chi tiết đơn hàng",
+      );
       setSelected(result);
-      setNextStatus(result.available_statuses?.[0] || '');
-      setDescription('');
-      setEditForm({ customername: result.order.customername || '', phone: result.order.phone || '', address: result.order.address || '' });
-      setEditDetails((result.details || []).map((detail) => ({ product_id: String(detail.product_id), quantity: Number(detail.quantity), price: Number(detail.price) })));
+      setNextStatus(result.available_statuses?.[0] || "");
+      setDescription("");
+      setEditForm({
+        customername: result.order.customername || "",
+        phone: result.order.phone || "",
+        address: result.order.address || "",
+      });
+      setEditDetails(
+        (result.details || []).map((detail) => ({
+          product_id: String(detail.product_id),
+          quantity: Number(detail.quantity),
+          price: Number(detail.price),
+        })),
+      );
       setEditingOrder(false);
     } catch (requestError) {
       setError(requestError.message);
@@ -95,18 +176,24 @@ export default function OrderManagement() {
     event.preventDefault();
     if (!selected) return;
     setSavingOrder(true);
-    setError('');
-    setNotice('');
+    setError("");
+    setNotice("");
     try {
       const body = { ...editForm };
-      if (selected.edit_level === 'full') body.details = editDetails;
-      const response = await authFetch(`${API_URL}/api/order/${selected.order.order_id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const result = await readResponse(response, 'Không thể cập nhật đơn hàng');
-      setNotice(result.message || 'Đã cập nhật đơn hàng');
+      if (selected.edit_level === "full") body.details = editDetails;
+      const response = await authFetch(
+        `${API_URL}/api/order/${selected.order.order_id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
+      const result = await readResponse(
+        response,
+        "Không thể cập nhật đơn hàng",
+      );
+      setNotice(result.message || "Đã cập nhật đơn hàng");
       await openOrder(selected.order.order_id);
       setRefreshVersion((current) => current + 1);
     } catch (requestError) {
@@ -117,28 +204,49 @@ export default function OrderManagement() {
   };
 
   const addProductRow = () => {
-    const availableProduct = selected?.products?.find((product) => !editDetails.some((detail) => detail.product_id === String(product.product_id)));
-    if (availableProduct) setEditDetails((current) => [...current, { product_id: String(availableProduct.product_id), quantity: 1, price: Number(availableProduct.pricesale ?? availableProduct.price ?? 0) }]);
+    const availableProduct = selected?.products?.find(
+      (product) =>
+        !editDetails.some(
+          (detail) => detail.product_id === String(product.product_id),
+        ),
+    );
+    if (availableProduct)
+      setEditDetails((current) => [
+        ...current,
+        {
+          product_id: String(availableProduct.product_id),
+          quantity: 1,
+          price: Number(
+            availableProduct.pricesale ?? availableProduct.price ?? 0,
+          ),
+        },
+      ]);
   };
 
   const printInvoice = () => {
     if (!selected || !canPrintInvoice(selected.order.status_name)) return;
-    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    const printWindow = window.open("", "_blank", "width=900,height=700");
     if (!printWindow) {
-      setError('Trình duyệt đã chặn cửa sổ in. Hãy cho phép cửa sổ bật lên rồi thử lại.');
+      setError(
+        "Trình duyệt đã chặn cửa sổ in. Hãy cho phép cửa sổ bật lên rồi thử lại.",
+      );
       return;
     }
 
     const order = selected.order;
-    const rows = selected.details.map((detail, index) => `
+    const rows = selected.details
+      .map(
+        (detail, index) => `
       <tr>
         <td>${index + 1}</td>
         <td>${escapeHtml(detail.product_name)}</td>
-        <td class="number">${Number(detail.quantity).toLocaleString('vi-VN')}</td>
+        <td class="number">${Number(detail.quantity).toLocaleString("vi-VN")}</td>
         <td class="number">${formatMoney(detail.price)}</td>
         <td class="number">${formatMoney(Number(detail.price) * Number(detail.quantity))}</td>
-      </tr>`).join('');
-      const invoiceHtml = `<!doctype html>
+      </tr>`,
+      )
+      .join("");
+    const invoiceHtml = `<!doctype html>
         <html lang="vi">
         <head>
           <meta charset="utf-8">
@@ -858,7 +966,7 @@ export default function OrderManagement() {
                 </div>
 
                 <div class="invoice-date">
-                  Trạng thái: ${escapeHtml(order.status_name || '—')}
+                  Trạng thái: ${escapeHtml(order.status_name || "—")}
                 </div>
               </div>
 
@@ -877,35 +985,35 @@ export default function OrderManagement() {
                 <div class="info-item">
                   <span class="info-label">Khách hàng</span>
                   <span class="info-value">
-                    ${escapeHtml(order.customername || 'Khách lẻ')}
+                    ${escapeHtml(order.customername || "Khách lẻ")}
                   </span>
                 </div>
 
                 <div class="info-item">
                   <span class="info-label">Điện thoại</span>
                   <span class="info-value">
-                    ${escapeHtml(order.phone || '—')}
+                    ${escapeHtml(order.phone || "—")}
                   </span>
                 </div>
 
                 <div class="info-item">
                   <span class="info-label">Phương thức thanh toán</span>
                   <span class="info-value">
-                    ${escapeHtml(order.payment_method || 'Chưa cập nhật')}
+                    ${escapeHtml(order.payment_method || "Chưa cập nhật")}
                   </span>
                 </div>
 
                 <div class="info-item">
                   <span class="info-label">Tình trạng thanh toán</span>
                   <span class="info-value">
-                    ${isOrderPaid(order.ispaid) ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                    ${isOrderPaid(order.ispaid) ? "Đã thanh toán" : "Chưa thanh toán"}
                   </span>
                 </div>
 
                 <div class="info-item full">
                   <span class="info-label">Địa chỉ giao hàng</span>
                   <span class="info-value">
-                    ${escapeHtml(order.address || '—')}
+                    ${escapeHtml(order.address || "—")}
                   </span>
                 </div>
 
@@ -935,13 +1043,16 @@ export default function OrderManagement() {
 
                 <tbody>
 
-                  ${rows || `
+                  ${
+                    rows ||
+                    `
                     <tr>
                       <td colspan="5" class="center">
                         Đơn hàng chưa có sản phẩm chi tiết.
                       </td>
                     </tr>
-                  `}
+                  `
+                  }
 
                 </tbody>
 
@@ -976,7 +1087,7 @@ export default function OrderManagement() {
               </span>
 
               <span class="payment-value">
-                ${isOrderPaid(order.ispaid) ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                ${isOrderPaid(order.ispaid) ? "Đã thanh toán" : "Chưa thanh toán"}
               </span>
 
             </div>
@@ -1008,28 +1119,44 @@ export default function OrderManagement() {
     printWindow.document.open();
     printWindow.document.write(invoiceHtml);
     printWindow.document.close();
-    printWindow.addEventListener('load', () => {
-      printWindow.focus();
-      printWindow.print();
-    }, { once: true });
+    printWindow.addEventListener(
+      "load",
+      () => {
+        printWindow.focus();
+        printWindow.print();
+      },
+      { once: true },
+    );
   };
 
   const updateStatus = async (event) => {
     event.preventDefault();
     if (!selected) return;
     setSavingStatus(true);
-    setError('');
-    setNotice('');
+    setError("");
+    setNotice("");
     try {
-      const response = await authFetch(`${API_URL}/api/order/${selected.order.order_id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus, description }),
-      });
-      const result = await readResponse(response, 'Không thể cập nhật trạng thái đơn hàng');
-      setNotice(result.message || 'Đã cập nhật trạng thái đơn hàng');
+      const response = await authFetch(
+        `${API_URL}/api/order/${selected.order.order_id}/status`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus, description }),
+        },
+      );
+      const result = await readResponse(
+        response,
+        "Không thể cập nhật trạng thái đơn hàng",
+      );
+      setNotice(result.message || "Đã cập nhật trạng thái đơn hàng");
       await openOrder(selected.order.order_id);
-      setOrders((current) => current.map((order) => order.order_id === selected.order.order_id ? { ...order, status_name: nextStatus } : order));
+      setOrders((current) =>
+        current.map((order) =>
+          order.order_id === selected.order.order_id
+            ? { ...order, status_name: nextStatus }
+            : order,
+        ),
+      );
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -1043,10 +1170,8 @@ export default function OrderManagement() {
         <div>
           <h1 className="mb-1">Quản lý đơn hàng</h1>
           <div className="text-muted pt-2">
-            <h4>
-              Tổng: {total.toLocaleString('vi-VN')} đơn hàng
-            </h4>
-            </div>
+            <h4>Tổng: {total.toLocaleString("vi-VN")} đơn hàng</h4>
+          </div>
         </div>
         <div className="admin-page-actions">
           <PageSizeSelector
@@ -1057,38 +1182,86 @@ export default function OrderManagement() {
               setLoading(true);
             }}
           />
-          <button type="button" className="btn btn-outline-secondary" onClick={reloadOrders} disabled={loading} aria-label="Tải lại danh sách">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={reloadOrders}
+            disabled={loading}
+            aria-label="Tải lại danh sách"
+          >
             <i className="bx bx-refresh me-1"></i>Tải lại
           </button>
         </div>
       </div>
 
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
-      {notice && <div className="alert alert-success" role="status">{notice}</div>}
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="alert alert-success" role="status">
+          {notice}
+        </div>
+      )}
 
       <div className="card mb-3">
         <div className="card-body">
-          <form className="row g-2 align-items-end" onSubmit={(event) => { event.preventDefault(); setLoading(true); setError(''); setPage(1); setSearch(searchInput.trim()); }}>
+          <form
+            className="row g-2 align-items-end"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setLoading(true);
+              setError("");
+              setPage(1);
+              setSearch(searchInput.trim());
+            }}
+          >
             <div className="col-md-6">
-              <label htmlFor="order-search" className="form-label">Tìm đơn hàng</label>
-              <input id="order-search" className="form-control" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Mã đơn, tên khách hoặc số điện thoại" />
+              <label htmlFor="order-search" className="form-label">
+                Tìm đơn hàng
+              </label>
+              <input
+                id="order-search"
+                className="form-control"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Mã đơn, tên khách hoặc số điện thoại"
+              />
             </div>
             <div className="col-md-4">
-              <label htmlFor="order-status-filter" className="form-label">Trạng thái</label>
-              <select id="order-status-filter" className="form-select" value={statusFilter} onChange={(event) => { setLoading(true); setStatusFilter(event.target.value); setPage(1); }}>
+              <label htmlFor="order-status-filter" className="form-label">
+                Trạng thái
+              </label>
+              <select
+                id="order-status-filter"
+                className="form-select"
+                value={statusFilter}
+                onChange={(event) => {
+                  setLoading(true);
+                  setStatusFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
                 <option value="">Tất cả trạng thái</option>
-                {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                {statuses.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="col-md-2 d-grid">
-              <button type="submit" className="btn btn-primary"><i className="bx bx-search me-1"></i>Tìm kiếm</button>
+              <button type="submit" className="btn btn-primary">
+                <i className="bx bx-search me-1"></i>Tìm kiếm
+              </button>
             </div>
           </form>
         </div>
       </div>
 
       <div className="card text-center">
-        <div className="table-responsive">
+        <div className="card table-responsive">
           <table className="table table-hover align-middle mb-0">
             <thead className="table-light">
               <tr>
@@ -1103,18 +1276,64 @@ export default function OrderManagement() {
               </tr>
             </thead>
             <tbody>
-              {loading ? <tr><td colSpan="8" className="text-center py-4">Đang tải đơn hàng...</td></tr> : orders.length === 0 ? <tr><td colSpan="8" className="text-center text-muted py-4">Không tìm thấy đơn hàng.</td></tr> : orders.map((order) => (
-                <tr key={order.order_id}>
-                  <td className="ps-4 fw-semibold">#{order.order_id}</td>
-                  <td><div className="fw-semibold">{order.customername || 'Khách hàng'}</div><small className="text-muted">{order.phone || 'Chưa có số điện thoại'}</small></td>
-                  <td>{formatDate(order.createddate)}</td>
-                  <td className="text-center">{order.quantity} cái</td>
-                  <td className="fw-semibold">{formatMoney(order.totalamount)}</td>
-                  <td><div>{order.payment_method || 'Chưa cập nhật'}</div><span className={`badge ${isOrderPaid(order.ispaid) ? 'bg-label-success' : 'bg-label-warning'}`}>{isOrderPaid(order.ispaid) ? 'Đã thanh toán' : 'Chưa thanh toán'}</span></td>
-                  <td><span className={`badge ${statusClass(order.status_name)}`}>{order.status_name || 'Chưa cập nhật'}</span></td>
-                  <td className="text-end pe-4"><button type="button" className="btn btn-sm btn-outline-primary" onClick={() => openOrder(order.order_id)}><i className="bx bx-show me-1"></i>Xem</button></td>
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="text-center py-4">
+                    Đang tải đơn hàng...
+                  </td>
                 </tr>
-              ))}
+              ) : orders.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="text-center text-muted py-4">
+                    Không tìm thấy đơn hàng.
+                  </td>
+                </tr>
+              ) : (
+                orders.map((order) => (
+                  <tr key={order.order_id}>
+                    <td className="ps-4 fw-semibold">#{order.order_id}</td>
+                    <td>
+                      <div className="fw-semibold">
+                        {order.customername || "Khách hàng"}
+                      </div>
+                      <small className="text-muted">
+                        {order.phone || "Chưa có số điện thoại"}
+                      </small>
+                    </td>
+                    <td>{formatDate(order.createddate)}</td>
+                    <td className="text-center">{order.quantity} cái</td>
+                    <td className="fw-semibold">
+                      {formatMoney(order.totalamount)}
+                    </td>
+                    <td>
+                      <div>{order.payment_method || "Chưa cập nhật"}</div>
+                      <span
+                        className={`badge ${isOrderPaid(order.ispaid) ? "bg-label-success" : "bg-label-warning"}`}
+                      >
+                        {isOrderPaid(order.ispaid)
+                          ? "Đã thanh toán"
+                          : "Chưa thanh toán"}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`badge ${statusClass(order.status_name)}`}
+                      >
+                        {order.status_name || "Chưa cập nhật"}
+                      </span>
+                    </td>
+                    <td className="text-end pe-4">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary"
+                        onClick={() => openOrder(order.order_id)}
+                      >
+                        <i className="bx bx-show me-1"></i>Xem
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -1134,69 +1353,495 @@ export default function OrderManagement() {
 
       {detailLoading && <div className="modal-backdrop fade show"></div>}
       {detailLoading && (
-        <div className="modal fade show" role="dialog" aria-modal="true" style={{ display: 'block' }}>
-          <div className="modal-dialog modal-dialog-centered"><div className="modal-content"><div className="modal-body text-center py-5">Đang tải chi tiết đơn hàng...</div></div></div>
+        <div
+          className="modal fade show"
+          role="dialog"
+          aria-modal="true"
+          style={{ display: "block" }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-body text-center py-5">
+                Đang tải chi tiết đơn hàng...
+              </div>
+            </div>
+          </div>
         </div>
       )}
       {selected && (
         <>
-          <div className="modal fade show" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" style={{ display: 'block' }}>
+          <div
+            className="modal fade show"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-detail-title"
+            style={{ display: "block" }}
+          >
             <div className="modal-dialog modal-lg modal-dialog-scrollable">
               <div className="modal-content">
                 <div className="modal-header">
                   <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <h5 id="order-detail-title" className="modal-title">Chi tiết đơn hàng #{selected.order.order_id}</h5>
-                    {canPrintInvoice(selected.order.status_name) && <button type="button" className="btn btn-sm btn-outline-primary" onClick={printInvoice}><i className="bx bx-printer me-1"></i>In hóa đơn</button>}
+                    <h5 id="order-detail-title" className="modal-title">
+                      Chi tiết đơn hàng #{selected.order.order_id}
+                    </h5>
+                    {canPrintInvoice(selected.order.status_name) && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary"
+                        onClick={printInvoice}
+                      >
+                        <i className="bx bx-printer me-1"></i>In hóa đơn
+                      </button>
+                    )}
                   </div>
-                  <button type="button" className="btn-close" aria-label="Đóng" onClick={() => setSelected(null)}></button>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    aria-label="Đóng"
+                    onClick={() => setSelected(null)}
+                  ></button>
                 </div>
                 <div className="modal-body">
                   <div className="row g-3 mb-4">
-                    <div className="col-sm-6"><small className="text-muted d-block">Khách hàng</small>{editingOrder ? <input className="form-control" maxLength="200" value={editForm.customername} onChange={(event) => setEditForm((current) => ({ ...current, customername: event.target.value }))} required /> : <strong>{selected.order.customername || '—'}</strong>}</div>
-                    <div className="col-sm-6"><small className="text-muted d-block">Số điện thoại</small>{editingOrder ? <input className="form-control" maxLength="30" value={editForm.phone} onChange={(event) => setEditForm((current) => ({ ...current, phone: event.target.value }))} required /> : <strong>{selected.order.phone || '—'}</strong>}</div>
-                    <div className="col-sm-6"><small className="text-muted d-block">Địa chỉ giao hàng</small>{editingOrder ? <textarea className="form-control" maxLength="500" rows="2" value={editForm.address} onChange={(event) => setEditForm((current) => ({ ...current, address: event.target.value }))} required /> : <span>{selected.order.address || '—'}</span>}</div>
-                    <div className="col-sm-6"><small className="text-muted d-block">Ngày đặt</small><span>{formatDate(selected.order.createddate)}</span></div>
-                    <div className="col-sm-6"><small className="text-muted d-block">Phương thức thanh toán</small><span>{selected.order.payment_method || 'Chưa cập nhật'}</span></div>
-                    <div className="col-sm-6"><small className="text-muted d-block">Tình trạng thanh toán</small><span className={`badge ${isOrderPaid(selected.order.ispaid) ? 'bg-label-success' : 'bg-label-warning'}`}>{isOrderPaid(selected.order.ispaid) ? 'Đã thanh toán' : 'Chưa thanh toán'}</span></div>
+                    <div className="col-sm-6">
+                      <small className="text-muted d-block">Khách hàng</small>
+                      {editingOrder ? (
+                        <input
+                          className="form-control"
+                          maxLength="200"
+                          value={editForm.customername}
+                          onChange={(event) =>
+                            setEditForm((current) => ({
+                              ...current,
+                              customername: event.target.value,
+                            }))
+                          }
+                          required
+                        />
+                      ) : (
+                        <strong>{selected.order.customername || "—"}</strong>
+                      )}
+                    </div>
+                    <div className="col-sm-6">
+                      <small className="text-muted d-block">
+                        Số điện thoại
+                      </small>
+                      {editingOrder ? (
+                        <input
+                          className="form-control"
+                          maxLength="30"
+                          value={editForm.phone}
+                          onChange={(event) =>
+                            setEditForm((current) => ({
+                              ...current,
+                              phone: event.target.value,
+                            }))
+                          }
+                          required
+                        />
+                      ) : (
+                        <strong>{selected.order.phone || "—"}</strong>
+                      )}
+                    </div>
+                    <div className="col-sm-6">
+                      <small className="text-muted d-block">
+                        Địa chỉ giao hàng
+                      </small>
+                      {editingOrder ? (
+                        <textarea
+                          className="form-control"
+                          maxLength="500"
+                          rows="2"
+                          value={editForm.address}
+                          onChange={(event) =>
+                            setEditForm((current) => ({
+                              ...current,
+                              address: event.target.value,
+                            }))
+                          }
+                          required
+                        />
+                      ) : (
+                        <span>{selected.order.address || "—"}</span>
+                      )}
+                    </div>
+                    <div className="col-sm-6">
+                      <small className="text-muted d-block">Ngày đặt</small>
+                      <span>{formatDate(selected.order.createddate)}</span>
+                    </div>
+                    <div className="col-sm-6">
+                      <small className="text-muted d-block">
+                        Phương thức thanh toán
+                      </small>
+                      <span>
+                        {selected.order.payment_method || "Chưa cập nhật"}
+                      </span>
+                    </div>
+                    <div className="col-sm-6">
+                      <small className="text-muted d-block">
+                        Tình trạng thanh toán
+                      </small>
+                      <span
+                        className={`badge ${isOrderPaid(selected.order.ispaid) ? "bg-label-success" : "bg-label-warning"}`}
+                      >
+                        {isOrderPaid(selected.order.ispaid)
+                          ? "Đã thanh toán"
+                          : "Chưa thanh toán"}
+                      </span>
+                    </div>
                   </div>
 
                   <h6 className="fw-semibold">Sản phẩm</h6>
-                  {editingOrder && selected.edit_level === 'full' && <div className="d-flex justify-content-between align-items-center mb-2"><small className="text-muted">Sản phẩm mới dùng giá hiện tại; sản phẩm giữ nguyên giá đã chốt</small><button type="button" className="btn btn-sm btn-outline-primary" onClick={addProductRow} disabled={editDetails.length >= selected.products.length}><i className="bx bx-plus me-1"></i>Thêm sản phẩm</button></div>}
-                  <div className="table-responsive mb-4">
+                  {editingOrder && selected.edit_level === "full" && (
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <small className="text-muted">
+                        Sản phẩm mới dùng giá hiện tại; sản phẩm giữ nguyên giá
+                        đã chốt
+                      </small>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary"
+                        onClick={addProductRow}
+                        disabled={
+                          editDetails.length >= selected.products.length
+                        }
+                      >
+                        <i className="bx bx-plus me-1"></i>Thêm sản phẩm
+                      </button>
+                    </div>
+                  )}
+                  <div className="card table-responsive mb-4">
                     <table className="table table-sm align-middle">
-                      <thead><tr><th>Sản phẩm</th><th className="text-center">Số lượng</th><th className="text-end">Đơn giá</th><th className="text-end">Thành tiền</th><th></th></tr></thead>
+                      <thead>
+                        <tr>
+                          <th>Sản phẩm</th>
+                          <th className="text-center">Số lượng</th>
+                          <th className="text-end">Đơn giá</th>
+                          <th className="text-end">Thành tiền</th>
+                          <th></th>
+                        </tr>
+                      </thead>
                       <tbody>
-                        {editingOrder && selected.edit_level === 'full' ? editDetails.map((detail, index) => {
-                          const product = selected.products.find((item) => String(item.product_id) === detail.product_id);
-                          const unitPrice = Number(detail.price ?? product?.pricesale ?? product?.price ?? 0);
-                          return <tr key={`${detail.product_id}-${index}`}><td><select className="form-select form-select-sm" value={detail.product_id} onChange={(event) => setEditDetails((current) => current.map((item, itemIndex) => { if (itemIndex !== index) return item; const nextProduct = selected.products.find((option) => String(option.product_id) === event.target.value); return { ...item, product_id: event.target.value, price: Number(nextProduct?.pricesale ?? nextProduct?.price ?? 0) }; }))}>{selected.products.map((item) => <option key={item.product_id} value={String(item.product_id)} disabled={editDetails.some((other, otherIndex) => otherIndex !== index && other.product_id === String(item.product_id))}>{item.name}</option>)}</select></td><td className="text-center"><input className="form-control form-control-sm text-center" type="number" min="1" max="10000" value={detail.quantity} onChange={(event) => setEditDetails((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, quantity: Number(event.target.value) } : item))} required /></td><td className="text-end">{formatMoney(unitPrice)}</td><td className="text-end">{formatMoney(unitPrice * Number(detail.quantity))}</td><td className="text-end"><button type="button" className="btn btn-sm btn-outline-danger" aria-label="Xóa sản phẩm" onClick={() => setEditDetails((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={editDetails.length <= 1}><i className="bx bx-trash"></i></button></td></tr>;
-                        }) : selected.details.length ? selected.details.map((detail) => <tr key={detail.orderdetail_id}><td>{detail.product_name}</td><td className="text-center">{detail.quantity}</td><td className="text-end">{formatMoney(detail.price)}</td><td className="text-end">{formatMoney(Number(detail.price) * Number(detail.quantity))}</td><td></td></tr>) : <tr><td colSpan="5" className="text-center text-muted">Đơn hàng chưa có sản phẩm chi tiết.</td></tr>}
+                        {editingOrder && selected.edit_level === "full" ? (
+                          editDetails.map((detail, index) => {
+                            const product = selected.products.find(
+                              (item) =>
+                                String(item.product_id) === detail.product_id,
+                            );
+                            const unitPrice = Number(
+                              detail.price ??
+                                product?.pricesale ??
+                                product?.price ??
+                                0,
+                            );
+                            return (
+                              <tr key={`${detail.product_id}-${index}`}>
+                                <td>
+                                  <select
+                                    className="form-select form-select-sm"
+                                    value={detail.product_id}
+                                    onChange={(event) =>
+                                      setEditDetails((current) =>
+                                        current.map((item, itemIndex) => {
+                                          if (itemIndex !== index) return item;
+                                          const nextProduct =
+                                            selected.products.find(
+                                              (option) =>
+                                                String(option.product_id) ===
+                                                event.target.value,
+                                            );
+                                          return {
+                                            ...item,
+                                            product_id: event.target.value,
+                                            price: Number(
+                                              nextProduct?.pricesale ??
+                                                nextProduct?.price ??
+                                                0,
+                                            ),
+                                          };
+                                        }),
+                                      )
+                                    }
+                                  >
+                                    {selected.products.map((item) => (
+                                      <option
+                                        key={item.product_id}
+                                        value={String(item.product_id)}
+                                        disabled={editDetails.some(
+                                          (other, otherIndex) =>
+                                            otherIndex !== index &&
+                                            other.product_id ===
+                                              String(item.product_id),
+                                        )}
+                                      >
+                                        {item.name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td className="text-center">
+                                  <input
+                                    className="form-control form-control-sm text-center"
+                                    type="number"
+                                    min="1"
+                                    max="10000"
+                                    value={detail.quantity}
+                                    onChange={(event) =>
+                                      setEditDetails((current) =>
+                                        current.map((item, itemIndex) =>
+                                          itemIndex === index
+                                            ? {
+                                                ...item,
+                                                quantity: Number(
+                                                  event.target.value,
+                                                ),
+                                              }
+                                            : item,
+                                        ),
+                                      )
+                                    }
+                                    required
+                                  />
+                                </td>
+                                <td className="text-end">
+                                  {formatMoney(unitPrice)}
+                                </td>
+                                <td className="text-end">
+                                  {formatMoney(
+                                    unitPrice * Number(detail.quantity),
+                                  )}
+                                </td>
+                                <td className="text-end">
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-danger"
+                                    aria-label="Xóa sản phẩm"
+                                    onClick={() =>
+                                      setEditDetails((current) =>
+                                        current.filter(
+                                          (_, itemIndex) => itemIndex !== index,
+                                        ),
+                                      )
+                                    }
+                                    disabled={editDetails.length <= 1}
+                                  >
+                                    <i className="bx bx-trash"></i>
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        ) : selected.details.length ? (
+                          selected.details.map((detail) => (
+                            <tr key={detail.orderdetail_id}>
+                              <td>{detail.product_name}</td>
+                              <td className="text-center">{detail.quantity}</td>
+                              <td className="text-end">
+                                {formatMoney(detail.price)}
+                              </td>
+                              <td className="text-end">
+                                {formatMoney(
+                                  Number(detail.price) *
+                                    Number(detail.quantity),
+                                )}
+                              </td>
+                              <td></td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="5" className="text-center text-muted">
+                              Đơn hàng chưa có sản phẩm chi tiết.
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
-                      <tfoot><tr><th colSpan="3" className="text-end">Tổng cộng</th><th className="text-end">{formatMoney(editingOrder && selected.edit_level === 'full' ? editDetails.reduce((sum, detail) => sum + Number(detail.price || 0) * Number(detail.quantity), 0) : selected.order.totalamount)}</th><th></th></tr></tfoot>
+                      <tfoot>
+                        <tr>
+                          <th colSpan="3" className="text-end">
+                            Tổng cộng
+                          </th>
+                          <th className="text-end">
+                            {formatMoney(
+                              editingOrder && selected.edit_level === "full"
+                                ? editDetails.reduce(
+                                    (sum, detail) =>
+                                      sum +
+                                      Number(detail.price || 0) *
+                                        Number(detail.quantity),
+                                    0,
+                                  )
+                                : selected.order.totalamount,
+                            )}
+                          </th>
+                          <th></th>
+                        </tr>
+                      </tfoot>
                     </table>
                   </div>
 
                   <h6 className="fw-semibold">Lịch sử trạng thái</h6>
-                  {selected.status_history.length ? <ul className="list-group mb-4">{selected.status_history.map((item, index) => <li className="list-group-item d-flex justify-content-between gap-3" key={`${item.statusdate}-${index}`}><div><span className={`badge ${statusClass(item.name)} me-2`}>{item.name}</span>{item.description && <small className="text-muted">{item.description}</small>}</div><small className="text-muted text-nowrap">{formatDate(item.statusdate)}</small></li>)}</ul> : <p className="text-muted mb-4">Chưa có lịch sử trạng thái.</p>}
+                  {selected.status_history.length ? (
+                    <ul className="list-group mb-4">
+                      {selected.status_history.map((item, index) => (
+                        <li
+                          className="list-group-item d-flex justify-content-between gap-3"
+                          key={`${item.statusdate}-${index}`}
+                        >
+                          <div>
+                            <span
+                              className={`badge ${statusClass(item.name)} me-2`}
+                            >
+                              {item.name}
+                            </span>
+                            {item.description && (
+                              <small className="text-muted">
+                                {item.description}
+                              </small>
+                            )}
+                          </div>
+                          <small className="text-muted text-nowrap">
+                            {formatDate(item.statusdate)}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-muted mb-4">
+                      Chưa có lịch sử trạng thái.
+                    </p>
+                  )}
 
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <div><h6 className="fw-semibold mb-1">Chỉnh sửa đơn hàng</h6><small className="text-muted">{selected.edit_level === 'full' ? 'Toàn phần: thông tin nhận hàng và sản phẩm' : selected.edit_level === 'limited' ? 'Giới hạn: chỉ thông tin nhận hàng' : 'Đơn hàng đã khóa chỉnh sửa'}</small></div>
-                    {selected.edit_level !== 'locked' && (editingOrder ? <div className="d-flex gap-2"><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setEditingOrder(false); setEditForm({ customername: selected.order.customername || '', phone: selected.order.phone || '', address: selected.order.address || '' }); setEditDetails(selected.details.map((detail) => ({ product_id: String(detail.product_id), quantity: Number(detail.quantity), price: Number(detail.price) }))); }}>Hủy</button><button type="button" className="btn btn-sm btn-primary" onClick={saveOrder} disabled={savingOrder}>{savingOrder ? 'Đang lưu...' : 'Lưu chỉnh sửa'}</button></div> : <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditingOrder(true)}><i className="bx bx-edit me-1"></i>Chỉnh sửa</button>)}
+                    <div>
+                      <h6 className="fw-semibold mb-1">Chỉnh sửa đơn hàng</h6>
+                      <small className="text-muted">
+                        {selected.edit_level === "full"
+                          ? "Toàn phần: thông tin nhận hàng và sản phẩm"
+                          : selected.edit_level === "limited"
+                            ? "Giới hạn: chỉ thông tin nhận hàng"
+                            : "Đơn hàng đã khóa chỉnh sửa"}
+                      </small>
+                    </div>
+                    {selected.edit_level !== "locked" &&
+                      (editingOrder ? (
+                        <div className="d-flex gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary"
+                            onClick={() => {
+                              setEditingOrder(false);
+                              setEditForm({
+                                customername: selected.order.customername || "",
+                                phone: selected.order.phone || "",
+                                address: selected.order.address || "",
+                              });
+                              setEditDetails(
+                                selected.details.map((detail) => ({
+                                  product_id: String(detail.product_id),
+                                  quantity: Number(detail.quantity),
+                                  price: Number(detail.price),
+                                })),
+                              );
+                            }}
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            onClick={saveOrder}
+                            disabled={savingOrder}
+                          >
+                            {savingOrder ? "Đang lưu..." : "Lưu chỉnh sửa"}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => setEditingOrder(true)}
+                        >
+                          <i className="bx bx-edit me-1"></i>Chỉnh sửa
+                        </button>
+                      ))}
                   </div>
 
-                  {selected.available_statuses?.length ? <form onSubmit={updateStatus}>
-                    <h6 className="fw-semibold">Cập nhật trạng thái</h6>
-                    <div className="row g-2">
-                      <div className="col-md-5"><label className="form-label" htmlFor="next-order-status">Bước tiếp theo</label><select id="next-order-status" className="form-select" value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}>{selected.available_statuses.map((status) => <option key={status} value={status}>{status}</option>)}</select></div>
-                      <div className="col-md-7"><label className="form-label" htmlFor="order-status-note">Ghi chú</label><input id="order-status-note" className="form-control" maxLength="500" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Ghi chú cho lần cập nhật này" /></div>
+                  {selected.available_statuses?.length ? (
+                    <form onSubmit={updateStatus}>
+                      <h6 className="fw-semibold">Cập nhật trạng thái</h6>
+                      <div className="row g-2">
+                        <div className="col-md-5">
+                          <label
+                            className="form-label"
+                            htmlFor="next-order-status"
+                          >
+                            Bước tiếp theo
+                          </label>
+                          <select
+                            id="next-order-status"
+                            className="form-select"
+                            value={nextStatus}
+                            onChange={(event) =>
+                              setNextStatus(event.target.value)
+                            }
+                          >
+                            {selected.available_statuses.map((status) => (
+                              <option key={status} value={status}>
+                                {status}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="col-md-7">
+                          <label
+                            className="form-label"
+                            htmlFor="order-status-note"
+                          >
+                            Ghi chú
+                          </label>
+                          <input
+                            id="order-status-note"
+                            className="form-control"
+                            maxLength="500"
+                            value={description}
+                            onChange={(event) =>
+                              setDescription(event.target.value)
+                            }
+                            placeholder="Ghi chú cho lần cập nhật này"
+                          />
+                        </div>
+                      </div>
+                      <div className="d-flex justify-content-end mt-3">
+                        <button
+                          type="submit"
+                          className="btn btn-primary"
+                          disabled={savingStatus || !nextStatus}
+                        >
+                          {savingStatus ? "Đang cập nhật..." : "Lưu trạng thái"}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div
+                      className={`alert ${isCancelledStatus(selected.order.status_name) ? "alert-danger" : "alert-secondary"} mb-0`}
+                      role="status"
+                    >
+                      {isCancelledStatus(selected.order.status_name)
+                        ? "Đơn hàng đã hủy và không thể thay đổi trạng thái."
+                        : isReturnedStatus(selected.order.status_name)
+                          ? "Đơn hàng đã hoàn hàng."
+                          : "Không có bước trạng thái tiếp theo."}
                     </div>
-                    <div className="d-flex justify-content-end mt-3"><button type="submit" className="btn btn-primary" disabled={savingStatus || !nextStatus}>{savingStatus ? 'Đang cập nhật...' : 'Lưu trạng thái'}</button></div>
-                  </form> : <div className={`alert ${isCancelledStatus(selected.order.status_name) ? 'alert-danger' : 'alert-secondary'} mb-0`} role="status">{isCancelledStatus(selected.order.status_name) ? 'Đơn hàng đã hủy và không thể thay đổi trạng thái.' : isReturnedStatus(selected.order.status_name) ? 'Đơn hàng đã hoàn hàng.' : 'Không có bước trạng thái tiếp theo.'}</div>}
+                  )}
                 </div>
               </div>
             </div>
           </div>
-          <div className="modal-backdrop fade show" onClick={() => setSelected(null)}></div>
+          <div
+            className="modal-backdrop fade show"
+            onClick={() => setSelected(null)}
+          ></div>
         </>
       )}
     </div>
