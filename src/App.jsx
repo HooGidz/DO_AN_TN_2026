@@ -62,6 +62,8 @@ import ProductDetail from "./page/users/ProductDetail.jsx";
 import Service from "./page/users/Service.jsx";
 import BrandDetail from "./page/users/BrandDetail.jsx";
 import BrandListPage from "./page/users/BrandListPage.jsx";
+import BlogPage from "./page/users/BlogPage.jsx";
+import BlogDetailPage from "./page/users/BlogDetailPage.jsx";
 
 import PriceService from "./page/users/PriceService.jsx";
 import ServiceDetail from "./page/users/ServiceDetail.jsx";
@@ -93,9 +95,15 @@ function App() {
             <Route path="user/brands/:brandAlias" element={<BrandDetail />} />
             <Route path="brand/:brandAlias" element={<BrandDetail />} />
             <Route path="brands/:brandAlias" element={<BrandDetail />} />
+            <Route path="user/blog" element={<BlogPage />} />
+            <Route path="user/blog/:slug" element={<BlogDetailPage />} />
 
             <Route path="user/home" element={<Home />} />
             <Route path="products" element={<Product />} />
+            <Route
+              path="products/best-sellers"
+              element={<Product key="best-sellers" />}
+            />
             <Route path="user/categories/:alias" element={<Product />} />
             <Route path="products/:alias" element={<ProductDetail />} />
             <Route path="user/clinic-services" element={<Service />} />

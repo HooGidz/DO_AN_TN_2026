@@ -394,13 +394,19 @@ function ProductDetail() {
   }, [gallery, isHovered, activeImageIndex]);
 
   useEffect(() => {
-    if (scrollRef.current && scrollRef.current.children[activeImageIndex]) {
-      scrollRef.current.children[activeImageIndex].scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center",
-      });
-    }
+    const container = scrollRef.current;
+    const thumbnail = container?.children[activeImageIndex];
+    if (!container || !thumbnail) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const thumbnailRect = thumbnail.getBoundingClientRect();
+    const thumbnailOffset = thumbnailRect.left - containerRect.left;
+    const centeredOffset = (container.clientWidth - thumbnail.clientWidth) / 2;
+
+    container.scrollTo({
+      left: container.scrollLeft + thumbnailOffset - centeredOffset,
+      behavior: "smooth",
+    });
   }, [activeImageIndex]);
   const displayRelatedProducts = relatedProducts.length ? relatedProducts : [];
   const sameBrandProducts = useMemo(

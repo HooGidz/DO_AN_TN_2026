@@ -24,7 +24,6 @@ export default function BrandPage() {
   const [products, setProducts] = useState([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
-  
 
   // Filters state
   const [sort, setSort] = useState(searchParams.get("sort") || "Mới nhất");
@@ -126,7 +125,10 @@ export default function BrandPage() {
             ...category,
             category_id: category.category_id ?? category.Category_ID,
             categoryname: category.categoryname ?? category.CategoryName,
-            alias: category.alias ?? category.Alias ?? String(category.category_id ?? category.Category_ID),
+            alias:
+              category.alias ??
+              category.Alias ??
+              String(category.category_id ?? category.Category_ID),
             product_count: category.product_count ?? category.ProductCount ?? 0,
           })),
         );
@@ -171,8 +173,8 @@ export default function BrandPage() {
       <div className="container">
         {/* Breadcrumb (Simplified) */}
         <nav className="brand-breadcrumb">
-          <Link to="/">Trang chủ</Link> <span>/</span> <span>Thương hiệu</span>{" "}
-          <span>/</span> <strong>{brandInfo?.brandname || brandAlias}</strong>
+          <Link to="/">Trang chủ</Link> <span>›</span> <span>Thương hiệu</span>{" "}
+          <span>›</span> <strong>{brandInfo?.brandname || brandAlias}</strong>
         </nav>
 
         {/* Brand Header */}
@@ -440,7 +442,7 @@ export default function BrandPage() {
             )}
           </section>
         </div>
-        <div style={{ marginTop: '30px' }}>
+        <div style={{ marginTop: "30px" }}>
           <RecentlyViewedProducts />
         </div>
       </div>

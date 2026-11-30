@@ -1,11 +1,17 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
+const PAGE_SIZE_OPTIONS = ["12", "24", "48"];
 const getImageUrl = (image) => {
   if (!image) return "";
   if (/^https?:\/\//i.test(image)) return image;
@@ -17,19 +23,28 @@ const getImageUrl = (image) => {
 
 export default function Product() {
   const { addToCart } = useCart();
+  const location = useLocation();
   const { alias } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isBestSellerPage = location.pathname === "/products/best-sellers";
   const [products, setProducts] = useState([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [currentCategory, setCurrentCategory] = useState(null);
   const [breadcrumbs, setBreadcrumbs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState(searchParams.get("sort") || "Mới nhất");
+  const [sort, setSort] = useState(
+    isBestSellerPage ? "Bán chạy" : searchParams.get("sort") || "Mới nhất",
+  );
   const [price, setPrice] = useState(["", ""]);
   const [tempPrice, setTempPrice] = useState(["", ""]);
-  const [limit, setLimit] = useState(searchParams.get("limit") || "10");
+  const [limit, setLimit] = useState(() => {
+    const requestedLimit = searchParams.get("limit");
+    return PAGE_SIZE_OPTIONS.includes(requestedLimit)
+      ? requestedLimit
+      : PAGE_SIZE_OPTIONS[0];
+  });
   const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
-  const searchQuery = searchParams.get("q") || '';
+  const searchQuery = searchParams.get("q") || "";
 
   const formatPriceInput = (val) => {
     if (!val) return "";
@@ -73,11 +88,22 @@ export default function Product() {
     if (price[0]) params.minPrice = cleanPrice(price[0]);
     if (price[1]) params.maxPrice = cleanPrice(price[1]);
     if (sort) params.sort = sort;
-    if (limit && limit !== "10") params.limit = limit;
+    if (limit && limit !== "12") params.limit = limit;
     if (page && page > 1) params.page = page;
     if (searchQuery) params.q = searchQuery;
     setSearchParams(params, { replace: true });
-  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page, searchQuery]);
+  }, [
+    alias,
+    selectedBrand,
+    selectedSkinType,
+    selectedSize,
+    selectedOrigin,
+    price,
+    sort,
+    limit,
+    page,
+    searchQuery,
+  ]);
 
   // 2. FETCH CẢ DỮ LIỆU SẢN PHẨM, BRANDS, SKIN TYPES, SIZES, ORIGINS VÀ BEST SELLERS
   useEffect(() => {
@@ -98,16 +124,18 @@ export default function Product() {
           queryParams.push(`size=${encodeURIComponent(selectedSize)}`);
         if (selectedOrigin)
           queryParams.push(`origin=${encodeURIComponent(selectedOrigin)}`);
-        
+
         // Thêm lọc giá
         if (price[0]) queryParams.push(`minPrice=${cleanPrice(price[0])}`);
         if (price[1]) queryParams.push(`maxPrice=${cleanPrice(price[1])}`);
 
         // Thêm sắp xếp
         if (sort) queryParams.push(`sort=${encodeURIComponent(sort)}`);
+        if (isBestSellerPage) queryParams.push("bestseller=true");
         if (limit) queryParams.push(`limit=${limit}`);
         if (page) queryParams.push(`page=${page}`);
-        if (searchQuery) queryParams.push(`q=${encodeURIComponent(searchQuery)}`);
+        if (searchQuery)
+          queryParams.push(`q=${encodeURIComponent(searchQuery)}`);
 
         const queryString = queryParams.length
           ? `?${queryParams.join("&")}`
@@ -117,16 +145,19 @@ export default function Product() {
         const filterParams = new URLSearchParams();
         if (alias) filterParams.append("category", alias);
         if (searchQuery) filterParams.append("q", searchQuery);
-        const filterQuery = filterParams.toString() ? `?${filterParams.toString()}` : "";
+        const filterQuery = filterParams.toString()
+          ? `?${filterParams.toString()}`
+          : "";
 
-        const [prodRes, brandRes, skinRes, sizeRes, originRes, bestRes] = await Promise.all([
-          fetch(`${API_URL}/api/products${queryString}`),
-          fetch(`${API_URL}/api/products/brands${filterQuery}`),
-          fetch(`${API_URL}/api/products/skintypes${filterQuery}`),
-          fetch(`${API_URL}/api/products/sizes${filterQuery}`),
-          fetch(`${API_URL}/api/products/origins${filterQuery}`),
-          fetch(`${API_URL}/api/products/bestsellers${filterQuery}`),
-        ]);
+        const [prodRes, brandRes, skinRes, sizeRes, originRes, bestRes] =
+          await Promise.all([
+            fetch(`${API_URL}/api/products${queryString}`),
+            fetch(`${API_URL}/api/products/brands${filterQuery}`),
+            fetch(`${API_URL}/api/products/skintypes${filterQuery}`),
+            fetch(`${API_URL}/api/products/sizes${filterQuery}`),
+            fetch(`${API_URL}/api/products/origins${filterQuery}`),
+            fetch(`${API_URL}/api/products/bestsellers${filterQuery}`),
+          ]);
 
         if (prodRes.ok) {
           const prodResult = await prodRes.json();
@@ -137,16 +168,24 @@ export default function Product() {
             setTotalProducts(Number(prodResult.total) || 0);
             setCurrentCategory(prodResult.category || null);
             setSidebarCategories(prodResult.sidebarCategories || []);
-            setAllCategories(Array.isArray(prodResult.allCategories) ? prodResult.allCategories : []);
+            setAllCategories(
+              Array.isArray(prodResult.allCategories)
+                ? prodResult.allCategories
+                : [],
+            );
             setBreadcrumbs(
-              Array.isArray(prodResult.breadcrumbs) ? prodResult.breadcrumbs : [],
+              Array.isArray(prodResult.breadcrumbs)
+                ? prodResult.breadcrumbs
+                : [],
             );
           }
         }
 
         if (brandRes.ok) {
           const brandResult = await brandRes.json();
-          const brandData = brandResult.success ? brandResult.data : brandResult;
+          const brandData = brandResult.success
+            ? brandResult.data
+            : brandResult;
           const activeBrands = Array.isArray(brandData)
             ? brandData.filter((b) => b.isactive !== false)
             : [];
@@ -169,7 +208,9 @@ export default function Product() {
 
         if (originRes.ok) {
           const originResult = await originRes.json();
-          const originData = originResult.success ? originResult.data : originResult;
+          const originData = originResult.success
+            ? originResult.data
+            : originResult;
           const activeOrigins = Array.isArray(originData) ? originData : [];
           if (active) setOrigins(activeOrigins);
         }
@@ -180,7 +221,6 @@ export default function Product() {
           const activeBests = Array.isArray(bestData) ? bestData : [];
           if (active) setBestSellers(activeBests);
         }
-
       } catch (error) {
         console.error("Lỗi khi tải dữ liệu:", error);
       } finally {
@@ -192,16 +232,31 @@ export default function Product() {
     return () => {
       active = false;
     };
-  }, [alias, selectedBrand, selectedSkinType, selectedSize, selectedOrigin, price, sort, limit, page, searchQuery]);
+  }, [
+    alias,
+    selectedBrand,
+    selectedSkinType,
+    selectedSize,
+    selectedOrigin,
+    price,
+    sort,
+    limit,
+    page,
+    searchQuery,
+    isBestSellerPage,
+  ]);
 
-  const categoryTitle =
-    currentCategory?.categoryname ||
-    (alias ? alias.replace(/-/g, " ") : "Sức Khỏe - Làm Đẹp");
+  const categoryTitle = isBestSellerPage
+    ? "Sản phẩm bán chạy"
+    : currentCategory?.categoryname ||
+      (alias ? alias.replace(/-/g, " ") : "Sức Khỏe - Làm Đẹp");
 
   const totalPages = Math.ceil(totalProducts / Number(limit)) || 1;
 
   return (
-    <main className={`catalog-page ${searchQuery ? "catalog-page--search" : ""}`}>
+    <main
+      className={`catalog-page ${searchQuery ? "catalog-page--search" : ""}`}
+    >
       <div className="catalog-shell">
         <div className="catalog-crumb">
           <Link to="/">Trang chủ</Link>
@@ -219,9 +274,7 @@ export default function Product() {
                 <Fragment key={crumb.category_id || idx}>
                   <span>{">"}</span>
                   {isLast ? (
-                    <span>
-                      {crumb.categoryname}
-                    </span>
+                    <span>{crumb.categoryname}</span>
                   ) : (
                     <Link to={`/user/categories/${crumb.alias}`}>
                       {crumb.categoryname}
@@ -287,13 +340,15 @@ export default function Product() {
                 setLimit(e.target.value);
               }}
             >
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50">50</option>
+              {PAGE_SIZE_OPTIONS.map((pageSize) => (
+                <option key={pageSize} value={pageSize}>
+                  {pageSize}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        
+
         <div className="catalog-layout">
           <aside className="catalog-filter">
             {/* <h3>DANH MỤC SẢN PHẨM</h3> */}
@@ -302,10 +357,14 @@ export default function Product() {
                 <li
                   key={x.category_id}
                   className={`category-item level-${x.level || 0} ${
-                    x.category_id === currentCategory?.category_id ? "active" : ""
+                    x.category_id === currentCategory?.category_id
+                      ? "active"
+                      : ""
                   }`}
                 >
-                  <Link to={`/user/categories/${x.alias}`}>{x.categoryname}</Link>
+                  <Link to={`/user/categories/${x.alias}`}>
+                    {x.categoryname}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -316,17 +375,27 @@ export default function Product() {
                 <input
                   placeholder="TỪ"
                   value={tempPrice[0]}
-                  onChange={(e) => setTempPrice([formatPriceInput(e.target.value), tempPrice[1]])}
+                  onChange={(e) =>
+                    setTempPrice([
+                      formatPriceInput(e.target.value),
+                      tempPrice[1],
+                    ])
+                  }
                 />
                 <i>-</i>
                 <input
                   placeholder="ĐẾN"
                   value={tempPrice[1]}
-                  onChange={(e) => setTempPrice([tempPrice[0], formatPriceInput(e.target.value)])}
+                  onChange={(e) =>
+                    setTempPrice([
+                      tempPrice[0],
+                      formatPriceInput(e.target.value),
+                    ])
+                  }
                 />
               </div>
-              <button 
-                className="apply-price" 
+              <button
+                className="apply-price"
                 type="button"
                 onClick={() => setPrice(tempPrice)}
               >
@@ -349,7 +418,9 @@ export default function Product() {
                       }
                     }}
                   />
-                  <span>{b.brandname} ({b.product_count || 0})</span>
+                  <span>
+                    {b.brandname} ({b.product_count || 0})
+                  </span>
                 </label>
               ))}
             </div>
@@ -368,7 +439,9 @@ export default function Product() {
                       }
                     }}
                   />
-                  <span>{s.skintype} ({s.product_count || 0})</span>
+                  <span>
+                    {s.skintype} ({s.product_count || 0})
+                  </span>
                 </label>
               ))}
             </div>
@@ -387,7 +460,9 @@ export default function Product() {
                       }
                     }}
                   />
-                  <span>{sz.size} ({sz.product_count || 0})</span>
+                  <span>
+                    {sz.size} ({sz.product_count || 0})
+                  </span>
                 </label>
               ))}
             </div>
@@ -406,7 +481,9 @@ export default function Product() {
                       }
                     }}
                   />
-                  <span>{o.origin} ({o.product_count || 0})</span>
+                  <span>
+                    {o.origin} ({o.product_count || 0})
+                  </span>
                 </label>
               ))}
             </div>
@@ -473,23 +550,25 @@ export default function Product() {
                 >
                   ‹
                 </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    className={page === p ? "active" : ""}
-                    onClick={() => {
-                      setPage(p);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    style={
-                      page === p
-                        ? { backgroundColor: "#ec6c23", color: "#fff" }
-                        : {}
-                    }
-                  >
-                    {p}
-                  </button>
-                ))}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (p) => (
+                    <button
+                      key={p}
+                      className={page === p ? "active" : ""}
+                      onClick={() => {
+                        setPage(p);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      style={
+                        page === p
+                          ? { backgroundColor: "#ec6c23", color: "#fff" }
+                          : {}
+                      }
+                    >
+                      {p}
+                    </button>
+                  ),
+                )}
                 <button
                   disabled={page >= totalPages}
                   onClick={() => {
@@ -511,7 +590,7 @@ export default function Product() {
             ))}
           </div>
         </section> */}
-        <div style={{ marginTop: '30px' }}>
+        <div style={{ marginTop: "30px" }}>
           <RecentlyViewedProducts />
         </div>
       </div>
@@ -523,7 +602,8 @@ function Card({ product, index, onCart = () => {}, compact = false }) {
   const id = product.product_id ?? product.Product_ID ?? index;
   const alias = product.alias ?? product.Alias ?? String(id);
   const name = product.name ?? product.Name ?? "";
-  const englishName = product.englishname ?? product.EnglishName ?? product.english_name ?? "";
+  const englishName =
+    product.englishname ?? product.EnglishName ?? product.english_name ?? "";
   const brand = product.brandname ?? product.Brands ?? product.brands ?? "";
   const original = Number(product.price ?? product.Price ?? 0);
   const sale = Number(product.pricesale ?? product.PriceSale ?? original);

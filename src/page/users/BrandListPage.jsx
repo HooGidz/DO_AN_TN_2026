@@ -102,7 +102,11 @@ export default function BrandListPage() {
                         <div
                           key={brand.brand_id}
                           className="brand-item-card"
-                          onClick={() => navigate(`user/thuong-hieu/${brand.slug}`)}
+                          onClick={() =>
+                            navigate(
+                              `/user/brands/${encodeURIComponent(brand.slug)}`,
+                            )
+                          }
                         >
                           <div
                             className="brand-card-cover"

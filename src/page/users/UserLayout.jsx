@@ -10,10 +10,27 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+const normalizeMenuText = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]/g, "");
+
 const getMenuHref = (menu) => {
   const alias = String(menu.alias || "")
     .trim()
     .replace(/^\/+/, "");
+  const menuIdentifiers = [menu.name ?? menu.Name, alias].map(normalizeMenuText);
+  const isBestSellerMenu = menuIdentifiers.some((value) =>
+    /banchay|bestsellers?/.test(value),
+  );
+  const isBlogMenu = menuIdentifiers.some((value) =>
+    /blog|baiviet|tintuc|camnang/.test(value),
+  );
+  if (isBestSellerMenu) return "/products/best-sellers";
+  if (isBlogMenu) return "/user/blog";
   if (!alias) return `#${menu.menu_id || menu.Menu_ID}`;
   if (
     alias === "thuong-hieu" ||
@@ -1117,7 +1134,7 @@ function UserFooter() {
             <a href="#home2-footer">Giới thiệu HOOGI.vn</a>
             <a href="#home2-footer">Chính sách bảo mật</a>
             <a href="#home2-footer">Điều khoản sử dụng</a>
-            <a href="#home2-footer">HOOGI cẩm nang</a>
+            <Link to="/user/blog">HOOGI cẩm nang</Link>
             <a href="#home2-footer">Tuyển dụng</a>
             <a href="#home2-footer">Liên hệ</a>
           </section>
@@ -1293,7 +1310,7 @@ function UserFooter() {
             <div className="home2-footer__apps">
               <Link to="/" aria-label="HOOGI Cosmetic">
                 <img
-                  src="/frontend/img/logo-HOOGI-cosmetic-2.png"
+                  src="/frontend/img/logo-hogi-1.png"
                   alt="HOOGI Cosmetic"
                   loading="lazy"
                 />

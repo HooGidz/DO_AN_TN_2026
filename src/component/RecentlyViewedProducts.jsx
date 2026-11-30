@@ -1,4 +1,5 @@
 import React, { Children, useRef, useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
 const API_URL = (
@@ -191,7 +192,7 @@ export function saveRecentlyViewedProduct(product) {
   }
 }
 
-export default function RecentlyViewedProducts() {
+export default function RecentlyViewedProducts({ variant = "carousel" }) {
   const [recentProducts, setRecentProducts] = useState([]);
   const { addToCart } = useCart();
 
@@ -216,6 +217,46 @@ export default function RecentlyViewedProducts() {
       console.error("Add to cart error:", err);
     }
   };
+
+  if (variant === "sidebar") {
+    return (
+      <section className="recently-viewed-section recently-viewed-sidebar">
+        <h3 className="recently-viewed-title">
+          Sản phẩm bạn đã xem gần đây
+        </h3>
+        {recentProducts.length ? (
+          <div className="user-blog-recent-list">
+            {recentProducts.slice(0, 4).map((product) => (
+              <Link
+                className="user-blog-recent-item"
+                key={product.product_id}
+                to={`/products/${encodeURIComponent(product.alias || product.product_id)}`}
+              >
+                <img
+                  src={imageUrl(product.image || product.imagemain)}
+                  alt=""
+                  loading="lazy"
+                />
+                <span>
+                  <strong>{product.name || "Sản phẩm"}</strong>
+                  <small>
+                    {Number(
+                      product.pricesale || product.price || 0,
+                    ).toLocaleString("vi-VN")}{" "}
+                    đ
+                  </small>
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="user-blog-sidebar-empty">
+            Sản phẩm bạn xem gần đây sẽ xuất hiện tại đây.
+          </p>
+        )}
+      </section>
+    );
+  }
 
   if (!recentProducts || recentProducts.length === 0) return null;
 

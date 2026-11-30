@@ -42,6 +42,7 @@ const getProducts = async (req, res) => {
       minPrice,
       maxPrice,
       sort,
+      bestseller,
       search,
       q,
       page = 1,
@@ -106,6 +107,9 @@ const getProducts = async (req, res) => {
       conditions.push(
         `COALESCE(product.pricesale, product.price) <= $${paramIndex++}`,
       );
+    }
+    if (["true", "1"].includes(String(bestseller || "").toLowerCase())) {
+      conditions.push("product.isbestseller = TRUE");
     }
     const searchVal = q !== undefined && q !== null ? q : search;
     values.push(searchVal || null);
@@ -229,9 +233,10 @@ const getProducts = async (req, res) => {
     } else if (sort === "Giá cao đến thấp") {
       orderBy = "ORDER BY COALESCE(product.pricesale, product.price) DESC";
     } else if (sort === "Bán chạy") {
-      orderBy = "ORDER BY product.isbestseller DESC, product.product_id DESC";
+      orderBy =
+        "ORDER BY CASE WHEN LOWER(COALESCE(product.isbestseller::text, '')) IN ('true', '1') THEN 0 ELSE 1 END, product.product_id DESC";
     } else if (sort === "Sản phẩm mới" || sort === "Mới nhất") {
-      orderBy = "ORDER BY product.isnew DESC, product.product_id DESC";
+      orderBy = "ORDER BY product.product_id DESC";
     }
 
     const sql = `SELECT product.*, brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE ${whereClause} ${orderBy} LIMIT ${parseInt(limit)} OFFSET ${(parseInt(page) - 1) * parseInt(limit)}`;
