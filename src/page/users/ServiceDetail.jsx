@@ -99,7 +99,7 @@ function ServiceDetail() {
   const getToken = () =>
     Cookies.get("userToken") ||
     localStorage.getItem("userToken") ||
-    localStorage.getItem("hogi_user_token") ||
+    localStorage.getItem("HOOGI_user_token") ||
     "";
   const [activeImage, setActiveImage] = useState("");
   const [activeTab, setActiveTab] = useState("section-mota");
@@ -107,7 +107,7 @@ function ServiceDetail() {
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [user] = useState(() => {
     try {
-      const stored = localStorage.getItem("hogi_user");
+      const stored = localStorage.getItem("HOOGI_user");
       return stored ? JSON.parse(stored) : null;
     } catch (error) {
       console.error("Không thể đọc thông tin người dùng:", error);
@@ -126,7 +126,9 @@ function ServiceDetail() {
         if (response.data?.success) {
           const nextService = response.data.data.service;
           setService(nextService);
-          setActiveImage(nextService.galleryImages?.[0] || nextService.imagemain || "");
+          setActiveImage(
+            nextService.galleryImages?.[0] || nextService.imagemain || "",
+          );
           setRelatedServices(response.data.data.relatedServices || []);
           setSuggestedProducts(response.data.data.suggestedProducts || []);
         }
@@ -157,9 +159,12 @@ function ServiceDetail() {
       const token = getToken();
       if (!token || !service?.service_id) return;
       try {
-        const res = await axios.get(`${API_URL}/api/wishlist/check-service/${service.service_id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await axios.get(
+          `${API_URL}/api/wishlist/check-service/${service.service_id}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
         if (active && res.data?.success) {
           setIsWishlisted(Boolean(res.data.isWishlisted));
         }
@@ -188,7 +193,7 @@ function ServiceDetail() {
       const res = await axios.post(
         `${API_URL}/api/wishlist/toggle`,
         { service_id: service.service_id },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` } },
       );
       if (res.data.success) {
         setIsWishlisted(res.data.isWishlisted);
@@ -201,7 +206,9 @@ function ServiceDetail() {
         setToastMessage("Vui lòng đăng nhập để thực hiện chức năng này");
         onOpenAuth();
       } else {
-        setToastMessage(err.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.");
+        setToastMessage(
+          err.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.",
+        );
       }
       setTimeout(() => setToastMessage(""), 3500);
     } finally {
@@ -222,12 +229,12 @@ function ServiceDetail() {
   const scrollRef = useRef(null);
   const handleScrollLeft = () => {
     if (scrollRef.current) {
-      scrollRef.current.scrollBy({ left: -200, behavior: 'smooth' });
+      scrollRef.current.scrollBy({ left: -200, behavior: "smooth" });
     }
   };
   const handleScrollRight = () => {
     if (scrollRef.current) {
-      scrollRef.current.scrollBy({ left: 200, behavior: 'smooth' });
+      scrollRef.current.scrollBy({ left: 200, behavior: "smooth" });
     }
   };
 
@@ -236,7 +243,7 @@ function ServiceDetail() {
 
     const timer = setInterval(() => {
       setActiveImageIndex((prevIndex) =>
-        prevIndex === galleryImages.length - 1 ? 0 : prevIndex + 1
+        prevIndex === galleryImages.length - 1 ? 0 : prevIndex + 1,
       );
     }, 5000);
 
@@ -246,9 +253,9 @@ function ServiceDetail() {
   useEffect(() => {
     if (scrollRef.current && scrollRef.current.children[activeImageIndex]) {
       scrollRef.current.children[activeImageIndex].scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
       });
     }
   }, [activeImageIndex]);
@@ -395,7 +402,12 @@ function ServiceDetail() {
                   />
                   <div className="thumbnail-slider-wrapper">
                     {/* Nút mũi tên Trái */}
-                    <button type="button" className="slider-nav-btn prev-btn" onClick={handleScrollLeft} aria-label="Previous">
+                    <button
+                      type="button"
+                      className="slider-nav-btn prev-btn"
+                      onClick={handleScrollLeft}
+                      aria-label="Previous"
+                    >
                       ‹
                     </button>
 
@@ -404,17 +416,25 @@ function ServiceDetail() {
                       {galleryImages.map((image, index) => (
                         <div
                           key={`${image}-${index}`}
-                          className={`thumbnail-item ${activeImageIndex === index ? 'active' : ''}`}
+                          className={`thumbnail-item ${activeImageIndex === index ? "active" : ""}`}
                           onClick={() => setActiveImageIndex(index)}
                           onMouseEnter={() => setActiveImageIndex(index)}
                         >
-                          <img src={imageUrl(image)} alt={`Thumbnail ${index + 1}`} />
+                          <img
+                            src={imageUrl(image)}
+                            alt={`Thumbnail ${index + 1}`}
+                          />
                         </div>
                       ))}
                     </div>
 
                     {/* Nút mũi tên Phải */}
-                    <button type="button" className="slider-nav-btn next-btn" onClick={handleScrollRight} aria-label="Next">
+                    <button
+                      type="button"
+                      className="slider-nav-btn next-btn"
+                      onClick={handleScrollRight}
+                      aria-label="Next"
+                    >
                       ›
                     </button>
                   </div>
@@ -443,11 +463,19 @@ function ServiceDetail() {
                         : "Thêm vào danh sách yêu thích"}
                     </button>
                     {toastMessage && (
-                      <div className="toast-notification" style={{
-                        position: 'fixed', bottom: '20px', right: '20px',
-                        backgroundColor: '#333', color: '#fff', padding: '10px 20px',
-                        borderRadius: '5px', zIndex: 9999
-                      }}>
+                      <div
+                        className="toast-notification"
+                        style={{
+                          position: "fixed",
+                          bottom: "20px",
+                          right: "20px",
+                          backgroundColor: "#333",
+                          color: "#fff",
+                          padding: "10px 20px",
+                          borderRadius: "5px",
+                          zIndex: 9999,
+                        }}
+                      >
                         {toastMessage}
                       </div>
                     )}
@@ -609,24 +637,24 @@ function ServiceDetail() {
                       hàng không nguồn gốc trong đó.
                     </li>
                     <li>
-                      Tại HooGi, 100% hàng bán ra sẽ được{" "}
+                      Tại HOOGI, 100% hàng bán ra sẽ được{" "}
                       <strong>xuất hoá đơn GTGT</strong> cho dù khách hàng có
                       lấy hay không. Nếu có nhu cầu lấy hoá đơn GTGT, quý khách
                       vui lòng cung cấp thông tin xuất hóa đơn trong vòng 30
                       phút sau khi nhận hàng và trước 22h30 cùng ngày. 30 phút
-                      sau khi giao hàng thành công, hệ thống HooGi sẽ tự động
+                      sau khi giao hàng thành công, hệ thống HOOGI sẽ tự động
                       xuất hết hoá đơn cho những hàng hoá mà khách hàng không
                       đăng kí lấy hoá đơn.
                     </li>
                     <li>
                       Do <strong>100%</strong> hàng hóa bán ra đều được xuất hết
-                      hóa đơn GTGT trong ngày nên đảm bảo 100% hàng tại HooGi là
+                      hóa đơn GTGT trong ngày nên đảm bảo 100% hàng tại HOOGI là
                       hàng chính hãng có nguồn gốc rõ ràng.
                     </li>
                   </ul>
                 </div>
                 {/* <div className="notice-box" style={{ backgroundColor: "#eaf5ee", borderColor: "#287454" }}>
-                  <h3 style={{ color: "#287454" }}>Cam kết từ HooGi</h3>
+                  <h3 style={{ color: "#287454" }}>Cam kết từ HOOGI</h3>
                   <ul>
                     <li>Bảo hành hiệu quả lên đến 5 năm bằng văn bản.</li>
                     <li>100% bác sĩ/chuyên viên giàu kinh nghiệm thực hiện.</li>
@@ -665,7 +693,7 @@ function ServiceDetail() {
                     </tr>
                     <tr>
                       <th>Danh mục</th>
-                      <td>{service.categoryname || "HooGi Clinic & Spa"}</td>
+                      <td>{service.categoryname || "HOOGI Clinic & Spa"}</td>
                     </tr>
                     <tr>
                       <th>Số lần thực hiện</th>
@@ -996,7 +1024,7 @@ function ReviewsSection({
       if (images[0]) formData.append("image", images[0].file);
       await axios.post(`${API_URL}/api/product-review`, formData, {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("hogi_user_token") || ""}`,
+          Authorization: `Bearer ${localStorage.getItem("HOOGI_user_token") || ""}`,
         },
       });
       setShowReviewForm(false);
@@ -1078,7 +1106,19 @@ function ReviewsSection({
                 onClick={() => fileInputRef.current?.click()}
               >
                 Thêm ảnh{" "}
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
               </button>
               <input
                 type="file"
@@ -1123,11 +1163,12 @@ function ReviewsSection({
       {showThankYouPopup && (
         <div className="thankyou-modal-overlay">
           <div className="thankyou-modal">
-            <div className="thankyou-icon-wrapper">
-              ✓
-            </div>
+            <div className="thankyou-icon-wrapper">✓</div>
             <h3>Cảm ơn đánh giá của bạn!</h3>
-            <p>Đánh giá của bạn đã được gửi thành công và sẽ được hiển thị sau khi kiểm duyệt.</p>
+            <p>
+              Đánh giá của bạn đã được gửi thành công và sẽ được hiển thị sau
+              khi kiểm duyệt.
+            </p>
             <button
               type="button"
               className="thankyou-btn"
@@ -1168,35 +1209,49 @@ function ReviewsSection({
         {paginatedReviews.length === 0 ? (
           <p
             className="no-reviews"
-            style={{ padding: "20px", textAlign: "center", color: "rgb(102, 102, 102)" }}
+            style={{
+              padding: "20px",
+              textAlign: "center",
+              color: "rgb(102, 102, 102)",
+            }}
           >
             Hiện chưa có đánh giá nào phù hợp.
           </p>
         ) : (
           paginatedReviews.map((review) => {
-            const reviewerName = review.reviewername || review.account_fullname || "Khách hàng";
+            const reviewerName =
+              review.reviewername || review.account_fullname || "Khách hàng";
             return (
-              <article className="review-item" key={review.productreview_id || review.id}>
+              <article
+                className="review-item"
+                key={review.productreview_id || review.id}
+              >
                 <div className="review-author">
-                  <span className="avatar">
-                    {getInitials(reviewerName)}
-                  </span>
+                  <span className="avatar">{getInitials(reviewerName)}</span>
                   <div>
                     <b>{reviewerName}</b>
                     <small>
                       {review.createddate
-                        ? new Date(review.createddate).toLocaleDateString("vi-VN")
+                        ? new Date(review.createddate).toLocaleDateString(
+                            "vi-VN",
+                          )
                         : ""}{" "}
-                      {review.isverifiedpurchase && <em>✓ Đã sử dụng dịch vụ</em>}
+                      {review.isverifiedpurchase && (
+                        <em>✓ Đã sử dụng dịch vụ</em>
+                      )}
                     </small>
                   </div>
                 </div>
-                <div className="review-stars">{"★".repeat(review.star || 0)}</div>
+                <div className="review-stars">
+                  {"★".repeat(review.star || 0)}
+                </div>
                 <p>{review.reviewcontent}</p>
-                {review.images && <img src={imageUrl(review.images)} alt="Review" />}
+                {review.images && (
+                  <img src={imageUrl(review.images)} alt="Review" />
+                )}
                 {review.reply && (
                   <div className="admin-reply">
-                    <b>HooGi</b>
+                    <b>HOOGI</b>
                     <span>{review.reply}</span>
                     <small style={{ color: "#9c9898", fontSize: "12px" }}>
                       {review.replydate
@@ -1260,7 +1315,7 @@ function QuestionsSection({ questions, serviceId, user, onOpenAuth }) {
         },
         {
           headers: {
-            Authorization: `Bearer ${localStorage.getItem("hogi_user_token") || ""}`,
+            Authorization: `Bearer ${localStorage.getItem("HOOGI_user_token") || ""}`,
           },
         },
       );
@@ -1323,7 +1378,7 @@ function QuestionsSection({ questions, serviceId, user, onOpenAuth }) {
           </div>
           {item.answer && (
             <div className="answer-wrapper">
-              <div className="answer-shop-name">HooGi</div>
+              <div className="answer-shop-name">HOOGI</div>
               <div className="answer-content">{item.answer}</div>
               <div className="qa-meta">
                 <span>
@@ -1358,7 +1413,8 @@ function QuestionsSection({ questions, serviceId, user, onOpenAuth }) {
             <div className="thankyou-icon-wrapper">✓</div>
             <h3>Cảm ơn câu hỏi của bạn!</h3>
             <p>
-              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên phản hồi sớm nhất.
+              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên
+              phản hồi sớm nhất.
             </p>
             <button
               type="button"

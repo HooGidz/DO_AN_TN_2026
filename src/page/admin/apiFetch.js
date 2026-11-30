@@ -1,10 +1,12 @@
-const TOKEN_KEY = 'hogi-admin-token';
+const TOKEN_KEY = "HOOGI-admin-token";
 
 export const getAdminToken = () => {
   try {
-    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+    return (
+      localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ""
+    );
   } catch {
-    return '';
+    return "";
   }
 };
 
@@ -26,6 +28,6 @@ export const clearAdminToken = () => {
 export const authFetch = (input, init = {}) => {
   const headers = new Headers(init.headers || {});
   const token = getAdminToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   return fetch(input, { ...init, headers });
 };

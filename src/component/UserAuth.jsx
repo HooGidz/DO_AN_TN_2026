@@ -59,7 +59,9 @@ function Field({
           if (e.target.validity.valueMissing) {
             e.target.setCustomValidity("Vui lòng điền thông tin này.");
           } else if (e.target.validity.tooShort) {
-            e.target.setCustomValidity(`Vui lòng nhập ít nhất ${e.target.minLength} ký tự.`);
+            e.target.setCustomValidity(
+              `Vui lòng nhập ít nhất ${e.target.minLength} ký tự.`,
+            );
           } else {
             e.target.setCustomValidity("");
           }
@@ -145,22 +147,32 @@ function UserAuth({
       if (!response.ok) {
         throw new Error(
           result?.message ||
-            (isLogin ? "Đăng nhập không thành công" : "Đăng ký không thành công")
+            (isLogin
+              ? "Đăng nhập không thành công"
+              : "Đăng ký không thành công"),
         );
       }
 
       if (result?.token) {
         // Save to js-cookie with 1 hour expiration (expires: 1/24), path: '/', sameSite: 'Lax'
-        Cookies.set("userToken", result.token, { expires: 24/24, path: '/', sameSite: 'Lax' });
+        Cookies.set("userToken", result.token, {
+          expires: 24 / 24,
+          path: "/",
+          sameSite: "Lax",
+        });
         if (result.user) {
-          Cookies.set("hogi_user", JSON.stringify(result.user), { expires: 24/24, path: '/', sameSite: 'Lax' });
+          Cookies.set("HOOGI_user", JSON.stringify(result.user), {
+            expires: 24 / 24,
+            path: "/",
+            sameSite: "Lax",
+          });
         }
         localStorage.removeItem("userToken");
-        localStorage.removeItem("hogi_user");
-        localStorage.removeItem("hogi_user_token");
+        localStorage.removeItem("HOOGI_user");
+        localStorage.removeItem("HOOGI_user_token");
 
         // Merge guest cart if exists
-        const guestCart = localStorage.getItem("hogi_cart");
+        const guestCart = localStorage.getItem("HOOGI_cart");
         if (guestCart) {
           try {
             const items = JSON.parse(guestCart);
@@ -177,7 +189,7 @@ function UserAuth({
           } catch (e) {
             console.error("Merge cart failed", e);
           }
-          localStorage.removeItem("hogi_cart");
+          localStorage.removeItem("HOOGI_cart");
         }
       }
 
@@ -296,7 +308,9 @@ function UserAuth({
                     className="pr-10 w-full"
                     onInvalid={(e) => {
                       if (e.target.validity.valueMissing) {
-                        e.target.setCustomValidity("Vui lòng điền thông tin này.");
+                        e.target.setCustomValidity(
+                          "Vui lòng điền thông tin này.",
+                        );
                       } else {
                         e.target.setCustomValidity("");
                       }
@@ -310,13 +324,39 @@ function UserAuth({
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? (
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-5 h-5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
                       </svg>
                     ) : (
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88" />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-5 h-5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88"
+                        />
                       </svg>
                     )}
                   </button>
@@ -406,9 +446,13 @@ function UserAuth({
                     className="pr-10 w-full"
                     onInvalid={(e) => {
                       if (e.target.validity.valueMissing) {
-                        e.target.setCustomValidity("Vui lòng điền thông tin này.");
+                        e.target.setCustomValidity(
+                          "Vui lòng điền thông tin này.",
+                        );
                       } else if (e.target.validity.tooShort) {
-                        e.target.setCustomValidity(`Vui lòng nhập ít nhất ${e.target.minLength} ký tự.`);
+                        e.target.setCustomValidity(
+                          `Vui lòng nhập ít nhất ${e.target.minLength} ký tự.`,
+                        );
                       } else {
                         e.target.setCustomValidity("");
                       }
@@ -422,13 +466,39 @@ function UserAuth({
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? (
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-5 h-5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
                       </svg>
                     ) : (
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88" />
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="currentColor"
+                        className="w-5 h-5"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88"
+                        />
                       </svg>
                     )}
                   </button>
@@ -537,7 +607,7 @@ function UserAuth({
                   />
                   <span>
                     Tôi đã đọc và đồng ý với Điều kiện giao dịch chung và Chính
-                    sách bảo mật thông tin của HooGi
+                    sách bảo mật thông tin của HOOGI
                   </span>
                 </label>
                 <label className="auth-check">
@@ -558,7 +628,7 @@ function UserAuth({
                     required
                   />
                   <span>
-                    Tôi đồng ý với Chính sách xử lý dữ liệu cá nhân của HooGi
+                    Tôi đồng ý với Chính sách xử lý dữ liệu cá nhân của HOOGI
                   </span>
                 </label>
               </div>
@@ -594,14 +664,17 @@ function UserAuth({
                     />
                   }
                 />
-                <SocialButton provider="Google" icon={
-                  <img
-                    width="36"
-                    height="36"
-                    src="https://img.icons8.com/color/48/google-logo.png"
-                    alt="google"
-                  />
-                } />
+                <SocialButton
+                  provider="Google"
+                  icon={
+                    <img
+                      width="36"
+                      height="36"
+                      src="https://img.icons8.com/color/48/google-logo.png"
+                      alt="google"
+                    />
+                  }
+                />
               </div>
             </>
           )}

@@ -119,7 +119,7 @@ class Orchestrator:
     @staticmethod
     def _is_order_id(candidate: str, allow_short_numeric: bool = False) -> bool:
         candidate = candidate.strip()
-        if candidate.lower() in {"shop", "hoogi", "admin", "là", "số", "của"}:
+        if candidate.lower() in {"shop", "HOOGI", "admin", "là", "số", "của"}:
             return False
         if not re.fullmatch(r"[A-Za-z0-9-]+", candidate):
             return False

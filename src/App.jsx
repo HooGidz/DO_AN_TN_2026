@@ -51,7 +51,7 @@ import EditProductQA from "./page/admin/ProductQA/Edit_ProductQA";
 
 import AllInventory from "./page/admin/Inventory/All_Inventory";
 import CreateInventory from "./page/admin/Inventory/Create_Inventory";
-import EditInventory from "./page/admin/Inventory/Edit_Inventory";
+import InventoryDetail from "./page/admin/Inventory/Edit_Inventory";
 import OrderManagement from "./page/admin/Order/OrderManagement";
 import RequireAdmin from "./page/admin/RequireAdmin";
 import Login from "./page/admin/Login";
@@ -167,7 +167,8 @@ function App() {
             <Route path="edit-product-qa/:id" element={<EditProductQA />} />
             <Route path="inventory" element={<AllInventory />} />
             <Route path="inventory/new" element={<CreateInventory />} />
-            <Route path="inventory/:id/edit" element={<EditInventory />} />
+            <Route path="inventory/:id" element={<InventoryDetail />} />
+            <Route path="inventory/:id/edit" element={<InventoryDetail />} />
             <Route path="order" element={<OrderManagement />} />
             <Route path="product-category" element={<AllProductCategory />} />
             <Route

@@ -22,7 +22,7 @@ const STATUS_TABS = [
 const getToken = () =>
   Cookies.get("userToken") ||
   localStorage.getItem("userToken") ||
-  localStorage.getItem("hogi_user_token") ||
+  localStorage.getItem("HOOGI_user_token") ||
   "";
 
 const formatVND = (value) => `${Number(value || 0).toLocaleString("vi-VN")} đ`;
@@ -79,15 +79,19 @@ export default function MyOrdersPage() {
   const handleConfirmCancelOrder = async () => {
     if (!selectedOrderId) return;
     try {
-      const finalReason = cancelReason === "Khác" ? (customReason.trim() || "Khác") : cancelReason;
-      const response = await fetch(`${API_URL}/api/orders/${selectedOrderId}/cancel`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${getToken()}`,
+      const finalReason =
+        cancelReason === "Khác" ? customReason.trim() || "Khác" : cancelReason;
+      const response = await fetch(
+        `${API_URL}/api/orders/${selectedOrderId}/cancel`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getToken()}`,
+          },
+          body: JSON.stringify({ reason: finalReason }),
         },
-        body: JSON.stringify({ reason: finalReason }),
-      });
+      );
       const data = await response.json();
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Không thể hủy đơn hàng");
@@ -118,7 +122,14 @@ export default function MyOrdersPage() {
     <div className="my-orders-layout">
       <div className="order-detail-breadcrumb">
         <Link to="/">Trang chủ</Link>
-        <span className="breadcrumb-sep"><img width="10" height="10" src="https://img.icons8.com/ios-filled/50/forward--v1.png" alt="forward--v1"/></span>
+        <span className="breadcrumb-sep">
+          <img
+            width="10"
+            height="10"
+            src="https://img.icons8.com/ios-filled/50/forward--v1.png"
+            alt="forward--v1"
+          />
+        </span>
         <Link to="/user/orders">Đơn hàng của tôi</Link>
       </div>
       <div className="my-orders-container">
@@ -171,7 +182,11 @@ export default function MyOrdersPage() {
                     <button
                       type="button"
                       className="btn-view-details"
-                      onClick={() => navigate(`/user/orders/${encodeURIComponent(order.order_id)}`)}
+                      onClick={() =>
+                        navigate(
+                          `/user/orders/${encodeURIComponent(order.order_id)}`,
+                        )
+                      }
                     >
                       Chi tiết
                     </button>
@@ -194,19 +209,31 @@ export default function MyOrdersPage() {
                           className="order-product-img"
                         />
                         <div className="order-product-info">
-                          <div className="order-product-brand">{item.brand_name || item.brand}</div>
-                          <div className="order-product-name">{item.product_name || item.name}</div>
-                          <div className="order-product-variant">{item.size || item.variant || "Tiêu chuẩn"}</div>
+                          <div className="order-product-brand">
+                            {item.brand_name || item.brand}
+                          </div>
+                          <div className="order-product-name">
+                            {item.product_name || item.name}
+                          </div>
+                          <div className="order-product-variant">
+                            {item.size || item.variant || "Tiêu chuẩn"}
+                          </div>
                         </div>
                         <div className="order-product-price-col">
-                          <span className="order-product-qty">{item.quantity} x </span>
-                          <span className="order-product-price">{formatVND(item.price)}</span>
+                          <span className="order-product-qty">
+                            {item.quantity} x{" "}
+                          </span>
+                          <span className="order-product-price">
+                            {formatVND(item.price)}
+                          </span>
                         </div>
                       </div>
                     ))}
                   </div>
                   <div className="order-actions">
-                    {(order.status === "pending" || order.status === "confirmed" || order.status === "preparing") && (
+                    {(order.status === "pending" ||
+                      order.status === "confirmed" ||
+                      order.status === "preparing") && (
                       <button
                         type="button"
                         className="btn-cancel"
@@ -217,13 +244,13 @@ export default function MyOrdersPage() {
                     )}
                     {/* {(order.status === "cancelled" ||
                       order.status === "completed") && ( */}
-                      <button
-                        type="button"
-                        className="btn-buy-again"
-                        onClick={() => handleBuyAgain(order.items || [])}
-                      >
-                        Mua lại
-                      </button>
+                    <button
+                      type="button"
+                      className="btn-buy-again"
+                      onClick={() => handleBuyAgain(order.items || [])}
+                    >
+                      Mua lại
+                    </button>
                     {/* )} */}
                   </div>
                 </div>
@@ -237,21 +264,32 @@ export default function MyOrdersPage() {
         <div className="delete-modal-overlay">
           <div className="delete-modal-content">
             <div className="delete-modal-icon-wrapper">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#dc2626"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <polyline points="3 6 5 6 21 6"></polyline>
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 <line x1="10" y1="11" x2="10" y2="17"></line>
                 <line x1="14" y1="11" x2="14" y2="17"></line>
               </svg>
             </div>
-            <h3 className="delete-modal-title">Hủy đơn hàng #{selectedOrderId}?</h3>
+            <h3 className="delete-modal-title">
+              Hủy đơn hàng #{selectedOrderId}?
+            </h3>
             <div className="my-orders-cancel-reasons">
               <p className="my-orders-cancel-title">Vui lòng chọn lý do hủy:</p>
               {[
                 "Không có nhu cầu mua nữa",
                 "Muốn thay đổi sản phẩm / kích thước / địa chỉ",
                 "Tìm thấy giá rẻ hơn ở nơi khác",
-                "Khác"
+                "Khác",
               ].map((reason) => (
                 <label key={reason} className="my-orders-cancel-radio-label">
                   <input
@@ -275,8 +313,20 @@ export default function MyOrdersPage() {
               )}
             </div>
             <div className="delete-modal-actions">
-              <button type="button" className="btn-delete-cancel" onClick={() => setCancelModalOpen(false)}>Không</button>
-              <button type="button" className="btn-delete-confirm" onClick={handleConfirmCancelOrder}>Xác nhận hủy</button>
+              <button
+                type="button"
+                className="btn-delete-cancel"
+                onClick={() => setCancelModalOpen(false)}
+              >
+                Không
+              </button>
+              <button
+                type="button"
+                className="btn-delete-confirm"
+                onClick={handleConfirmCancelOrder}
+              >
+                Xác nhận hủy
+              </button>
             </div>
           </div>
         </div>
@@ -284,4 +334,3 @@ export default function MyOrdersPage() {
     </div>
   );
 }
-

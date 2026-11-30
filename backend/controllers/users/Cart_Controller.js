@@ -55,7 +55,7 @@ const getCart = async (req, res) => {
       image: i.image,
       price: Number(i.price_sale ?? i.price ?? i.original_price ?? 0),
       originalPrice: Number(i.original_price ?? i.price ?? 0),
-      brand: i.brand || "Hogi",
+      brand: i.brand || "HOOGI",
       quantity: Number(i.quantity),
     }));
     res.json({
@@ -260,13 +260,13 @@ const mergeCart = async (req, res) => {
     // Find or create user cart
     let ucRes = await pool.query(
       `SELECT * FROM tbl_cart WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 1`,
-      [uid]
+      [uid],
     );
     let userCartId;
     if (ucRes.rows.length === 0) {
       const newUc = await pool.query(
         `INSERT INTO tbl_cart (user_id) VALUES ($1) RETURNING id`,
-        [uid]
+        [uid],
       );
       userCartId = newUc.rows[0].id;
     } else {
@@ -282,14 +282,14 @@ const mergeCart = async (req, res) => {
         // Check if item exists in user cart
         const existing = await pool.query(
           `SELECT * FROM tbl_cartitem WHERE cart_id = $1 AND product_id = $2`,
-          [userCartId, prodId]
+          [userCartId, prodId],
         );
 
         if (existing.rows.length > 0) {
           const newQty = existing.rows[0].quantity + qty;
           await pool.query(
             `UPDATE tbl_cartitem SET quantity = $1, updated_at = CURRENT_TIMESTAMP WHERE cart_id = $2 AND product_id = $3`,
-            [newQty, userCartId, prodId]
+            [newQty, userCartId, prodId],
           );
         } else {
           // get price from product if not provided
@@ -297,7 +297,7 @@ const mergeCart = async (req, res) => {
           if (price === undefined || price === null) {
             const pres = await pool.query(
               `SELECT price, pricesale FROM tbl_product WHERE product_id = $1`,
-              [prodId]
+              [prodId],
             );
             if (pres.rows.length > 0) {
               price = pres.rows[0].pricesale ?? pres.rows[0].price ?? 0;
@@ -307,13 +307,13 @@ const mergeCart = async (req, res) => {
           }
           await pool.query(
             `INSERT INTO tbl_cartitem (cart_id, product_id, quantity, price) VALUES ($1, $2, $3, $4)`,
-            [userCartId, prodId, qty, price]
+            [userCartId, prodId, qty, price],
           );
         }
       }
       await pool.query(
         `UPDATE tbl_cart SET updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-        [userCartId]
+        [userCartId],
       );
     }
 

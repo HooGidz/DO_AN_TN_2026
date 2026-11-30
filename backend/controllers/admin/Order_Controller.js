@@ -46,7 +46,7 @@ const getAvailableStatuses = (status) => {
 	const transitions = {
 		pending: ['confirmed', 'cancelled'],
 		confirmed: ['preparing', 'cancelled'],
-		preparing: ['shipping', 'cancelled'],
+		preparing: ['cancelled'],
 		shipping: ['completed', 'cancelled'],
 		completed: ['returned'],
 		returned: [],
@@ -245,6 +245,9 @@ const updateOrderStatus = async (req, res) => {
 	const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
 	if (!status) return res.status(400).json({ message: 'Vui lòng chọn trạng thái đơn hàng' });
 	if (description.length > 500) return res.status(400).json({ message: 'Ghi chú không được vượt quá 500 ký tự' });
+	if (getStatusKey(status) === 'shipping') {
+		return res.status(409).json({ message: 'Hãy tạo phiếu xuất để chuyển đơn hàng sang trạng thái Đang giao hàng' });
+	}
 
 	const client = await pool.connect();
 	try {

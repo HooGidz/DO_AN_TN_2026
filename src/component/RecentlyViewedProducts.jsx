@@ -148,19 +148,36 @@ export function saveRecentlyViewedProduct(product) {
     if (!Array.isArray(list)) list = [];
 
     // Loại bỏ sản phẩm nếu đã trùng product_id
-    list = list.filter((item) => String(item.product_id) !== String(product.product_id));
+    list = list.filter(
+      (item) => String(item.product_id) !== String(product.product_id),
+    );
 
     // Thêm sản phẩm vừa xem vào đầu mảng (unshift)
     list.unshift({
       product_id: product.product_id,
       alias: product.alias || product.Product_ID || product.product_id,
       name: product.name || product.Name || "Sản phẩm",
-      brandname: product.brandname || product.brand || product.Brands || product.brands || "Hogi Cosmetic",
+      brandname:
+        product.brandname ||
+        product.brand ||
+        product.Brands ||
+        product.brands ||
+        "HOOGI Cosmetic",
       image: product.image || product.imagemain || product.ImageMain || "",
-      pricesale: product.pricesale || product.PriceSale || product.price || product.Price || 0,
+      pricesale:
+        product.pricesale ||
+        product.PriceSale ||
+        product.price ||
+        product.Price ||
+        0,
       price: product.price || product.Price || 0,
-      original_price: product.original_price || product.price || product.Price || 0,
-      discount: product.discount || (product.Price && product.pricesale ? Math.round((1 - product.pricesale / product.price) * 100) : 0),
+      original_price:
+        product.original_price || product.price || product.Price || 0,
+      discount:
+        product.discount ||
+        (product.Price && product.pricesale
+          ? Math.round((1 - product.pricesale / product.price) * 100)
+          : 0),
     });
 
     // Giới hạn lưu tối đa 15 sản phẩm gần nhất
@@ -206,7 +223,7 @@ export default function RecentlyViewedProducts() {
     <section className="recently-viewed-section">
       <div className="recently-viewed-container">
         <h3 className="recently-viewed-title">Sản phẩm bạn đã xem gần đây</h3>
-        
+
         <GroupedCarousel
           label="Sản phẩm bạn đã xem gần đây"
           railClassName="home2-deals__rail"
@@ -220,26 +237,46 @@ export default function RecentlyViewedProducts() {
         >
           {recentProducts.map((product) => (
             <article key={product.product_id} className="home2-product-card">
-              <a href={`/products/${product.alias || product.product_id}`} className="home2-product-card__image">
-                <img src={imageUrl(product.image || product.imagemain)} alt={product.name} loading="lazy" />
+              <a
+                href={`/products/${product.alias || product.product_id}`}
+                className="home2-product-card__image"
+              >
+                <img
+                  src={imageUrl(product.image || product.imagemain)}
+                  alt={product.name}
+                  loading="lazy"
+                />
                 {product.discount > 0 && (
-                  <span className="home2-product-card__discount">-{product.discount}%</span>
+                  <span className="home2-product-card__discount">
+                    -{product.discount}%
+                  </span>
                 )}
               </a>
               <div className="home2-product-card__body">
-                <span className="home2-product-card__brand">{product.brandname || product.brand}</span>
+                <span className="home2-product-card__brand">
+                  {product.brandname || product.brand}
+                </span>
                 <h4 className="home2-product-card__name">{product.name}</h4>
                 <div className="home2-product-card__price-box">
                   <span className="home2-product-card__price">
-                    {Number(product.pricesale || product.price || 0).toLocaleString('vi-VN')} đ
+                    {Number(
+                      product.pricesale || product.price || 0,
+                    ).toLocaleString("vi-VN")}{" "}
+                    đ
                   </span>
-                  {product.original_price && Number(product.original_price) > Number(product.pricesale || product.price || 0) && (
-                    <span className="home2-product-card__original-price">
-                      {Number(product.original_price).toLocaleString('vi-VN')} đ
-                    </span>
-                  )}
+                  {product.original_price &&
+                    Number(product.original_price) >
+                      Number(product.pricesale || product.price || 0) && (
+                      <span className="home2-product-card__original-price">
+                        {Number(product.original_price).toLocaleString("vi-VN")}{" "}
+                        đ
+                      </span>
+                    )}
                 </div>
-                <button className="home2-product-card__btn-cart" onClick={() => handleAddToCart(product)}>
+                <button
+                  className="home2-product-card__btn-cart"
+                  onClick={() => handleAddToCart(product)}
+                >
                   + Thêm vào giỏ
                 </button>
               </div>

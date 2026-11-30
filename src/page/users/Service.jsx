@@ -13,11 +13,11 @@ export default function Service() {
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [currentCategoryName, setCurrentCategoryName] =
-    useState("HooGi Clinic & Spa");
+    useState("HOOGI Clinic & Spa");
   const [list, setServices] = useState([]);
   const [totalServices, setTotalServices] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
-  const searchQuery = searchParams.get("q") || '';
+  const searchQuery = searchParams.get("q") || "";
   const [limit, setLimit] = useState(searchParams.get("limit") || "9");
   const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
 
@@ -91,7 +91,7 @@ export default function Service() {
             );
             if (found) setCurrentCategoryName(found.name);
           } else {
-            setCurrentCategoryName("HooGi Clinic & Spa");
+            setCurrentCategoryName("HOOGI Clinic & Spa");
           }
         }
       })
@@ -195,24 +195,33 @@ export default function Service() {
             <h3 className="service-inline-10">Danh mục</h3>
             <ul className="service-inline-11">
               <li className="service-tab">
-                <Link to="/user/clinic-services/bang-gia" className="service-inline-13">
+                <Link
+                  to="/user/clinic-services/bang-gia"
+                  className="service-inline-13"
+                >
                   <span>Giới thiệu</span>
                 </Link>
               </li>
               <li className="service-tab">
-                <Link to="/user/clinic-services/bang-gia" className="service-inline-13">
+                <Link
+                  to="/user/clinic-services/bang-gia"
+                  className="service-inline-13"
+                >
                   <span>Bảng giá</span>
                 </Link>
               </li>
               <li className="service-tab">
-                <Link to="/user/clinic-services/bang-gia" className="service-inline-13">
+                <Link
+                  to="/user/clinic-services/bang-gia"
+                  className="service-inline-13"
+                >
                   <span>Cẩm nang</span>
                 </Link>
               </li>
             </ul>
           </div>
           <div className="service-inline-9">
-            <h3 className="service-inline-10">HooGi Clinic & Spa</h3>
+            <h3 className="service-inline-10">HOOGI Clinic & Spa</h3>
             <ul className="service-inline-11">
               <li
                 className={`service-inline-12 ${!selectedCategory ? "service-tab-active" : ""}`}
@@ -223,7 +232,7 @@ export default function Service() {
                     e.preventDefault();
                     setPage(1);
                     setSelectedCategory("");
-                    setCurrentCategoryName("HooGi Clinic & Spa");
+                    setCurrentCategoryName("HOOGI Clinic & Spa");
                   }}
                   className="service-inline-13"
                 >
@@ -531,7 +540,7 @@ export default function Service() {
           </button>
         )}
       </div>
-      <div style={{ marginTop: '30px'}}>
+      <div style={{ marginTop: "30px" }}>
         <RecentlyViewedProducts />
       </div>
     </div>

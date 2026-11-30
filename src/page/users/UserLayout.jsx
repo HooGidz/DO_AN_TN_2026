@@ -5,7 +5,7 @@ import ChatbotWidget from "../../component/ChatbotWidget";
 import UserAuth from "../../component/UserAuth";
 import { useCart } from "../../context/CartContext";
 
-// const { home2PopularSearches } = globalThis.HogiCustom;
+// const { home2PopularSearches } = globalThis.HOOGICustom;
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
@@ -128,7 +128,7 @@ function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
           Đăng nhập bằng Google
         </button>
       </div>
-      <div className="auth-dropdown__divider">Hoặc đăng nhập với HooGi.vn</div>
+      <div className="auth-dropdown__divider">Hoặc đăng nhập với HOOGI.vn</div>
       <button
         className="auth-dropdown__submit"
         type="button"
@@ -366,7 +366,7 @@ function UserHeader({
         <Link
           to="/user/home"
           className="home2-logo"
-          aria-label="Hogi Cosmetic trang chủ"
+          aria-label="HOOGI Cosmetic trang chủ"
         >
           <span className="home2-logo__mark">H</span>
           <span>
@@ -781,7 +781,7 @@ function UserHeader({
               <strong>
                 {activeCategory?.categoryname ??
                   activeCategory?.CategoryName ??
-                  "Khám phá Hogi"}
+                  "Khám phá HOOGI"}
               </strong>
               <p>Khám phá sản phẩm phù hợp cho nhu cầu làm đẹp của bạn.</p>
               <a href="#home2-products" onClick={() => setMenuOpen(false)}>
@@ -1091,7 +1091,7 @@ function UserFooter() {
               </b>{" "}
               TÌM CHI NHÁNH
             </span>
-            <strong>Hệ thống HooGi</strong>
+            <strong>Hệ thống HOOGI</strong>
           </a>
         </div>
       </div>
@@ -1114,17 +1114,17 @@ function UserFooter() {
 
           <section className="home2-footer__column">
             <h2>VỀ HOOGI.VN</h2>
-            <a href="#home2-footer">Giới thiệu HooGi.vn</a>
+            <a href="#home2-footer">Giới thiệu HOOGI.vn</a>
             <a href="#home2-footer">Chính sách bảo mật</a>
             <a href="#home2-footer">Điều khoản sử dụng</a>
-            <a href="#home2-footer">HooGi cẩm nang</a>
+            <a href="#home2-footer">HOOGI cẩm nang</a>
             <a href="#home2-footer">Tuyển dụng</a>
             <a href="#home2-footer">Liên hệ</a>
           </section>
 
           <section className="home2-footer__column home2-footer__column--partners">
             <h2>HỢP TÁC &amp; LIÊN KẾT</h2>
-            <a href="/user/clinic-services">HooGi Clinic</a>
+            <a href="/user/clinic-services">HOOGI Clinic</a>
             <a href="#home2-clinic">DermaHair</a>
             <div className="home2-footer__socials" aria-label="Mạng xã hội">
               <a href="https://www.facebook.com/" aria-label="Facebook">
@@ -1291,10 +1291,10 @@ function UserFooter() {
               <button type="submit">Đăng ký</button>
             </form>
             <div className="home2-footer__apps">
-              <Link to="/" aria-label="HooGi Cosmetic">
+              <Link to="/" aria-label="HOOGI Cosmetic">
                 <img
-                  src="/frontend/img/logo-hogi-cosmetic-2.png"
-                  alt="HooGi Cosmetic"
+                  src="/frontend/img/logo-HOOGI-cosmetic-2.png"
+                  alt="HOOGI Cosmetic"
                   loading="lazy"
                 />
               </Link>

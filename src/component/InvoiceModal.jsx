@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 
 export default function InvoiceModal({ isOpen, onClose, onSave, initialData, userEmail, shippingAddress }) {
   const [invoiceType, setInvoiceType] = useState(initialData?.type || "company");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [formData, setFormData] = useState({
     tax_code: "",
     company_name: "",
@@ -12,25 +14,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, initialData, use
     phone: "",
     personal_address: "",
     use_shipping_address: false,
-    email: userEmail || "",
     ...initialData,
+    email: initialData?.email || userEmail || "",
   });
-
-  useEffect(() => {
-    if (initialData) {
-      setInvoiceType(initialData.type || "company");
-      setFormData((prev) => ({
-        ...prev,
-        ...initialData,
-        email: initialData.email || userEmail || "",
-      }));
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        email: userEmail || "",
-      }));
-    }
-  }, [initialData, userEmail, isOpen]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -46,13 +32,27 @@ export default function InvoiceModal({ isOpen, onClose, onSave, initialData, use
     });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSave({
-      type: invoiceType,
-      ...formData,
-    });
+  const handleClose = () => {
+    if (isSaving) return;
+    setSaveError("");
     onClose();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      await onSave({
+        type: invoiceType,
+        ...formData,
+      });
+      onClose();
+    } catch (error) {
+      setSaveError(error.message || "Không thể lưu thông tin hóa đơn");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -62,7 +62,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, initialData, use
       <div className="checkout-modal invoice-modal">
         <div className="checkout-modal-header">
           <span>Thông tin xuất hóa đơn</span>
-          <button className="checkout-modal-close" onClick={onClose}>
+          <button className="checkout-modal-close" onClick={handleClose} disabled={isSaving}>
             ×
           </button>
         </div>
@@ -209,9 +209,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, initialData, use
               </ul>
             </div>
 
+            {saveError && <p className="address-form-error" role="alert">{saveError}</p>}
+
             <div className="modal-actions">
-              <button type="button" className="btn-secondary-1" onClick={onClose}>Hủy</button>
-              <button type="submit" className="btn-primary-1">Hoàn tất</button>
+              <button type="button" className="btn-secondary-1" onClick={handleClose} disabled={isSaving}>Hủy</button>
+              <button type="submit" className="btn-primary-1" disabled={isSaving}>
+                {isSaving ? "Đang lưu..." : "Hoàn tất"}
+              </button>
             </div>
           </form>
         </div>

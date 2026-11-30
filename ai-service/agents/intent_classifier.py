@@ -130,7 +130,7 @@ def extract_entities(text: str) -> Dict[str, Any]:
 
 def _is_order_id(candidate: str, allow_short_numeric: bool = False) -> bool:
     candidate = candidate.strip()
-    if candidate.lower() in {"shop", "hoogi", "admin", "http", "https", "là", "số", "của"}:
+    if candidate.lower() in {"shop", "HOOGI", "admin", "http", "https", "là", "số", "của"}:
         return False
     minimum_length = 1 if allow_short_numeric else 4
     if candidate.isdigit():

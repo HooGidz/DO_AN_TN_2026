@@ -33,7 +33,7 @@ const toDateTimeLocal = (value) => {
     .slice(0, 16);
 };
 
-export default function EditInventory() {
+export default function InventoryDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [options, setOptions] = useState({
@@ -56,7 +56,6 @@ export default function EditInventory() {
   });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -125,18 +124,6 @@ export default function EditInventory() {
       ...current,
       details: current.details.map((detail, detailIndex) =>
         detailIndex === index ? { ...detail, [name]: value } : detail,
-      ),
-    }));
-  const addDetail = () =>
-    setFormData((current) => ({
-      ...current,
-      details: [...current.details, newDetail()],
-    }));
-  const removeDetail = (index) =>
-    setFormData((current) => ({
-      ...current,
-      details: current.details.filter(
-        (_, detailIndex) => detailIndex !== index,
       ),
     }));
   const totalAmount = formData.details.reduce(
@@ -223,7 +210,7 @@ export default function EditInventory() {
         <body>
           <main class="slip">
             <header class="header">
-              <div><div class="company">HoGi Cosmetic</div><div>Phiếu theo dõi hàng hóa</div></div>
+              <div><div class="company">HOOGI Cosmetic</div><div>Phiếu theo dõi hàng hóa</div></div>
               <div class="document">Mã phiếu: <strong>${escapeHtml(formData.transactioncode)}</strong><br>Trạng thái: ${escapeHtml(statusLabels[formData.status] || formData.status)}</div>
             </header>
             <h1>${documentTitle}</h1>
@@ -262,41 +249,12 @@ export default function EditInventory() {
     );
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setIsSubmitting(true);
-    setMessage("");
-    try {
-      const payload = {
-        ...formData,
-        totalamount: totalAmount,
-        details: formData.details.map((detail) => ({
-          ...detail,
-          unitprice: detail.unitprice === "" ? 0 : Number(detail.unitprice),
-        })),
-      };
-      const response = await fetch(`${API_URL}/api/inventory/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok)
-        throw new Error(result?.message || "Cập nhật phiếu thất bại");
-      navigate("/admin/inventory");
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   if (loading) return <div className="p-3">Đang tải dữ liệu phiếu kho...</div>;
 
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="mb-0">Sửa phiếu kho</h1>
+        <h1 className="mb-0">Chi tiết phiếu kho</h1>
         <div className="d-flex gap-2">
           <button
             type="button"
@@ -320,7 +278,7 @@ export default function EditInventory() {
           {message}
         </div>
       )}
-      <form onSubmit={handleSubmit}>
+      <fieldset disabled className="border-0 p-0 m-0 inventory-readonly-fields">
         <div className="row">
           <div className="col-md-4 pb-3">
             <label htmlFor="transactiontype" className="form-label">
@@ -469,26 +427,11 @@ export default function EditInventory() {
         </div>
         <div className="d-flex justify-content-between align-items-center mb-2">
           <h2 className="h5 mb-0">Sản phẩm trong phiếu</h2>
-          <button
-            type="button"
-            className="btn btn-outline-primary btn-sm"
-            onClick={addDetail}
-          >
-            Thêm sản phẩm
-          </button>
         </div>
         {formData.details.map((detail, index) => (
           <div className="border rounded p-3 mb-3" key={`detail-${index}`}>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <strong>Dòng {index + 1}</strong>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-danger"
-                onClick={() => removeDetail(index)}
-                disabled={formData.details.length === 1}
-              >
-                Xóa dòng
-              </button>
             </div>
             <div className="row">
               <div className="col-lg-12 pb-3">
@@ -589,23 +532,7 @@ export default function EditInventory() {
         <div className="d-flex justify-content-end align-items-center gap-3 mb-3">
           <strong>Tổng phiếu: {totalAmount.toLocaleString("vi-VN")} đ</strong>
         </div>
-        <div className="d-flex gap-2">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isSubmitting || loading}
-          >
-            {isSubmitting ? "Đang lưu..." : "Cập nhật phiếu"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => navigate("/admin/inventory")}
-          >
-            Hủy
-          </button>
-        </div>
-      </form>
+      </fieldset>
     </div>
   );
 }

@@ -5,17 +5,12 @@ import { authFetch as fetch } from '../apiFetch';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const createDetail = () => ({ product_id: '', quantity: '1', unitprice: '0', batchnumber: '', expirydate: '' });
-const getCurrentDateTimeLocal = () => {
-  const date = new Date();
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 16);
-};
 
 export default function CreateInventory() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [options, setOptions] = useState({ products: [], providers: [], accounts: [], orders: [] });
-  const [formData, setFormData] = useState({ transactioncode: '', transactiontype: searchParams.get('type') === 'EXPORT' ? 'EXPORT' : 'IMPORT', reason: '', provider_id: '', account_id: '', order_id: '', note: '', status: 'COMPLETED', createdat: getCurrentDateTimeLocal(), details: [createDetail()] });
+  const [options, setOptions] = useState({ products: [], providers: [], orders: [] });
+  const [formData, setFormData] = useState({ transactioncode: '', transactiontype: searchParams.get('type') === 'EXPORT' ? 'EXPORT' : 'IMPORT', reason: '', provider_id: '', order_id: '', note: '', status: 'COMPLETED', details: [createDetail()] });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +25,7 @@ export default function CreateInventory() {
       })
       .then((data) => {
         if (!active) return;
-        setOptions({ products: data.products || [], providers: data.providers || [], accounts: data.accounts || [], orders: data.orders || [] });
+        setOptions({ products: data.products || [], providers: data.providers || [], orders: data.orders || [] });
         const type = searchParams.get('type') === 'EXPORT' ? 'EXPORT' : 'IMPORT';
         setFormData((current) => ({ ...current, transactiontype: type, transactioncode: `${type === 'IMPORT' ? 'PN' : 'PX'}-${Date.now()}` }));
       })
@@ -97,14 +92,10 @@ export default function CreateInventory() {
           <div className="col-md-4 pb-3"><label htmlFor="status" className="form-label">Trạng thái</label><select id="status" name="status" className="form-select" value={formData.status} onChange={handleChange}><option value="COMPLETED">Hoàn tất</option><option value="PENDING">Chờ xử lý</option><option value="CANCELLED">Đã hủy</option></select></div>
         </div>
         <div className="row">
-          <div className="col-md-4 pb-3"><label htmlFor="provider_id" className="form-label">Nhà cung cấp</label><select id="provider_id" name="provider_id" className="form-select" value={formData.provider_id} onChange={handleChange}><option value="">Không chọn</option>{options.providers.map((provider) => <option key={provider.provider_id} value={provider.provider_id}>{provider.providername}</option>)}</select></div>
-          <div className="col-md-4 pb-3"><label htmlFor="account_id" className="form-label">Người tạo</label><select id="account_id" name="account_id" className="form-select" value={formData.account_id} onChange={handleChange}><option value="">Không chọn</option>{options.accounts.map((account) => <option key={account.account_id} value={account.account_id}>{account.fullname || account.username}</option>)}</select></div>
-          <div className="col-md-4 pb-3"><label htmlFor="order_id" className="form-label">Đơn hàng liên quan</label><select id="order_id" name="order_id" className="form-select" value={formData.order_id} onChange={handleChange}><option value="">Không chọn</option>{options.orders.map((order) => <option key={order.order_id} value={order.order_id}>#{order.order_id} - {order.customername}</option>)}</select></div>
+          <div className="col-md-6 pb-3"><label htmlFor="provider_id" className="form-label">Nhà cung cấp</label><select id="provider_id" name="provider_id" className="form-select" value={formData.provider_id} onChange={handleChange}><option value="">Không chọn</option>{options.providers.map((provider) => <option key={provider.provider_id} value={provider.provider_id}>{provider.providername}</option>)}</select></div>
+          <div className="col-md-6 pb-3"><label htmlFor="order_id" className="form-label">Đơn hàng liên quan</label><select id="order_id" name="order_id" className="form-select" value={formData.order_id} onChange={handleChange}><option value="">Không chọn</option>{options.orders.map((order) => <option key={order.order_id} value={order.order_id}>#{order.order_id} - {order.customername}</option>)}</select></div>
         </div>
-        <div className="row">
-          <div className="col-md-6 pb-3"><label htmlFor="reason" className="form-label">Lý do</label><input id="reason" name="reason" className="form-control" value={formData.reason} onChange={handleChange} /></div>
-          <div className="col-md-6 pb-3"><label htmlFor="createdat" className="form-label">Ngày tạo</label><input id="createdat" name="createdat" type="datetime-local" className="form-control" value={formData.createdat} onChange={handleChange} required /></div>
-        </div>
+        <div className="pb-3"><label htmlFor="reason" className="form-label">Lý do</label><input id="reason" name="reason" className="form-control" value={formData.reason} onChange={handleChange} /></div>
         <div className="pb-3"><label htmlFor="note" className="form-label">Ghi chú</label><textarea id="note" name="note" className="form-control" rows="3" value={formData.note} onChange={handleChange} /></div>
         <div className="d-flex justify-content-between align-items-center mb-2"><h2 className="h5 mb-0">Sản phẩm trong phiếu</h2><button type="button" className="btn btn-outline-primary btn-sm" onClick={addDetail}>Thêm sản phẩm</button></div>
         {formData.details.map((detail, index) => (

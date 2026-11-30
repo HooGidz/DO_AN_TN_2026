@@ -1,4 +1,5 @@
 import InvoiceModal from "../../component/InvoiceModal";
+import InvoiceSummaryDetails from "../../component/InvoiceSummaryDetails";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
@@ -61,7 +62,8 @@ export default function CheckoutPage() {
   useEffect(() => {
     const fetchAddresses = async () => {
       try {
-        const token = Cookies.get("userToken") || localStorage.getItem("userToken");
+        const token =
+          Cookies.get("userToken") || localStorage.getItem("userToken");
         const res = await fetch(`${API_URL}/api/user-addresses`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -70,9 +72,12 @@ export default function CheckoutPage() {
           throw new Error(errorData?.message || "Không thể tải sổ địa chỉ");
         }
         const data = await res.json();
-        if (!data.success) throw new Error(data.message || "Không thể tải sổ địa chỉ");
+        if (!data.success)
+          throw new Error(data.message || "Không thể tải sổ địa chỉ");
         setAddresses(data.addresses || []);
-        const def = (data.addresses || []).find((a) => a.is_default) || (data.addresses || [])[0];
+        const def =
+          (data.addresses || []).find((a) => a.is_default) ||
+          (data.addresses || [])[0];
         if (def) setSelectedAddress(def);
       } catch (error) {
         console.error("Error fetching user addresses:", error);
@@ -100,7 +105,8 @@ export default function CheckoutPage() {
     setAddressError("");
     setAddressSaving(true);
     try {
-      const token = Cookies.get("userToken") || localStorage.getItem("userToken");
+      const token =
+        Cookies.get("userToken") || localStorage.getItem("userToken");
       const res = await fetch(`${API_URL}/api/user-addresses`, {
         method: "POST",
         headers: {
@@ -141,41 +147,66 @@ export default function CheckoutPage() {
       return;
     }
 
-    const customername = getAddressField(selectedAddress, "recipient_name", "fullname").trim();
-    const phone = getAddressField(selectedAddress, "phone_number", "phone").trim();
+    const customername = getAddressField(
+      selectedAddress,
+      "recipient_name",
+      "fullname",
+    ).trim();
+    const phone = getAddressField(
+      selectedAddress,
+      "phone_number",
+      "phone",
+    ).trim();
     const address = [
       getAddressField(selectedAddress, "detailed_address", "detail_address"),
       getAddressField(selectedAddress, "ward_name", "ward"),
       getAddressField(selectedAddress, "province_name", "province"),
-    ].filter(Boolean).join(", ").trim();
+    ]
+      .filter(Boolean)
+      .join(", ")
+      .trim();
     const items = cartItems.map((item) => ({
       product_id: Number(item.product_id ?? item.id),
       price: Number(item.price),
       quantity: Number(item.quantity),
     }));
 
-    if (!customername || !phone || !address || items.some((item) =>
-      !Number.isInteger(item.product_id) ||
-      item.product_id <= 0 ||
-      !Number.isFinite(item.price) ||
-      item.price < 0 ||
-      !Number.isInteger(item.quantity) ||
-      item.quantity <= 0
-    )) {
+    if (
+      !customername ||
+      !phone ||
+      !address ||
+      items.some(
+        (item) =>
+          !Number.isInteger(item.product_id) ||
+          item.product_id <= 0 ||
+          !Number.isFinite(item.price) ||
+          item.price < 0 ||
+          !Number.isInteger(item.quantity) ||
+          item.quantity <= 0,
+      )
+    ) {
       alert("Thông tin người nhận hoặc sản phẩm trong giỏ hàng chưa hợp lệ!");
       return;
     }
 
     setLoading(true);
     try {
-      const token = Cookies.get("userToken") || localStorage.getItem("userToken");
+      const token =
+        Cookies.get("userToken") || localStorage.getItem("userToken");
       const res = await fetch(`${API_URL}/api/user-addresses/orders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ customername, phone, address, paymentmethod: paymentMethod, items }),
+        body: JSON.stringify({
+          customername,
+          phone,
+          address,
+          paymentmethod: paymentMethod,
+          items,
+          invoice: invoiceData,
+        }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
@@ -207,16 +238,35 @@ export default function CheckoutPage() {
                       {selectedAddress.address_type || "Nhà riêng"}
                     </span>
                     <span className="address-recipient">
-                      {getAddressField(selectedAddress, "recipient_name", "fullname")} -{" "}
-                      {getAddressField(selectedAddress, "phone_number", "phone")}
+                      {getAddressField(
+                        selectedAddress,
+                        "recipient_name",
+                        "fullname",
+                      )}{" "}
+                      -{" "}
+                      {getAddressField(
+                        selectedAddress,
+                        "phone_number",
+                        "phone",
+                      )}
                     </span>
                   </div>
                   <div className="address-text">
                     {[
-                      getAddressField(selectedAddress, "detailed_address", "detail_address"),
+                      getAddressField(
+                        selectedAddress,
+                        "detailed_address",
+                        "detail_address",
+                      ),
                       getAddressField(selectedAddress, "ward_name", "ward"),
-                      getAddressField(selectedAddress, "province_name", "province"),
-                    ].filter(Boolean).join(", ")}
+                      getAddressField(
+                        selectedAddress,
+                        "province_name",
+                        "province",
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   </div>
                 </div>
                 <button
@@ -302,8 +352,6 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-
-
           <div className="checkout-card package-info-card product-list-card">
             <div className="checkout-card__title">Thông tin kiện hàng</div>
             {cartItems.map((item) => (
@@ -323,7 +371,8 @@ export default function CheckoutPage() {
                   </div>
                 </div>
                 <div className="checkout-item-price">
-                  {Number(item.price).toLocaleString()} <span className="currency-symbol">đ</span>
+                  {Number(item.price).toLocaleString()}{" "}
+                  <span className="currency-symbol">đ</span>
                 </div>
               </div>
             ))}
@@ -360,13 +409,15 @@ export default function CheckoutPage() {
               <a href="/chinh-sach-xu-ly-du-lieu-ca-nhan">
                 Chính sách xử lý dữ liệu cá nhân
               </a>{" "}
-              &{" "}
-              <a href="/dieu-khoan-su-dung">Điều khoản HOOGI</a>
+              & <a href="/dieu-khoan-su-dung">Điều khoản HOOGI</a>
             </p>
             <div className="safety-warning">
-              <span className="warning-icon" aria-hidden="true">⚠</span>
+              <span className="warning-icon" aria-hidden="true">
+                ⚠
+              </span>
               <span className="warning-text">
-                Cảnh báo lừa đảo: Hasaki chỉ nhận chuyển khoản qua tài khoản công ty.
+                Cảnh báo lừa đảo: Hasaki chỉ nhận chuyển khoản qua tài khoản
+                công ty.
               </span>
             </div>
           </div>
@@ -381,8 +432,15 @@ export default function CheckoutPage() {
             >
               {loading ? "Đang đặt hàng..." : "Đặt hàng"}
             </button>
-            <div className="invoice-bar-summary">
-              <span>Thông tin xuất hóa đơn</span>
+            <div
+              className={`invoice-bar-summary${invoiceData ? " invoice-bar-summary--filled" : ""}`}
+            >
+              <div className="invoice-bar-summary-content">
+                <span className="invoice-bar-summary-title">
+                  Thông tin xuất hóa đơn
+                </span>
+                {invoiceData && <InvoiceSummaryDetails invoice={invoiceData} />}
+              </div>
               <button
                 type="button"
                 className="btn-link-input"
@@ -445,7 +503,9 @@ export default function CheckoutPage() {
                   <div
                     key={getAddressId(addr)}
                     className={`address-select-item ${
-                      getAddressId(selectedAddress) === getAddressId(addr) ? "selected" : ""
+                      getAddressId(selectedAddress) === getAddressId(addr)
+                        ? "selected"
+                        : ""
                     }`}
                     onClick={() => {
                       setSelectedAddress(addr);
@@ -453,13 +513,21 @@ export default function CheckoutPage() {
                     }}
                   >
                     <div>
-                      <strong>{getAddressField(addr, "recipient_name", "fullname")}</strong> -{" "}
-                      {getAddressField(addr, "phone_number", "phone")} <br />
+                      <strong>
+                        {getAddressField(addr, "recipient_name", "fullname")}
+                      </strong>{" "}
+                      - {getAddressField(addr, "phone_number", "phone")} <br />
                       {[
-                        getAddressField(addr, "detailed_address", "detail_address"),
+                        getAddressField(
+                          addr,
+                          "detailed_address",
+                          "detail_address",
+                        ),
                         getAddressField(addr, "ward_name", "ward"),
                         getAddressField(addr, "province_name", "province"),
-                      ].filter(Boolean).join(", ")}
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                     </div>
                   </div>
                 ))
@@ -467,15 +535,34 @@ export default function CheckoutPage() {
                 <form className="address-form" onSubmit={handleSaveAddress}>
                   <div className="form-group">
                     <label htmlFor="recipient_name">Họ tên</label>
-                    <input id="recipient_name" name="recipient_name" value={addressForm.recipient_name} onChange={handleAddressFormChange} required placeholder="Họ và tên" />
+                    <input
+                      id="recipient_name"
+                      name="recipient_name"
+                      value={addressForm.recipient_name}
+                      onChange={handleAddressFormChange}
+                      required
+                      placeholder="Họ và tên"
+                    />
                   </div>
                   <div className="form-group">
                     <label htmlFor="phone_number">Số điện thoại</label>
-                    <input id="phone_number" name="phone_number" value={addressForm.phone_number} onChange={handleAddressFormChange} required placeholder="Số điện thoại" />
+                    <input
+                      id="phone_number"
+                      name="phone_number"
+                      value={addressForm.phone_number}
+                      onChange={handleAddressFormChange}
+                      required
+                      placeholder="Số điện thoại"
+                    />
                   </div>
                   <div className="form-group">
                     <label htmlFor="address_type">Loại địa chỉ</label>
-                    <select id="address_type" name="address_type" value={addressForm.address_type} onChange={handleAddressFormChange}>
+                    <select
+                      id="address_type"
+                      name="address_type"
+                      value={addressForm.address_type}
+                      onChange={handleAddressFormChange}
+                    >
                       <option value="Nhà riêng">Nhà riêng</option>
                       <option value="Cơ quan">Cơ quan</option>
                     </select>
@@ -487,14 +574,28 @@ export default function CheckoutPage() {
                   ].map(([name, label]) => (
                     <div className="form-group" key={name}>
                       <label htmlFor={name}>{label}</label>
-                      <input id={name} name={name} value={addressForm[name]} onChange={handleAddressFormChange} required placeholder={label} />
+                      <input
+                        id={name}
+                        name={name}
+                        value={addressForm[name]}
+                        onChange={handleAddressFormChange}
+                        required
+                        placeholder={label}
+                      />
                     </div>
                   ))}
                   <label className="address-default-option">
-                    <input type="checkbox" name="is_default" checked={addressForm.is_default} onChange={handleAddressFormChange} />
+                    <input
+                      type="checkbox"
+                      name="is_default"
+                      checked={addressForm.is_default}
+                      onChange={handleAddressFormChange}
+                    />
                     Đặt làm địa chỉ mặc định
                   </label>
-                  {addressError && <p className="address-form-error">{addressError}</p>}
+                  {addressError && (
+                    <p className="address-form-error">{addressError}</p>
+                  )}
                   <div className="modal-actions">
                     <button
                       type="button"
@@ -503,7 +604,11 @@ export default function CheckoutPage() {
                     >
                       Hủy
                     </button>
-                    <button type="submit" className="btn-primary-1" disabled={addressSaving}>
+                    <button
+                      type="submit"
+                      className="btn-primary-1"
+                      disabled={addressSaving}
+                    >
                       {addressSaving ? "Đang lưu..." : "Lưu địa chỉ"}
                     </button>
                   </div>
@@ -524,9 +629,16 @@ export default function CheckoutPage() {
         </div>
       )}
       {showSuccessModal && (
-        <div className="order-success-overlay" role="dialog" aria-modal="true" aria-labelledby="order-success-title">
+        <div
+          className="order-success-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-success-title"
+        >
           <div className="order-success-modal">
-            <div className="success-icon-circle" aria-hidden="true">✓</div>
+            <div className="success-icon-circle" aria-hidden="true">
+              ✓
+            </div>
             <h2 id="order-success-title">Đặt hàng thành công!</h2>
             <p>
               Cảm ơn bạn đã mua hàng tại HOOGI. Mã đơn hàng của bạn là:{" "}
@@ -536,7 +648,10 @@ export default function CheckoutPage() {
             <p className="order-success-countdown">
               Tự động chuyển về Đơn hàng của tôi sau {countdown} giây...
             </p>
-            <div className="order-success-actions" style={{ display: "flex", gap: "12px", marginTop: "16px" }}>
+            <div
+              className="order-success-actions"
+              style={{ display: "flex", gap: "12px", marginTop: "16px" }}
+            >
               <button
                 type="button"
                 className="btn-go-home"
@@ -557,18 +672,30 @@ export default function CheckoutPage() {
           </div>
         </div>
       )}
-      <InvoiceModal
-        isOpen={isInvoiceModalOpen}
-        onClose={() => setIsInvoiceModalOpen(false)}
-        onSave={(data) => setInvoiceData(data)}
-        initialData={invoiceData}
-        userEmail="hoangdinhgiap04@gmail.com"
-        shippingAddress={selectedAddress ? [
-          getAddressField(selectedAddress, "detailed_address", "detail_address"),
-          getAddressField(selectedAddress, "ward_name", "ward"),
-          getAddressField(selectedAddress, "province_name", "province"),
-        ].filter(Boolean).join(", ") : ""}
-      />
+      {isInvoiceModalOpen && (
+        <InvoiceModal
+          isOpen={isInvoiceModalOpen}
+          onClose={() => setIsInvoiceModalOpen(false)}
+          onSave={(data) => setInvoiceData(data)}
+          initialData={invoiceData}
+          userEmail="hoangdinhgiap04@gmail.com"
+          shippingAddress={
+            selectedAddress
+              ? [
+                  getAddressField(
+                    selectedAddress,
+                    "detailed_address",
+                    "detail_address",
+                  ),
+                  getAddressField(selectedAddress, "ward_name", "ward"),
+                  getAddressField(selectedAddress, "province_name", "province"),
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : ""
+          }
+        />
+      )}
     </div>
   );
 }

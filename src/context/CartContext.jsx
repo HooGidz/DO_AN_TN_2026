@@ -8,10 +8,9 @@ import {
 import Cookies from "js-cookie";
 
 const CartContext = createContext(null);
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(
-  /\/+$/,
-  "",
-);
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 // The hook is intentionally colocated so consumers share the provider's context.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -27,7 +26,7 @@ const getHeaders = () => {
 // LocalStorage helpers for guest cart
 const getGuestCart = () => {
   try {
-    const local = localStorage.getItem("hogi_cart");
+    const local = localStorage.getItem("HOOGI_cart");
     return local ? JSON.parse(local) : [];
   } catch {
     return [];
@@ -35,17 +34,27 @@ const getGuestCart = () => {
 };
 
 const saveGuestCart = (items) => {
-  localStorage.setItem("hogi_cart", JSON.stringify(items));
+  localStorage.setItem("HOOGI_cart", JSON.stringify(items));
 };
 
 const calcGuestTotals = (items) => {
-  const totalCount = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-  const totalPrice = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+  const totalCount = items.reduce(
+    (sum, item) => sum + Number(item.quantity || 0),
+    0,
+  );
+  const totalPrice = items.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+    0,
+  );
   return { totalCount, totalPrice };
 };
 
-
-const applyCartResponse = (data, setCartItems, setTotalCount, setTotalPrice) => {
+const applyCartResponse = (
+  data,
+  setCartItems,
+  setTotalCount,
+  setTotalPrice,
+) => {
   if (!data.success || !data.cart) return false;
   setCartItems(data.cart.items || []);
   setTotalCount(Number(data.totalCount) || 0);
@@ -53,16 +62,18 @@ const applyCartResponse = (data, setCartItems, setTotalCount, setTotalPrice) => 
   return data.cart;
 };
 
-
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [cartId, setCartId] = useState(() => localStorage.getItem("hogi_cart_id"));
+  const [cartId, setCartId] = useState(() =>
+    localStorage.getItem("HOOGI_cart_id"),
+  );
   const [user, setUser] = useState(() => {
     try {
-      const stored = Cookies.get("hogi_user") || localStorage.getItem("hogi_user");
+      const stored =
+        Cookies.get("HOOGI_user") || localStorage.getItem("HOOGI_user");
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -70,13 +81,13 @@ export const CartProvider = ({ children }) => {
   });
 
   const logout = useCallback(() => {
-    Cookies.remove("userToken", { path: '/' });
-    Cookies.remove("hogi_user", { path: '/' });
+    Cookies.remove("userToken", { path: "/" });
+    Cookies.remove("HOOGI_user", { path: "/" });
     localStorage.removeItem("userToken");
-    localStorage.removeItem("hogi_user");
-    localStorage.removeItem("hogi_user_token");
-    localStorage.removeItem("hogi_cart_id");
-    localStorage.removeItem("hogi_cart");
+    localStorage.removeItem("HOOGI_user");
+    localStorage.removeItem("HOOGI_user_token");
+    localStorage.removeItem("HOOGI_cart_id");
+    localStorage.removeItem("HOOGI_cart");
     setUser(null);
     setCartItems([]);
     setTotalCount(0);
@@ -100,10 +111,10 @@ export const CartProvider = ({ children }) => {
         setTotalPrice,
       );
       if (cart?.id) {
-        localStorage.setItem("hogi_cart_id", String(cart.id));
+        localStorage.setItem("HOOGI_cart_id", String(cart.id));
         setCartId(String(cart.id));
       }
-      localStorage.removeItem("hogi_cart");
+      localStorage.removeItem("HOOGI_cart");
       return Boolean(cart);
     } catch (error) {
       console.error("Lỗi gộp giỏ hàng:", error);
@@ -114,7 +125,8 @@ export const CartProvider = ({ children }) => {
   const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
-      const token = Cookies.get("userToken") || localStorage.getItem("userToken");
+      const token =
+        Cookies.get("userToken") || localStorage.getItem("userToken");
       if (!token) {
         // Guest mode
         const guestItems = getGuestCart();
@@ -130,7 +142,10 @@ export const CartProvider = ({ children }) => {
       const url = new URL(`${API_URL}/api/cart`);
       if (cartId) url.searchParams.set("cart_id", cartId);
       const response = await fetch(url, {
-        headers: { ...getHeaders(), ...(cartId ? { "x-cart-id": cartId } : {}) },
+        headers: {
+          ...getHeaders(),
+          ...(cartId ? { "x-cart-id": cartId } : {}),
+        },
       });
       const data = await response.json();
       const cart = applyCartResponse(
@@ -140,7 +155,7 @@ export const CartProvider = ({ children }) => {
         setTotalPrice,
       );
       if (cart?.id && !cartId) {
-        localStorage.setItem("hogi_cart_id", String(cart.id));
+        localStorage.setItem("HOOGI_cart_id", String(cart.id));
         setCartId(String(cart.id));
       }
     } catch (error) {
@@ -150,10 +165,12 @@ export const CartProvider = ({ children }) => {
     }
   }, [cartId]);
 
-
   const checkAuth = useCallback(async () => {
     const token = Cookies.get("userToken");
-    if (!token && (localStorage.getItem("userToken") || localStorage.getItem("hogi_user"))) {
+    if (
+      !token &&
+      (localStorage.getItem("userToken") || localStorage.getItem("HOOGI_user"))
+    ) {
       logout();
       return;
     }
@@ -174,7 +191,11 @@ export const CartProvider = ({ children }) => {
             avatar_url: data.user.avatar_url || data.user.avatar || "",
           };
           setUser(currentUser);
-          Cookies.set("hogi_user", JSON.stringify(currentUser), { expires: 24/24, path: '/', sameSite: 'Lax' });
+          Cookies.set("HOOGI_user", JSON.stringify(currentUser), {
+            expires: 24 / 24,
+            path: "/",
+            sameSite: "Lax",
+          });
         } else {
           logout();
           return;
@@ -218,7 +239,7 @@ export const CartProvider = ({ children }) => {
         setTotalPrice,
       );
       if (cart?.id && !cartId) {
-        localStorage.setItem("hogi_cart_id", String(cart.id));
+        localStorage.setItem("HOOGI_cart_id", String(cart.id));
         setCartId(String(cart.id));
       }
       if (cart && !options.suppressNotification) {
@@ -226,8 +247,7 @@ export const CartProvider = ({ children }) => {
       }
       return Boolean(cart);
     } catch (error) {
-        mergeCart,
-      console.error("Lỗi thêm giỏ hàng:", error);
+      (mergeCart, console.error("Lỗi thêm giỏ hàng:", error));
       return false;
     }
   };
@@ -237,7 +257,11 @@ export const CartProvider = ({ children }) => {
       const response = await fetch(`${API_URL}/api/cart/update`, {
         method: "PUT",
         headers: getHeaders(),
-        body: JSON.stringify({ product_id: productId, quantity, cart_id: cartId }),
+        body: JSON.stringify({
+          product_id: productId,
+          quantity,
+          cart_id: cartId,
+        }),
       });
       const data = await response.json();
       applyCartResponse(data, setCartItems, setTotalCount, setTotalPrice);
@@ -250,7 +274,10 @@ export const CartProvider = ({ children }) => {
     try {
       const url = new URL(`${API_URL}/api/cart/remove/${productId}`);
       if (cartId) url.searchParams.set("cart_id", cartId);
-      const response = await fetch(url, { method: "DELETE", headers: getHeaders() });
+      const response = await fetch(url, {
+        method: "DELETE",
+        headers: getHeaders(),
+      });
       const data = await response.json();
       applyCartResponse(data, setCartItems, setTotalCount, setTotalPrice);
     } catch (error) {

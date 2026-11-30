@@ -1,4 +1,5 @@
 const pool = require('../../db');
+const { normalizeInvoiceData, saveOrderInvoice } = require('../../utils/orderInvoice');
 
 const getUserAddresses = async (req, res) => {
   try {
@@ -92,7 +93,7 @@ const addAccountAddress = async (req, res) => {
 };
 
 const createOrder = async (req, res) => {
-  const { customername, phone, address, paymentmethod, items } = req.body || {};
+  const { customername, phone, address, paymentmethod, items, invoice: rawInvoice } = req.body || {};
   const normalizedCustomerName = typeof customername === 'string' ? customername.trim() : '';
   const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
   const normalizedAddress = typeof address === 'string' ? address.trim() : '';
@@ -106,6 +107,11 @@ const createOrder = async (req, res) => {
 
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ success: false, message: 'Giỏ hàng trống' });
+  }
+
+  const { invoice, error: invoiceError } = normalizeInvoiceData(rawInvoice);
+  if (invoiceError) {
+    return res.status(400).json({ success: false, message: invoiceError });
   }
 
   const normalizedItems = items.map((item) => ({
@@ -183,6 +189,11 @@ const createOrder = async (req, res) => {
       'INSERT INTO tbl_orderstatus (order_id, name, statusdate, description) VALUES ($1, $2, NOW(), $3)',
       [orderId, 'Chờ xác nhận', 'Đơn hàng đã được đặt thành công và đang chờ cửa hàng xác nhận.']
     );
+
+    if (invoice) {
+      currentStep = 'insert tbl_orderinvoice';
+      await saveOrderInvoice(client, orderId, userId, invoice);
+    }
 
     currentStep = 'commit transaction';
     await client.query('COMMIT');

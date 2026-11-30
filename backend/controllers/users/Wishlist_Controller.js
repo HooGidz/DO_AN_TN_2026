@@ -1,4 +1,4 @@
-const pool = require('../../db');
+const pool = require("../../db");
 
 const getWishlist = async (req, res) => {
   try {
@@ -22,32 +22,35 @@ const getWishlist = async (req, res) => {
        LEFT JOIN tbl_clinicservice s ON s.service_id = w.service_id
        WHERE w.account_id = $1
        ORDER BY w.updated_at DESC`,
-      [accountId]
+      [accountId],
     );
 
-    const items = result.rows.map(row => {
+    const items = result.rows.map((row) => {
       let formattedDate = "";
       if (row.updated_at) {
         const d = new Date(row.updated_at);
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, "0");
+        const month = String(d.getMonth() + 1).padStart(2, "0");
         const year = d.getFullYear();
         formattedDate = `${day}/${month}/${year}`;
       } else {
         formattedDate = "11/11/2026";
       }
 
-      const itemType = row.item_type || (row.service_id ? 'service' : 'product');
+      const itemType =
+        row.item_type || (row.service_id ? "service" : "product");
 
-      if (itemType === 'service') {
+      if (itemType === "service") {
         return {
           wishlist_id: row.wishlist_id,
-          item_type: 'service',
+          item_type: "service",
           service_id: row.service_id,
           name: row.servicename || "Dịch vụ phòng khám",
           alias: row.service_alias || row.service_id,
           image: row.service_image || "",
-          price: Number(row.service_price_sale ?? row.service_original_price ?? 0),
+          price: Number(
+            row.service_price_sale ?? row.service_original_price ?? 0,
+          ),
           original_price: Number(row.service_original_price ?? 0),
           stock_quantity: row.service_isactive !== false ? 1 : 0,
           brand: "Hasaki Clinic",
@@ -56,7 +59,7 @@ const getWishlist = async (req, res) => {
       } else {
         return {
           wishlist_id: row.wishlist_id,
-          item_type: 'product',
+          item_type: "product",
           product_id: row.product_id,
           name: row.name || "Sản phẩm",
           alias: row.alias || row.product_id,
@@ -64,7 +67,7 @@ const getWishlist = async (req, res) => {
           price: Number(row.price_sale ?? row.original_price ?? 0),
           original_price: Number(row.original_price ?? 0),
           stock_quantity: Number(row.stock_quantity ?? 0),
-          brand: row.brand || "Hogi",
+          brand: row.brand || "HOOGI",
           updated_at: formattedDate,
         };
       }
@@ -82,7 +85,9 @@ const addToWishlist = async (req, res) => {
     const accountId = req.user.account_id;
     const { product_id, service_id } = req.body;
     if (!product_id && !service_id) {
-      return res.status(400).json({ success: false, message: "Thiếu product_id hoặc service_id" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Thiếu product_id hoặc service_id" });
     }
 
     if (service_id) {
@@ -90,14 +95,14 @@ const addToWishlist = async (req, res) => {
         `INSERT INTO tbl_wishlist (account_id, service_id, updated_at)
          VALUES ($1, $2, CURRENT_TIMESTAMP)
          ON CONFLICT (account_id, service_id) DO NOTHING`,
-        [accountId, service_id]
+        [accountId, service_id],
       );
     } else {
       await pool.query(
         `INSERT INTO tbl_wishlist (account_id, product_id, updated_at)
          VALUES ($1, $2, CURRENT_TIMESTAMP)
          ON CONFLICT (account_id, product_id) DO NOTHING`,
-        [accountId, product_id]
+        [accountId, product_id],
       );
     }
 
@@ -115,7 +120,7 @@ const removeFromWishlist = async (req, res) => {
 
     await pool.query(
       `DELETE FROM tbl_wishlist WHERE wishlist_id = $1 AND account_id = $2`,
-      [id, accountId]
+      [id, accountId],
     );
 
     res.json({ success: true, message: "Đã xóa khỏi danh sách yêu thích" });
@@ -131,19 +136,21 @@ const toggleWishlist = async (req, res) => {
     const { product_id, service_id } = req.body;
 
     if (!product_id && !service_id) {
-      return res.status(400).json({ success: false, message: "Thiếu product_id hoặc service_id" });
+      return res
+        .status(400)
+        .json({ success: false, message: "Thiếu product_id hoặc service_id" });
     }
 
     if (service_id) {
       const checkRes = await pool.query(
         `SELECT * FROM tbl_wishlist WHERE account_id = $1 AND service_id = $2`,
-        [accountId, service_id]
+        [accountId, service_id],
       );
 
       if (checkRes.rows.length > 0) {
         await pool.query(
           `DELETE FROM tbl_wishlist WHERE account_id = $1 AND service_id = $2`,
-          [accountId, service_id]
+          [accountId, service_id],
         );
         return res.json({
           success: true,
@@ -153,7 +160,7 @@ const toggleWishlist = async (req, res) => {
       } else {
         await pool.query(
           `INSERT INTO tbl_wishlist (account_id, service_id, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP) ON CONFLICT (account_id, service_id) DO NOTHING`,
-          [accountId, service_id]
+          [accountId, service_id],
         );
         return res.json({
           success: true,
@@ -164,13 +171,13 @@ const toggleWishlist = async (req, res) => {
     } else {
       const checkRes = await pool.query(
         `SELECT * FROM tbl_wishlist WHERE account_id = $1 AND product_id = $2`,
-        [accountId, product_id]
+        [accountId, product_id],
       );
 
       if (checkRes.rows.length > 0) {
         await pool.query(
           `DELETE FROM tbl_wishlist WHERE account_id = $1 AND product_id = $2`,
-          [accountId, product_id]
+          [accountId, product_id],
         );
         return res.json({
           success: true,
@@ -180,7 +187,7 @@ const toggleWishlist = async (req, res) => {
       } else {
         await pool.query(
           `INSERT INTO tbl_wishlist (account_id, product_id, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP) ON CONFLICT (account_id, product_id) DO NOTHING`,
-          [accountId, product_id]
+          [accountId, product_id],
         );
         return res.json({
           success: true,
@@ -205,7 +212,7 @@ const checkWishlist = async (req, res) => {
 
     const result = await pool.query(
       `SELECT * FROM tbl_wishlist WHERE account_id = $1 AND product_id = $2`,
-      [accountId, productId]
+      [accountId, productId],
     );
 
     res.json({ success: true, isWishlisted: result.rows.length > 0 });
@@ -225,7 +232,7 @@ const checkServiceWishlist = async (req, res) => {
 
     const result = await pool.query(
       `SELECT * FROM tbl_wishlist WHERE account_id = $1 AND service_id = $2`,
-      [accountId, serviceId]
+      [accountId, serviceId],
     );
 
     res.json({ success: true, isWishlisted: result.rows.length > 0 });

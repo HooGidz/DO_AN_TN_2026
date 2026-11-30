@@ -158,19 +158,19 @@
 }
 
 /* Chatbot markdown list formatting */
-.hogi-chatbot-body .hogi-msg-bubble p {
+.HOOGI-chatbot-body .HOOGI-msg-bubble p {
   margin: 0 0 4px !important;
   line-height: 1.5 !important;
 }
 
-.hogi-chatbot-body .hogi-msg-bubble ul,
-.hogi-chatbot-body .hogi-msg-bubble ol {
+.HOOGI-chatbot-body .HOOGI-msg-bubble ul,
+.HOOGI-chatbot-body .HOOGI-msg-bubble ol {
   margin: -36px 0 -20px 16px !important;
   padding: 0 !important;
   list-style-type: disc !important;
 }
 
-.hogi-chatbot-body .hogi-msg-bubble li {
+.HOOGI-chatbot-body .HOOGI-msg-bubble li {
   margin: 0 0 -12px !important;
   line-height: 1.35 !important;
   font-weight: 500 !important;
@@ -178,28 +178,28 @@
 }
 
 /* Hide empty Markdown list items left by incomplete model output. */
-.hogi-chatbot-body .hogi-msg-bubble li:empty,
-.hogi-chatbot-body .hogi-msg-bubble ul:empty,
-.hogi-chatbot-body .hogi-msg-bubble ol:empty {
+.HOOGI-chatbot-body .HOOGI-msg-bubble li:empty,
+.HOOGI-chatbot-body .HOOGI-msg-bubble ul:empty,
+.HOOGI-chatbot-body .HOOGI-msg-bubble ol:empty {
   display: none !important;
 }
 
-.hogi-chatbot-body .hogi-msg-bubble ul,
-.hogi-chatbot-body .hogi-msg-bubble ol {
+.HOOGI-chatbot-body .HOOGI-msg-bubble ul,
+.HOOGI-chatbot-body .HOOGI-msg-bubble ol {
   margin: -32px 0 -32px !important;
   padding-left: 20px !important;
 }
 
-.hogi-chatbot-body .hogi-msg-bubble li {
+.HOOGI-chatbot-body .HOOGI-msg-bubble li {
   margin-bottom: 4px !important;
   line-height: 1.4 !important;
 }
 
-.hogi-chatbot-body .hogi-msg-bubble > :last-child {
+.HOOGI-chatbot-body .HOOGI-msg-bubble > :last-child {
   margin-bottom: 0 !important;
 }
 
-.hogi-chatbot-body .hogi-msg-bubble strong {
+.HOOGI-chatbot-body .HOOGI-msg-bubble strong {
   color: #007a33 !important;
 }
 
@@ -672,10 +672,10 @@
 }
 
 /* ==========================================================================
-   AI CHATBOT WIDGET STYLES (HoOGi Clinic & Cosmetic)
+   AI CHATBOT WIDGET STYLES (HOOGI Clinic & Cosmetic)
    ========================================================================== */
 
-.hogi-chatbot-fab {
+.HOOGI-chatbot-fab {
   position: fixed;
   bottom: 81px;
   right: 29px;
@@ -694,21 +694,21 @@
   transition:
     transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
     background-color 0.2s;
-  animation: hogi-pulse 2s infinite;
+  animation: HOOGI-pulse 2s infinite;
 }
 
-.hogi-chatbot-fab:hover {
+.HOOGI-chatbot-fab:hover {
   transform: scale(1.1);
   background: #38e69d;
 }
 
-.hogi-chatbot-fab svg {
+.HOOGI-chatbot-fab svg {
   width: 28px;
   height: 28px;
   fill: currentColor;
 }
 
-.hogi-chatbot-window {
+.HOOGI-chatbot-window {
   position: fixed;
   bottom: 96px;
   right: 24px;
@@ -725,10 +725,10 @@
   flex-direction: column;
   overflow: hidden;
   font-family: "Segoe UI", Arial, sans-serif;
-  animation: hogi-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: HOOGI-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hogi-chatbot-header {
+.HOOGI-chatbot-header {
   background: #287454;
   color: #ffffff;
   padding: 14px 16px;
@@ -737,13 +737,13 @@
   justify-content: space-between;
 }
 
-.hogi-chatbot-title-area {
+.HOOGI-chatbot-title-area {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.hogi-chatbot-avatar {
+.HOOGI-chatbot-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -758,7 +758,7 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-.hogi-chatbot-title-info h4 {
+.HOOGI-chatbot-title-info h4 {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
@@ -766,7 +766,7 @@
   line-height: 1.2;
 }
 
-.hogi-chatbot-status {
+.HOOGI-chatbot-status {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -776,7 +776,7 @@
   margin-top: 2px;
 }
 
-.hogi-status-dot {
+.HOOGI-status-dot {
   width: 8px;
   height: 8px;
   background-color: #22c55e;
@@ -785,13 +785,13 @@
   box-shadow: 0 0 6px #22c55e;
 }
 
-.hogi-chatbot-actions {
+.HOOGI-chatbot-actions {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.hogi-chatbot-action-btn {
+.HOOGI-chatbot-action-btn {
   background: rgba(255, 255, 255, 0.15);
   border: none;
   color: #ffffff;
@@ -806,11 +806,11 @@
   font-size: 14px;
 }
 
-.hogi-chatbot-action-btn:hover {
+.HOOGI-chatbot-action-btn:hover {
   background: rgba(255, 255, 255, 0.3);
 }
 
-.hogi-chatbot-quick-replies {
+.HOOGI-chatbot-quick-replies {
   display: flex;
   gap: 6px;
   padding: 8px 12px;
@@ -821,11 +821,11 @@
   scrollbar-width: none;
 }
 
-.hogi-chatbot-quick-replies::-webkit-scrollbar {
+.HOOGI-chatbot-quick-replies::-webkit-scrollbar {
   display: none;
 }
 
-.hogi-quick-chip {
+.HOOGI-quick-chip {
   background: #e6f4ea;
   border: 1px solid #bdf2cb;
   color: #007a33;
@@ -838,13 +838,13 @@
   transition: all 0.2s;
 }
 
-.hogi-quick-chip:hover {
+.HOOGI-quick-chip:hover {
   background: #007a33;
   color: #ffffff;
   border-color: #007a33;
 }
 
-.hogi-chatbot-body {
+.HOOGI-chatbot-body {
   flex: 1;
   padding: 16px;
   overflow-y: auto;
@@ -854,22 +854,22 @@
   background: #f9fafb;
 }
 
-.hogi-chat-msg {
+.HOOGI-chat-msg {
   display: flex;
   gap: 8px;
   max-width: 85%;
 }
 
-.hogi-chat-msg.user {
+.HOOGI-chat-msg.user {
   align-self: flex-end;
   flex-direction: row-reverse;
 }
 
-.hogi-chat-msg.bot {
+.HOOGI-chat-msg.bot {
   align-self: flex-start;
 }
 
-.hogi-msg-avatar {
+.HOOGI-msg-avatar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -882,7 +882,7 @@
   margin-top: 2px;
 }
 
-.hogi-msg-bubble {
+.HOOGI-msg-bubble {
   padding: 10px 14px;
   border-radius: 14px;
   font-size: 13.5px;
@@ -891,13 +891,13 @@
   white-space: pre-wrap;
 }
 
-.hogi-chat-msg.user .hogi-msg-bubble {
+.HOOGI-chat-msg.user .HOOGI-msg-bubble {
   background: #287454;
   color: #ffffff;
   border-bottom-right-radius: 4px;
 }
 
-.hogi-chat-msg.bot .hogi-msg-bubble {
+.HOOGI-chat-msg.bot .HOOGI-msg-bubble {
   background: #ffffff;
   color: #1f2937;
   border: 1px solid #e5e7eb;
@@ -905,7 +905,7 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-.hogi-msg-time {
+.HOOGI-msg-time {
   font-size: 10px;
   color: #9ca3af;
   margin-top: 3px;
@@ -913,34 +913,34 @@
   display: block;
 }
 
-.hogi-chat-msg.user .hogi-msg-time {
+.HOOGI-chat-msg.user .HOOGI-msg-time {
   color: rgba(255, 255, 255, 0.7);
 }
 
-.hogi-typing-indicator {
+.HOOGI-typing-indicator {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 6px 4px;
 }
 
-.hogi-typing-indicator span {
+.HOOGI-typing-indicator span {
   width: 7px;
   height: 7px;
   background: #9ca3af;
   border-radius: 50%;
-  animation: hogi-bounce 1.4s infinite ease-in-out both;
+  animation: HOOGI-bounce 1.4s infinite ease-in-out both;
 }
 
-.hogi-typing-indicator span:nth-child(1) {
+.HOOGI-typing-indicator span:nth-child(1) {
   animation-delay: -0.32s;
 }
 
-.hogi-typing-indicator span:nth-child(2) {
+.HOOGI-typing-indicator span:nth-child(2) {
   animation-delay: -0.16s;
 }
 
-.hogi-chatbot-footer {
+.HOOGI-chatbot-footer {
   padding: 10px 12px;
   background: #ffffff;
   border-top: 1px solid #e5e7eb;
@@ -950,7 +950,7 @@
   flex-shrink: 0;
 }
 
-.hogi-chatbot-input {
+.HOOGI-chatbot-input {
   flex: 1;
   border: 1px solid #e5e7eb;
   border-radius: 20px;
@@ -964,13 +964,13 @@
     background-color 0.2s;
 }
 
-.hogi-chatbot-input:focus {
+.HOOGI-chatbot-input:focus {
   border-color: #007a33;
   background: #ffffff;
   box-shadow: 0 0 0 2px rgba(0, 122, 51, 0.12);
 }
 
-.hogi-chatbot-send-btn {
+.HOOGI-chatbot-send-btn {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -987,22 +987,22 @@
     transform 0.1s;
 }
 
-.hogi-chatbot-send-btn:hover {
+.HOOGI-chatbot-send-btn:hover {
   background: #005f28;
 }
 
-.hogi-chatbot-send-btn:active {
+.HOOGI-chatbot-send-btn:active {
   transform: scale(0.95);
 }
 
-.hogi-chatbot-send-btn svg {
+.HOOGI-chatbot-send-btn svg {
   width: 16px;
   height: 16px;
   fill: currentColor;
   margin-left: 2px;
 }
 
-@keyframes hogi-pulse {
+@keyframes HOOGI-pulse {
   0%,
   100% {
     box-shadow: 0 6px 20px rgba(0, 122, 51, 0.4);
@@ -1012,7 +1012,7 @@
   }
 }
 
-@keyframes hogi-slide-up {
+@keyframes HOOGI-slide-up {
   from {
     opacity: 0;
     transform: translateY(16px) scale(0.96);
@@ -1023,7 +1023,7 @@
   }
 }
 
-@keyframes hogi-bounce {
+@keyframes HOOGI-bounce {
   0%,
   80%,
   100% {
@@ -14762,4 +14762,166 @@ div[class*="service-inline-38"] {
     min-height: 34px;
     padding: 5px 8px;
   }
+}
+
+.invoice-bar-summary--filled {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 12px;
+  border-radius: 12px;
+  gap: 12px;
+}
+
+.invoice-bar-summary-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.invoice-bar-summary-title {
+  display: block;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.invoice-bar-details {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.invoice-bar-detail {
+  display: grid;
+  grid-template-columns: minmax(105px, auto) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.invoice-bar-detail-label {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.invoice-bar-detail-value {
+  min-width: 0;
+  color: #3f444c;
+  overflow-wrap: anywhere;
+}
+
+.invoice-bar-summary--order {
+  display: block;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 20px 14px;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #555862;
+  font-size: 13px;
+}
+
+.invoice-bar-summary--order .invoice-bar-details {
+  margin-top: 0;
+}
+
+.invoice-bar-summary--order .invoice-bar-detail {
+  grid-template-columns: minmax(105px, 130px) minmax(0, 1fr);
+}
+
+.btn-link-input {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .invoice-bar-detail {
+    grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
+  }
+}
+
+.shipment-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.58);
+}
+
+.shipment-confirm-dialog {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+}
+
+.shipment-confirm-header,
+.shipment-confirm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.shipment-confirm-header {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.shipment-confirm-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.shipment-confirm-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.shipment-confirm-info > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.shipment-confirm-info strong {
+  color: #697a8d;
+  font-size: 12px;
+}
+
+.shipment-confirm-info span {
+  overflow-wrap: anywhere;
+}
+
+.shipment-confirm-address {
+  grid-column: 1 / -1;
+}
+
+.shipment-confirm-note {
+  color: #697a8d;
+  font-size: 13px;
+}
+
+.shipment-confirm-footer {
+  justify-content: flex-end;
+  border-top: 1px solid #e5e7eb;
+}
+
+@media (max-width: 576px) {
+  .shipment-confirm-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+.inventory-readonly-fields {
+  min-width: 0;
+}
+
+.inventory-readonly-fields :disabled {
+  color: #495057;
+  cursor: default;
+  opacity: 1;
 }

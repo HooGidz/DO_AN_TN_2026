@@ -192,7 +192,7 @@ export default function AllInventory() {
           <body>
             <main class="slip">
               <header class="header">
-                <div><div class="company">HoGi Cosmetic</div><div class="company-sub">Phiếu theo dõi hàng hóa</div></div>
+                <div><div class="company">HOOGI Cosmetic</div><div class="company-sub">Phiếu theo dõi hàng hóa</div></div>
                 <div class="document">Mã phiếu: <strong>${escapeHtml(data.transactioncode)}</strong><br>Trạng thái: ${escapeHtml(statusLabels[data.status] || data.status || "—")}</div>
               </header>
               <h1>${documentTitle}</h1>
@@ -364,7 +364,7 @@ export default function AllInventory() {
                         <i className="bx bx-printer me-1"></i>In
                       </button>
                       <Link
-                        to={`/admin/inventory/${transaction.transaction_id}/edit`}
+                        to={`/admin/inventory/${transaction.transaction_id}`}
                         className="btn btn-sm btn-outline-primary"
                       >
                         Chi tiết

@@ -1,4 +1,5 @@
 const pool = require('../../db');
+const { normalizeInvoiceData, saveOrderInvoice } = require('../../utils/orderInvoice');
 
 const statusAliases = {
   all: [],
@@ -10,6 +11,17 @@ const statusAliases = {
   returned: ['Hoàn hàng', 'Đã hoàn hàng'],
   cancelled: ['Đã hủy', 'Đã huỷ', 'Đã hủy đơn'],
 };
+
+const invoiceEditableStatuses = new Set([
+  'chờ xác nhận',
+  'mới đặt',
+  'chờ duyệt',
+  'đã xác nhận',
+]);
+
+const isInvoiceEditableStatus = (statusName) => invoiceEditableStatuses.has(
+  String(statusName || 'Chờ xác nhận').trim().toLowerCase(),
+);
 
 const getStatusPresentation = (statusName) => {
   const text = String(statusName || 'Chờ xác nhận').trim();
@@ -221,6 +233,21 @@ const getOrderById = async (req, res) => {
           to_jsonb(order_row)->>'payment_method',
           'COD'
         ) AS paymentmethod,
+        (
+          SELECT json_build_object(
+            'type', invoice.invoice_type,
+            'tax_code', invoice.tax_code,
+            'company_name', invoice.company_name,
+            'company_address', CASE WHEN invoice.invoice_type = 'company' THEN invoice.address ELSE '' END,
+            'personal_name', invoice.full_name,
+            'cccd', invoice.id_card_number,
+            'phone', invoice.phone_number,
+            'personal_address', CASE WHEN invoice.invoice_type = 'personal' THEN invoice.address ELSE '' END,
+            'email', invoice.email
+          )
+          FROM tbl_orderinvoice invoice
+          WHERE invoice.order_id = order_row.order_id
+        ) AS invoice,
         COALESCE(current_status.name, 'Chờ xác nhận') AS latest_status,
         current_status.statusdate,
         current_status.description AS status_description,
@@ -285,6 +312,7 @@ const getOrderById = async (req, res) => {
       latest_status: presentation.label,
       status: presentation.key,
       statusText: presentation.label,
+      invoiceEditable: isInvoiceEditableStatus(order.latest_status),
       id: String(order.order_id),
       code: `#${order.order_id}`,
       totalPrice: Number(order.totalamount || 0),
@@ -303,6 +331,98 @@ const getOrderById = async (req, res) => {
   } catch (error) {
     console.error('Fetch order detail error:', error);
     return res.status(500).json({ success: false, message: 'Không thể tải chi tiết đơn hàng: ' + error.message });
+  }
+};
+
+const updateOrderInvoice = async (req, res) => {
+  const accountId = Number(req.user?.account_id);
+  const rawOrderId = String(req.params.id || '').trim();
+  if (!/^[1-9]\d*$/.test(rawOrderId)) {
+    return res.status(400).json({ success: false, message: 'Mã đơn hàng không hợp lệ' });
+  }
+  const orderId = Number(rawOrderId);
+  if (!Number.isInteger(accountId) || accountId < 1) {
+    return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập' });
+  }
+  if (!Number.isSafeInteger(orderId)) {
+    return res.status(400).json({ success: false, message: 'Mã đơn hàng không hợp lệ' });
+  }
+
+  const { invoice, error: invoiceError } = normalizeInvoiceData(req.body);
+  if (invoiceError || !invoice) {
+    return res.status(400).json({
+      success: false,
+      message: invoiceError || 'Vui lòng nhập thông tin hóa đơn',
+    });
+  }
+
+  let client;
+  let transactionStarted = false;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    transactionStarted = true;
+
+    const identityValues = [orderId];
+    const identityConditions = [];
+    const addIdentity = (column, value, comparison = '=') => {
+      if (value === undefined || value === null || value === '') return;
+      identityValues.push(value);
+      identityConditions.push(`order_row.${column} ${comparison} $${identityValues.length}`);
+    };
+
+    addIdentity('account_id', accountId);
+    addIdentity('phone', req.user?.phone);
+    addIdentity('createdby', req.user?.email, 'ILIKE');
+    addIdentity('createdby', req.user?.username, 'ILIKE');
+
+    const orderResult = await client.query(
+      `SELECT order_row.order_id
+       FROM tbl_order order_row
+       WHERE order_row.order_id = $1
+         AND (${identityConditions.join(' OR ')})
+       FOR UPDATE`,
+      identityValues,
+    );
+    if (!orderResult.rows.length) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng' });
+    }
+
+    const statusResult = await client.query(
+      `SELECT name
+       FROM tbl_orderstatus
+       WHERE order_id = $1
+       ORDER BY statusdate DESC NULLS LAST, orderstatus_id DESC
+       LIMIT 1`,
+      [orderId],
+    );
+    if (!isInvoiceEditableStatus(statusResult.rows[0]?.name)) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return res.status(400).json({
+        success: false,
+        message: 'Chỉ có thể cập nhật hóa đơn khi đơn hàng ở trạng thái Chờ xác nhận hoặc Đã xác nhận',
+      });
+    }
+
+    const savedInvoice = await saveOrderInvoice(client, orderId, accountId, invoice);
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return res.json({ success: true, invoice: savedInvoice });
+  } catch (error) {
+    if (client && transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Lỗi rollback cập nhật hóa đơn:', rollbackError);
+      }
+    }
+    console.error('Update order invoice error:', error);
+    return res.status(500).json({ success: false, message: 'Không thể cập nhật thông tin hóa đơn' });
+  } finally {
+    if (client) client.release();
   }
 };
 
@@ -348,4 +468,4 @@ const cancelOrder = async (req, res) => {
   }
 };
 
-module.exports = { getUserOrders, getOrderById, cancelOrder };
+module.exports = { getUserOrders, getOrderById, updateOrderInvoice, cancelOrder };

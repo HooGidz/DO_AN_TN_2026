@@ -3,10 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(
-  /\/+$/,
-  "",
-);
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 const imageUrl = (image) => {
   if (!image) return "";
@@ -78,7 +77,7 @@ function CartItemRow({ item, updateQuantity, removeFromCart }) {
         />
         <div className="cart-item-details">
           <div className="cart-item-brand">
-            {item.brand || "Hogi Cosmetic"}
+            {item.brand || "HOOGI Cosmetic"}
           </div>
           <Link
             to={`/products/${item.alias || productId}`}
@@ -96,9 +95,7 @@ function CartItemRow({ item, updateQuantity, removeFromCart }) {
         </div>
       </div>
       <div className="cart-price">
-        <div className="cart-price-promo">
-          {formatPrice(item.price)}
-        </div>
+        <div className="cart-price-promo">{formatPrice(item.price)}</div>
         {/* {Number(item.originalPrice) > Number(item.price) && (
           <div className="cart-price-original">
             {formatPrice(item.originalPrice)}
@@ -138,12 +135,12 @@ function CartItemRow({ item, updateQuantity, removeFromCart }) {
       </div>
       <div className="cart-actions">
         <button
-            type="button"
-            className="cart-item-action remove"
-            onClick={() => removeFromCart(productId)}
-          >
-            Xóa
-          </button>
+          type="button"
+          className="cart-item-action remove"
+          onClick={() => removeFromCart(productId)}
+        >
+          Xóa
+        </button>
       </div>
     </div>
   );
@@ -179,8 +176,6 @@ export default function Cart() {
       active = false;
     };
   }, []);
-
-
 
   return (
     <main className="cart-page">
@@ -223,7 +218,11 @@ export default function Cart() {
             )}
 
             {cartItems.length > 0 && (
-              <button type="button" className="cart-clear-btn" onClick={clearCart}>
+              <button
+                type="button"
+                className="cart-clear-btn"
+                onClick={clearCart}
+              >
                 Xóa toàn bộ
               </button>
             )}
@@ -300,7 +299,7 @@ export default function Cart() {
             </div>
           </section>
         )}
-        <div style={{ marginTop: '30px' }}>
+        <div style={{ marginTop: "30px" }}>
           <RecentlyViewedProducts />
         </div>
       </div>

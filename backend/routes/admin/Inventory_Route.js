@@ -5,15 +5,15 @@ const {
 	getInventoryTransactions,
 	getInventoryTransactionById,
 	createInventoryTransaction,
-	updateInventoryTransaction,
+	createOrderShipment,
 	deleteInventoryTransaction,
 } = require('../../controllers/admin/Inventory_Controller');
 
 router.get('/options', getInventoryOptions);
+router.post('/orders/:id/ship', createOrderShipment);
 router.get('/', getInventoryTransactions);
 router.get('/:id', getInventoryTransactionById);
 router.post('/', createInventoryTransaction);
-router.put('/:id', updateInventoryTransaction);
 router.delete('/:id', deleteInventoryTransaction);
 
 module.exports = router;

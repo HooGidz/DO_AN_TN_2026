@@ -3,7 +3,6 @@ import { Link, useOutletContext } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
-
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
@@ -14,7 +13,7 @@ const {
   normalizeHomeData,
   productDiscount,
   setHome2ApiUrl,
-} = globalThis.HogiCustom;
+} = globalThis.HOOGICustom;
 setHome2ApiUrl(API_URL);
 
 const promoBanners = fallbackBanners;
@@ -67,7 +66,7 @@ function ProductCard({ product, index, onAddToCart, compact = false }) {
       </Link>
       <div className="home2-product-card__body">
         <span className="home2-product-card__brand">
-          {product.Brands || product.brands || "Hogi Cosmetic"}
+          {product.Brands || product.brands || "HOOGI Cosmetic"}
         </span>
         <Link
           className="home2-product-card__name"
@@ -526,7 +525,7 @@ function Home_2() {
               >
                 <img
                   src={home2ImageUrl(banner.Image ?? banner.image, "banners")}
-                  alt={banner.Name || "Ưu đãi Hogi"}
+                  alt={banner.Name || "Ưu đãi HOOGI"}
                 />
               </button>
             ))}
@@ -551,7 +550,7 @@ function Home_2() {
                 icon: "https://img.icons8.com/3d-fluency/30/hot-sales-hours.png",
               },
               {
-                name: "Ở Đâu Rẻ HoGi Rẻ Hơn",
+                name: "Ở Đâu Rẻ HOOGI Rẻ Hơn",
                 icon: "https://img.icons8.com/3d-fluency/48/hot-price.png",
               },
               {
@@ -595,9 +594,7 @@ function Home_2() {
                 <b>{time(timeLeft % 60)}</b>
               </span>
             </div>
-            <a href="#home2-products">
-              {/* Xem tất cả <span>›</span> */}
-            </a>
+            <a href="#home2-products">{/* Xem tất cả <span>›</span> */}</a>
           </div>
           {flashProducts.length ? (
             <GroupedCarousel
@@ -623,7 +620,7 @@ function Home_2() {
                 <a className="home2-deal-more" href="#home2-products">
                   <span aria-hidden="true">＋</span>
                   <strong>Khám phá thêm ưu đãi</strong>
-                  <small>Xem toàn bộ sản phẩm đang có tại Hogi</small>
+                  <small>Xem toàn bộ sản phẩm đang có tại HOOGI</small>
                 </a>
               )}
             </GroupedCarousel>
@@ -774,7 +771,6 @@ function Home_2() {
                 </div>
               ) : null}
             </div>
-
           ) : (
             <p className="home2-empty">
               Thương hiệu nổi bật sẽ được cập nhật sớm.
@@ -853,7 +849,7 @@ function Home_2() {
               aria-controls="clinic-panel"
               onClick={() => setActiveClinicTab("clinic")}
             >
-              HooGi Clinic
+              HOOGI Clinic
             </button>
             <button
               id="clinic-prices-tab"
@@ -877,7 +873,7 @@ function Home_2() {
             >
               {data.clinicServices.length ? (
                 <GroupedCarousel
-                  label="Dịch vụ HooGi Clinic"
+                  label="Dịch vụ HOOGI Clinic"
                   railClassName="home2-clinic__cards"
                   pageSize={5}
                   tabletPageSize={4}
@@ -1036,7 +1032,7 @@ function Home_2() {
           )}
         </section>
         <div className="account-card">
-         <RecentlyViewedProducts />
+          <RecentlyViewedProducts />
         </div>
         <nav
           className="home2-category-nav"

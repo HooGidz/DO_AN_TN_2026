@@ -1,9 +1,23 @@
 import axios from "axios";
 import Cookies from "js-cookie";
-import { Children, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import {
+  Children,
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Link,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router-dom";
 import { useCart } from "../../context/CartContext";
-import RecentlyViewedProducts, { saveRecentlyViewedProduct } from "../../component/RecentlyViewedProducts";
+import RecentlyViewedProducts, {
+  saveRecentlyViewedProduct,
+} from "../../component/RecentlyViewedProducts";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -173,8 +187,7 @@ function Icon({ name, size = 18 }) {
 
 function ProductDetail() {
   const { alias } = useParams();
-  const { onOpenAuth = () => {} } =
-    useOutletContext() || {};
+  const { onOpenAuth = () => {} } = useOutletContext() || {};
   const { addToCart: addCartItem, user } = useCart();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
@@ -194,7 +207,7 @@ function ProductDetail() {
   const getToken = () =>
     Cookies.get("userToken") ||
     localStorage.getItem("userToken") ||
-    localStorage.getItem("hogi_user_token") ||
+    localStorage.getItem("HOOGI_user_token") ||
     "";
 
   const [followed, setFollowed] = useState(false);
@@ -267,7 +280,6 @@ function ProductDetail() {
     };
   }, [alias]);
 
-
   const selectedProduct = useMemo(
     () => product || { alias, name: "" },
     [alias, product],
@@ -279,9 +291,12 @@ function ProductDetail() {
       const token = getToken();
       if (!token || !selectedProduct?.product_id) return;
       try {
-        const res = await axios.get(`${API_URL}/api/wishlist/check/${selectedProduct.product_id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await axios.get(
+          `${API_URL}/api/wishlist/check/${selectedProduct.product_id}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
         if (active && res.data?.success) {
           setIsWishlisted(Boolean(res.data.isWishlisted));
         }
@@ -310,7 +325,7 @@ function ProductDetail() {
       const res = await axios.post(
         `${API_URL}/api/wishlist/toggle`,
         { product_id: selectedProduct.product_id },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${token}` } },
       );
       if (res.data.success) {
         setIsWishlisted(res.data.isWishlisted);
@@ -323,7 +338,9 @@ function ProductDetail() {
         setToastMessage("Vui lòng đăng nhập để thực hiện chức năng này");
         onOpenAuth();
       } else {
-        setToastMessage(err.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.");
+        setToastMessage(
+          err.response?.data?.message || "Có lỗi xảy ra, vui lòng thử lại.",
+        );
       }
       setTimeout(() => setToastMessage(""), 3500);
     } finally {
@@ -388,24 +405,28 @@ function ProductDetail() {
   const displayRelatedProducts = relatedProducts.length ? relatedProducts : [];
   const sameBrandProducts = useMemo(
     () =>
-      relatedProducts.filter(
-        (item) =>
-          item.brand_id === selectedProduct.brand_id ||
-          (item.brandname &&
-            selectedProduct.brandname &&
-            item.brandname.toLowerCase() ===
-              selectedProduct.brandname.toLowerCase()),
-      ).slice(0, 5),
+      relatedProducts
+        .filter(
+          (item) =>
+            item.brand_id === selectedProduct.brand_id ||
+            (item.brandname &&
+              selectedProduct.brandname &&
+              item.brandname.toLowerCase() ===
+                selectedProduct.brandname.toLowerCase()),
+        )
+        .slice(0, 5),
     [relatedProducts, selectedProduct],
   );
 
   const recentlyViewedProducts = useMemo(
     () =>
-      relatedProducts.filter(
-        (item) =>
-          item.product_id !== selectedProduct.product_id &&
-          !sameBrandProducts.some((b) => b.product_id === item.product_id),
-      ).slice(0, 5),
+      relatedProducts
+        .filter(
+          (item) =>
+            item.product_id !== selectedProduct.product_id &&
+            !sameBrandProducts.some((b) => b.product_id === item.product_id),
+        )
+        .slice(0, 5),
     [relatedProducts, selectedProduct, sameBrandProducts],
   );
   const formatPrice = (value) =>
@@ -477,7 +498,9 @@ function ProductDetail() {
           {(selectedProduct.categoryPaths?.[0] || []).map((category) => (
             <Fragment key={category.category_id}>
               <span>›</span>
-              <Link to={`/user/categories/${encodeURIComponent(category.alias)}`}>
+              <Link
+                to={`/user/categories/${encodeURIComponent(category.alias)}`}
+              >
                 {category.categoryname}
               </Link>
             </Fragment>
@@ -490,7 +513,6 @@ function ProductDetail() {
           <section className="product-main">
             <div className="product-card" ref={purchaseCardRef}>
               <div className="gallery">
-
                 <div
                   className="gallery-stage"
                   onMouseEnter={() => setIsHovered(true)}
@@ -503,7 +525,12 @@ function ProductDetail() {
                   />
                   <div className="thumbnail-slider-wrapper">
                     {/* Nút mũi tên Trái */}
-                    <button type="button" className="slider-nav-btn prev-btn" onClick={handleScrollLeft} aria-label="Previous">
+                    <button
+                      type="button"
+                      className="slider-nav-btn prev-btn"
+                      onClick={handleScrollLeft}
+                      aria-label="Previous"
+                    >
                       ‹
                     </button>
 
@@ -512,17 +539,25 @@ function ProductDetail() {
                       {gallery.map((image, index) => (
                         <div
                           key={`${image}-${index}`}
-                          className={`thumbnail-item ${activeImageIndex === index ? 'active' : ''}`}
+                          className={`thumbnail-item ${activeImageIndex === index ? "active" : ""}`}
                           onClick={() => setActiveImageIndex(index)}
                           onMouseEnter={() => setActiveImageIndex(index)}
                         >
-                          <img src={imageUrl(image)} alt={`Thumbnail ${index + 1}`} />
+                          <img
+                            src={imageUrl(image)}
+                            alt={`Thumbnail ${index + 1}`}
+                          />
                         </div>
                       ))}
                     </div>
 
                     {/* Nút mũi tên Phải */}
-                    <button type="button" className="slider-nav-btn next-btn" onClick={handleScrollRight} aria-label="Next">
+                    <button
+                      type="button"
+                      className="slider-nav-btn next-btn"
+                      onClick={handleScrollRight}
+                      aria-label="Next"
+                    >
                       ›
                     </button>
                   </div>
@@ -549,15 +584,22 @@ function ProductDetail() {
                         : "Thêm vào danh sách yêu thích"}
                     </button>
                     {toastMessage && (
-                      <div className="toast-notification" style={{
-                        position: 'fixed', bottom: '20px', right: '20px', 
-                        backgroundColor: '#333', color: '#fff', padding: '10px 20px', 
-                        borderRadius: '5px', zIndex: 9999
-                      }}>
+                      <div
+                        className="toast-notification"
+                        style={{
+                          position: "fixed",
+                          bottom: "20px",
+                          right: "20px",
+                          backgroundColor: "#333",
+                          color: "#fff",
+                          padding: "10px 20px",
+                          borderRadius: "5px",
+                          zIndex: 9999,
+                        }}
+                      >
                         {toastMessage}
                       </div>
                     )}
-
                   </div>
                 </div>
               </div>
@@ -695,10 +737,7 @@ function ProductDetail() {
                   </span>
                 </div>
                 <div className="buy-actions">
-                  <button
-                    className="cart-button"
-                    onClick={addToCart}
-                  >
+                  <button className="cart-button" onClick={addToCart}>
                     🛒 GIỎ HÀNG
                   </button>
                   <button
@@ -784,7 +823,6 @@ function ProductDetail() {
             <ClinicServiceWidgetList
               services={clinicServices}
               formatPrice={formatPrice}
-
             />
           </aside>
         </div>
@@ -828,7 +866,13 @@ function StickyPurchaseBar({
         </div>
 
         <button type="button" onClick={onAddToCart}>
-          <img width="18" height="18" src="https://img.icons8.com/material-rounded/24/ffffff/shopping-cart.png" alt="shopping-cart"/> THÊM VÀO GIỎ HÀNG
+          <img
+            width="18"
+            height="18"
+            src="https://img.icons8.com/material-rounded/24/ffffff/shopping-cart.png"
+            alt="shopping-cart"
+          />{" "}
+          THÊM VÀO GIỎ HÀNG
         </button>
       </div>
       <nav className="sticky-purchase-tabs" aria-label="Điều hướng sản phẩm">
@@ -857,7 +901,7 @@ function ShippingWidget() {
     {
       icon: "https://media.hcdn.vn/hsk/icons/img_quality_3_100x100.png",
       title: "Cam kết 100% chính hãng",
-      text: "HooGi đền bù 100% hàng giả nếu bạn phát hiện",
+      text: "HOOGI đền bù 100% hàng giả nếu bạn phát hiện",
     },
     {
       icon: "https://media.hcdn.vn/hsk/icons/img_quality_2_100x100.png",
@@ -990,13 +1034,23 @@ function ProductDescription({
             <h3>Làm sao để phân biệt hàng có trộn hay không?</h3>
             <ul>
               <li>
-                Hàng trộn sẽ không thể <strong>xuất hoá đơn GTGT (VAT) 100%</strong> được do có hàng không nguồn gốc trong đó.
+                Hàng trộn sẽ không thể{" "}
+                <strong>xuất hoá đơn GTGT (VAT) 100%</strong> được do có hàng
+                không nguồn gốc trong đó.
               </li>
               <li>
-                Tại HooGi, 100% hàng bán ra sẽ được <strong>xuất hoá đơn GTGT</strong> cho dù khách hàng có lấy hay không. Nếu có nhu cầu lấy hoá đơn GTGT, quý khách vui lòng cung cấp thông tin xuất hóa đơn trong vòng 30 phút sau khi nhận hàng và trước 22h30 cùng ngày. 30 phút sau khi giao hàng thành công, hệ thống HooGi sẽ tự động xuất hết hoá đơn cho những hàng hoá mà khách hàng không đăng kí lấy hoá đơn.
+                Tại HOOGI, 100% hàng bán ra sẽ được{" "}
+                <strong>xuất hoá đơn GTGT</strong> cho dù khách hàng có lấy hay
+                không. Nếu có nhu cầu lấy hoá đơn GTGT, quý khách vui lòng cung
+                cấp thông tin xuất hóa đơn trong vòng 30 phút sau khi nhận hàng
+                và trước 22h30 cùng ngày. 30 phút sau khi giao hàng thành công,
+                hệ thống HOOGI sẽ tự động xuất hết hoá đơn cho những hàng hoá mà
+                khách hàng không đăng kí lấy hoá đơn.
               </li>
               <li>
-                Do <strong>100%</strong> hàng hóa bán ra đều được xuất hết hóa đơn GTGT trong ngày nên đảm bảo 100% hàng tại HooGi là hàng chính hãng có nguồn gốc rõ ràng.
+                Do <strong>100%</strong> hàng hóa bán ra đều được xuất hết hóa
+                đơn GTGT trong ngày nên đảm bảo 100% hàng tại HOOGI là hàng
+                chính hãng có nguồn gốc rõ ràng.
               </li>
             </ul>
           </div>
@@ -1083,7 +1137,13 @@ function InfoTable({ product }) {
   );
 }
 
-function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) {
+function ReviewSection({
+  reviews,
+  productId,
+  user,
+  onWriteReview,
+  onOpenAuth,
+}) {
   const [filter, setFilter] = useState("Tất cả");
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [rating, setRating] = useState(5);
@@ -1153,13 +1213,13 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
       formData.append("account_id", user.account_id);
       formData.append("star", rating);
       formData.append("reviewcontent", comment);
-      
+
       if (images[0]) formData.append("image", images[0].file);
 
       await axios.post(`${API_URL}/api/product-review`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${localStorage.getItem("hogi_user_token") || ""}`,
+          Authorization: `Bearer ${localStorage.getItem("HOOGI_user_token") || ""}`,
         },
       });
 
@@ -1167,7 +1227,7 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
       setComment("");
       setImages([]);
       setRating(5);
-      setShowThankYouPopup(true); 
+      setShowThankYouPopup(true);
     } catch (err) {
       console.error(err);
       alert("Có lỗi xảy ra khi gửi đánh giá.");
@@ -1177,7 +1237,9 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
   return (
     <section className="content-section review-section" id="section-danhgia">
       <div className="section-heading">
-        <h2>Đánh giá <small>({reviews.length})</small></h2>
+        <h2>
+          Đánh giá <small>({reviews.length})</small>
+        </h2>
         <button
           type="button"
           className="outline-button"
@@ -1241,7 +1303,19 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
                 onClick={() => fileInputRef.current?.click()}
               >
                 Thêm ảnh{" "}
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
               </button>
               <input
                 type="file"
@@ -1287,11 +1361,12 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
       {showThankYouPopup && (
         <div className="thankyou-modal-overlay">
           <div className="thankyou-modal">
-            <div className="thankyou-icon-wrapper">
-              ✓
-            </div>
+            <div className="thankyou-icon-wrapper">✓</div>
             <h3>Cảm ơn đánh giá của bạn!</h3>
-            <p>Đánh giá của bạn đã được gửi thành công và sẽ được hiển thị sau khi kiểm duyệt.</p>
+            <p>
+              Đánh giá của bạn đã được gửi thành công và sẽ được hiển thị sau
+              khi kiểm duyệt.
+            </p>
             <button
               type="button"
               className="thankyou-btn"
@@ -1327,7 +1402,10 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
       </div>
       <div className="review-list">
         {paginatedReviews.length === 0 ? (
-          <p className="no-reviews" style={{ padding: "20px", textAlign: "center", color: "#666" }}>
+          <p
+            className="no-reviews"
+            style={{ padding: "20px", textAlign: "center", color: "#666" }}
+          >
             Hiện chưa có đánh giá nào phù hợp.
           </p>
         ) : (
@@ -1358,7 +1436,7 @@ function ReviewSection({ reviews, productId, user, onWriteReview, onOpenAuth }) 
               <img src={imageUrl(review.images)} alt="Review" />
               {review.reply && (
                 <div className="admin-reply">
-                  <b>HooGi</b>
+                  <b>HOOGI</b>
                   <span>{review.reply}</span>
                   <small style={{ color: "#9c9898", fontSize: "12px" }}>
                     {review.replydate
@@ -1442,16 +1520,17 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
         },
         {
           headers: {
-            Authorization: `Bearer ${localStorage.getItem("hogi_user_token") || ""}`,
+            Authorization: `Bearer ${localStorage.getItem("HOOGI_user_token") || ""}`,
           },
-        }
+        },
       );
       setQuestionText("");
       setShowThankYouPopup(true);
     } catch (err) {
       console.error(err);
       setErrorMessage(
-        err?.response?.data?.message || "Có lỗi xảy ra khi gửi câu hỏi. Vui lòng thử lại sau."
+        err?.response?.data?.message ||
+          "Có lỗi xảy ra khi gửi câu hỏi. Vui lòng thử lại sau.",
       );
     }
   };
@@ -1469,10 +1548,7 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
           Hỏi đáp <small>({questions.length})</small>
         </h2>
       </div>
-      <form
-        className="question-form"
-        onSubmit={handleSubmitQuestion}
-      >
+      <form className="question-form" onSubmit={handleSubmitQuestion}>
         <input
           style={{ backgroundColor: "#FFFFFF" }}
           placeholder="Nhập câu hỏi của bạn về sản phẩm..."
@@ -1487,9 +1563,13 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
         </div>
       )}
       {paginatedQuestions.map((item, index) => {
-        const userName = item.account_fullname || item.account_username || "Khách hàng";
+        const userName =
+          item.account_fullname || item.account_username || "Khách hàng";
         return (
-          <article className="question-item" key={item.qa_id || item.id || index}>
+          <article
+            className="question-item"
+            key={item.qa_id || item.id || index}
+          >
             <div className="qa-item-header">
               <div className="qa-avatar">{getInitials(userName)}</div>
               <div className="question-body">
@@ -1513,7 +1593,7 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
 
             {item.answer && (
               <div className="answer-wrapper">
-                <div className="answer-shop-name">HooGi</div>
+                <div className="answer-shop-name">HOOGI</div>
                 <div className="answer-content">{item.answer}</div>
                 <div className="qa-meta">
                   <span className="qa-date">
@@ -1574,7 +1654,8 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
             <div className="thankyou-icon-wrapper">✓</div>
             <h3>Cảm ơn câu hỏi của bạn!</h3>
             <p>
-              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên phản hồi sớm nhất.
+              Câu hỏi của bạn đã được gửi thành công và sẽ được quản trị viên
+              phản hồi sớm nhất.
             </p>
             <button
               type="button"
@@ -1593,17 +1674,23 @@ function QuestionsSection({ questions, productId, user, onOpenAuth }) {
   );
 }
 
-function ProductCarousel({ children, pageSize = 5, tabletPageSize = 3, mobilePageSize = 2 }) {
+function ProductCarousel({
+  children,
+  pageSize = 5,
+  tabletPageSize = 3,
+  mobilePageSize = 2,
+}) {
   const [activePage, setActivePage] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const pauseAutoSlide = useRef(false);
   const items = Children.toArray(children);
 
-  const itemsPerPage = viewportWidth <= 720
-    ? mobilePageSize
-    : viewportWidth <= 1050
-      ? tabletPageSize
-      : pageSize;
+  const itemsPerPage =
+    viewportWidth <= 720
+      ? mobilePageSize
+      : viewportWidth <= 1050
+        ? tabletPageSize
+        : pageSize;
 
   const pages = Array.from(
     { length: Math.ceil(items.length / itemsPerPage) },
@@ -1632,14 +1719,20 @@ function ProductCarousel({ children, pageSize = 5, tabletPageSize = 3, mobilePag
   return (
     <div
       className="suggested-carousel"
-      onMouseEnter={() => { pauseAutoSlide.current = true; }}
-      onMouseLeave={() => { pauseAutoSlide.current = false; }}
+      onMouseEnter={() => {
+        pauseAutoSlide.current = true;
+      }}
+      onMouseLeave={() => {
+        pauseAutoSlide.current = false;
+      }}
     >
       {pages.length > 1 && (
         <button
           type="button"
           className="suggested-carousel-btn suggested-carousel-btn--left"
-          onClick={() => setActivePage((p) => (p - 1 + pages.length) % pages.length)}
+          onClick={() =>
+            setActivePage((p) => (p - 1 + pages.length) % pages.length)
+          }
           aria-label="Sản phẩm trước"
         >
           ‹
@@ -1654,7 +1747,9 @@ function ProductCarousel({ children, pageSize = 5, tabletPageSize = 3, mobilePag
             <div
               className="suggested-carousel-page"
               key={pageIndex}
-              style={{ gridTemplateColumns: `repeat(${itemsPerPage}, minmax(0, 1fr))` }}
+              style={{
+                gridTemplateColumns: `repeat(${itemsPerPage}, minmax(0, 1fr))`,
+              }}
             >
               {pageItems}
             </div>
@@ -1685,11 +1780,21 @@ function SuggestedProducts({ addToCart, products, formatPrice }) {
         {products.map((item) => {
           const price = Number(item.price || 0);
           const priceSale = Number(item.pricesale ?? item.price ?? 0);
-          const discount = price > 0 && priceSale < price ? Math.round((1 - priceSale / price) * 100) : 0;
+          const discount =
+            price > 0 && priceSale < price
+              ? Math.round((1 - priceSale / price) * 100)
+              : 0;
 
           return (
             <article className="suggested-item" key={item.product_id}>
-              <Link to={`/products/${item.alias}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+              <Link
+                to={`/products/${item.alias}`}
+                style={{
+                  textDecoration: "none",
+                  color: "inherit",
+                  display: "block",
+                }}
+              >
                 <div className="suggested-image">
                   <img src={imageUrl(item.imagemain)} alt={item.name} />
                   {discount > 0 && <span>-{discount}%</span>}
@@ -1698,7 +1803,9 @@ function SuggestedProducts({ addToCart, products, formatPrice }) {
                   <strong>{formatPrice(priceSale)}</strong>
                   {price > priceSale && <del>{formatPrice(price)}</del>}
                 </div>
-                <div className="suggested-brand">{item.brandname || "Thương hiệu"}</div>
+                <div className="suggested-brand">
+                  {item.brandname || "Thương hiệu"}
+                </div>
                 <p>{item.name}</p>
               </Link>
               <button
@@ -1737,37 +1844,22 @@ function ProductWidgetList({ title, products, formatPrice }) {
               className="product-widget-item"
             >
               <div className="product-widget-image">
-                <img
-                  src={imageUrl(item.imagemain)}
-                  alt={item.name}
-                />
+                <img src={imageUrl(item.imagemain)} alt={item.name} />
                 {disc > 0 && (
-                  <span className="product-widget-discount">
-                    -{disc}%
-                  </span>
+                  <span className="product-widget-discount">-{disc}%</span>
                 )}
               </div>
               <div className="product-widget-content">
                 <div className="product-widget-price">
-                  <span>
-                    {formatPrice(salePrice)}
-                  </span>
-                  {p > salePrice && (
-                    <del>
-                      {formatPrice(p)}
-                    </del>
-                  )}
+                  <span>{formatPrice(salePrice)}</span>
+                  {p > salePrice && <del>{formatPrice(p)}</del>}
                 </div>
                 <div className="product-widget-brand">
                   {item.brandname || "Thương hiệu"}
                 </div>
-                <p className="product-widget-name">
-                  {item.name}
-                </p>
+                <p className="product-widget-name">{item.name}</p>
                 {disc > 20 && (
-                  <div className="product-widget-gift">
-                    Quà tặng hấp dẫn
-                  </div>
+                  <div className="product-widget-gift">Quà tặng hấp dẫn</div>
                 )}
               </div>
             </Link>
@@ -1788,43 +1880,42 @@ function ClinicServiceWidgetList({ services, formatPrice }) {
       </h3>
       <div className="flex flex-col">
         {services.map((service) => {
-            const price = Number(service.pricesale ?? service.price ?? 0);
-            return (
-              <Link
-                key={service.service_id}
-                to={`/user/clinic-services/${encodeURIComponent(service.alias || service.service_id)}`}
-                className="related-item-vertical"
-              >
-                <div className="related-image-container">
-                  <img
-                    src={imageUrl(service.imagemain)}
-                    alt={service.servicename}
-                  />
-                </div>
-                <div className="related-price">
-                  {formatPrice(price)}
-                </div>
-                <div className="related-name">{service.servicename}</div>
-                <div className="related-metrics-row">
-                  <span className="related-star-badge">
-                    ★ {service.star || "5.0"} ({service.reviewcount || 0})
-                  </span>
-                  <span className="related-sales">
-                    🛒{" "}
-                    {service.bookingcount
-                      ? Number(service.bookingcount).toLocaleString("vi-VN")
-                      : "234.5k"}{" "}
-                    người mua
-                  </span>
-                </div>
-                <div className="related-duration">
-                  ⏱ {service.sessions || "1 Lần"} | {service.duration || "54 phút"}
-                </div>
-              </Link>
-            );
+          const price = Number(service.pricesale ?? service.price ?? 0);
+          return (
+            <Link
+              key={service.service_id}
+              to={`/user/clinic-services/${encodeURIComponent(service.alias || service.service_id)}`}
+              className="related-item-vertical"
+            >
+              <div className="related-image-container">
+                <img
+                  src={imageUrl(service.imagemain)}
+                  alt={service.servicename}
+                />
+              </div>
+              <div className="related-price">{formatPrice(price)}</div>
+              <div className="related-name">{service.servicename}</div>
+              <div className="related-metrics-row">
+                <span className="related-star-badge">
+                  ★ {service.star || "5.0"} ({service.reviewcount || 0})
+                </span>
+                <span className="related-sales">
+                  🛒{" "}
+                  {service.bookingcount
+                    ? Number(service.bookingcount).toLocaleString("vi-VN")
+                    : "234.5k"}{" "}
+                  người mua
+                </span>
+              </div>
+              <div className="related-duration">
+                ⏱ {service.sessions || "1 Lần"} |{" "}
+                {service.duration || "54 phút"}
+              </div>
+            </Link>
+          );
         })}
       </div>
-      
+
       <span className="text-xs text-gray-500 hover:text-[#006838] cursor-pointer text-center block pt-1 font-medium">
         Xem thêm
       </span>

@@ -50,14 +50,14 @@ export default function ChatbotWidget() {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
-    let sid = localStorage.getItem("hogi_chat_session_id");
+    let sid = localStorage.getItem("HOOGI_chat_session_id");
     if (!sid) {
       sid = "session_" + Math.random().toString(36).substring(2, 15);
-      localStorage.setItem("hogi_chat_session_id", sid);
+      localStorage.setItem("HOOGI_chat_session_id", sid);
     }
     setSessionId(sid);
     try {
-      const u = Cookies.get("hogi_user") || localStorage.getItem("hogi_user");
+      const u = Cookies.get("HOOGI_user") || localStorage.getItem("HOOGI_user");
       if (u) {
         const parsed = JSON.parse(u);
         if (parsed?.account_id) setCustomerId(Number(parsed.account_id));
@@ -74,7 +74,7 @@ export default function ChatbotWidget() {
   const toggleChat = () => setIsOpen(!isOpen);
   const handleClearChat = () => {
     const sid = "session_" + Math.random().toString(36).substring(2, 15);
-    localStorage.setItem("hogi_chat_session_id", sid);
+    localStorage.setItem("HOOGI_chat_session_id", sid);
     setSessionId(sid);
     setMessages([
       {
@@ -146,7 +146,7 @@ export default function ChatbotWidget() {
     <>
       {!isOpen && (
         <button
-          className="hogi-chatbot-fab"
+          className="HOOGI-chatbot-fab"
           onClick={toggleChat}
           aria-label="Chatbot"
           title="Trợ lý AI HOOGI"
@@ -162,10 +162,10 @@ export default function ChatbotWidget() {
       )}
 
       {isOpen && (
-        <div className="hogi-chatbot-window">
-          <div className="hogi-chatbot-header">
-            <div className="hogi-chatbot-title-area">
-              <div className="hogi-chatbot-avatar">
+        <div className="HOOGI-chatbot-window">
+          <div className="HOOGI-chatbot-header">
+            <div className="HOOGI-chatbot-title-area">
+              <div className="HOOGI-chatbot-avatar">
                 <img
                   width="24"
                   height="24"
@@ -173,17 +173,17 @@ export default function ChatbotWidget() {
                   alt="ai-robot--v7"
                 />
               </div>
-              <div className="hogi-chatbot-title-info">
+              <div className="HOOGI-chatbot-title-info">
                 <h4>Trợ lý HOOGI</h4>
-                <div className="hogi-chatbot-status">
-                  <span className="hogi-status-dot"></span>
+                <div className="HOOGI-chatbot-status">
+                  <span className="HOOGI-status-dot"></span>
                   <span>Đang hoạt động</span>
                 </div>
               </div>
             </div>
-            <div className="hogi-chatbot-actions">
+            <div className="HOOGI-chatbot-actions">
               <button
-                className="hogi-chatbot-action-btn"
+                className="HOOGI-chatbot-action-btn"
                 onClick={handleClearChat}
                 title="Làm mới"
               >
@@ -195,7 +195,7 @@ export default function ChatbotWidget() {
                 />
               </button>
               <button
-                className="hogi-chatbot-action-btn"
+                className="HOOGI-chatbot-action-btn"
                 onClick={toggleChat}
                 title="Đóng"
               >
@@ -204,11 +204,11 @@ export default function ChatbotWidget() {
             </div>
           </div>
 
-          <div className="hogi-chatbot-quick-replies">
+          <div className="HOOGI-chatbot-quick-replies">
             {quickChips.map((c, i) => (
               <button
                 key={i}
-                className="hogi-quick-chip"
+                className="HOOGI-quick-chip"
                 onClick={() => sendMessage(c)}
                 type="button"
               >
@@ -217,14 +217,14 @@ export default function ChatbotWidget() {
             ))}
           </div>
 
-          <div className="hogi-chatbot-body">
+          <div className="HOOGI-chatbot-body">
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`hogi-chat-msg ${m.sender === "user" ? "user" : "bot"}`}
+                className={`HOOGI-chat-msg ${m.sender === "user" ? "user" : "bot"}`}
               >
                 {m.sender === "bot" && (
-                  <div className="hogi-msg-avatar">
+                  <div className="HOOGI-msg-avatar">
                     <img
                       width="18"
                       height="18"
@@ -234,23 +234,23 @@ export default function ChatbotWidget() {
                   </div>
                 )}
                 <div>
-                  <div className="hogi-msg-bubble">
+                  <div className="HOOGI-msg-bubble">
                     {m.sender === "bot" ? (
                       <ReactMarkdown>{m.text}</ReactMarkdown>
                     ) : (
                       m.text
                     )}
                   </div>
-                  <span className="hogi-msg-time">{m.time}</span>
+                  <span className="HOOGI-msg-time">{m.time}</span>
                 </div>
               </div>
             ))}
 
             {isLoading && (
-              <div className="hogi-chat-msg bot">
-                <div className="hogi-msg-avatar">AI</div>
-                <div className="hogi-msg-bubble">
-                  <div className="hogi-typing-indicator">
+              <div className="HOOGI-chat-msg bot">
+                <div className="HOOGI-msg-avatar">AI</div>
+                <div className="HOOGI-msg-bubble">
+                  <div className="HOOGI-typing-indicator">
                     <span></span>
                     <span></span>
                     <span></span>
@@ -261,10 +261,10 @@ export default function ChatbotWidget() {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="hogi-chatbot-footer">
+          <div className="HOOGI-chatbot-footer">
             <input
               type="text"
-              className="hogi-chatbot-input"
+              className="HOOGI-chatbot-input"
               placeholder="Nhập tin nhắn..."
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
@@ -276,7 +276,7 @@ export default function ChatbotWidget() {
               disabled={isLoading}
             />
             <button
-              className="hogi-chatbot-send-btn"
+              className="HOOGI-chatbot-send-btn"
               onClick={() => sendMessage()}
               disabled={isLoading || !inputValue.trim()}
               aria-label="Gửi"

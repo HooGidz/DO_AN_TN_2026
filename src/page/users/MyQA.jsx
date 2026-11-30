@@ -10,7 +10,7 @@ const API_URL = (
 const getToken = () =>
   Cookies.get("userToken") ||
   localStorage.getItem("userToken") ||
-  localStorage.getItem("hogi_user_token") ||
+  localStorage.getItem("HOOGI_user_token") ||
   "";
 
 export default function MyQA() {

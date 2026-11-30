@@ -19,6 +19,10 @@ const isReturnedStatus = (status) =>
   ["hoan hang", "da hoan hang", "returned", "return"].includes(
     normalizeStatus(status),
   );
+const canCreateShipment = (status) =>
+  ["dang chuan bi hang", "dang xu ly", "dang dong goi", "processing"].includes(
+    normalizeStatus(status),
+  );
 const canPrintInvoice = (status) =>
   [
     "dang chuan bi hang",
@@ -95,6 +99,9 @@ export default function OrderManagement() {
   const [nextStatus, setNextStatus] = useState("");
   const [description, setDescription] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
+  const [shipmentModalOpen, setShipmentModalOpen] = useState(false);
+  const [creatingShipment, setCreatingShipment] = useState(false);
+  const [shipmentError, setShipmentError] = useState("");
   const [editingOrder, setEditingOrder] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -251,7 +258,7 @@ export default function OrderManagement() {
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Hóa đơn #${escapeHtml(order.order_id)} - HoGi Cosmetic</title>
+          <title>Hóa đơn #${escapeHtml(order.order_id)} - HOOGI Cosmetic</title>
 
           <style>
             @page {
@@ -943,7 +950,7 @@ export default function OrderManagement() {
                   <div class="brand-logo">HG</div>
 
                   <div>
-                    <h2 class="brand-name">HoGi Cosmetic</h2>
+                    <h2 class="brand-name">HOOGI Cosmetic</h2>
                     <p class="brand-subtitle">Beauty • Care • Confidence</p>
                   </div>
                 </div>
@@ -1097,7 +1104,7 @@ export default function OrderManagement() {
             <footer class="invoice-footer">
 
               <p class="thank-you">
-                Cảm ơn quý khách đã tin tưởng HoGi Cosmetic!
+                Cảm ơn quý khách đã tin tưởng HOOGI Cosmetic!
               </p>
 
               <p class="footer-text">
@@ -1107,7 +1114,7 @@ export default function OrderManagement() {
               <p class="footer-policy">
                 Vui lòng kiểm tra sản phẩm và thông tin đơn hàng trước khi rời khỏi cửa hàng.
                 <br>
-                Hóa đơn này được tạo tự động từ hệ thống HoGi Cosmetic.
+                Hóa đơn này được tạo tự động từ hệ thống HOOGI Cosmetic.
               </p>
 
             </footer>
@@ -1161,6 +1168,42 @@ export default function OrderManagement() {
       setError(requestError.message);
     } finally {
       setSavingStatus(false);
+    }
+  };
+
+  const createShipment = async () => {
+    if (!selected || creatingShipment) return;
+    const orderId = selected.order.order_id;
+    setCreatingShipment(true);
+    setShipmentError("");
+    setError("");
+    setNotice("");
+    try {
+      const response = await authFetch(
+        `${API_URL}/api/inventory/orders/${orderId}/ship`,
+        { method: "POST" },
+      );
+      const result = await readResponse(
+        response,
+        "Không thể tạo phiếu xuất cho đơn hàng",
+      );
+      setShipmentModalOpen(false);
+      setNotice(
+        result.message || "Đã tạo phiếu xuất và chuyển đơn hàng sang giao hàng",
+      );
+      setOrders((current) =>
+        current.map((order) =>
+          order.order_id === orderId
+            ? { ...order, status_name: "Đang giao hàng" }
+            : order,
+        ),
+      );
+      setRefreshVersion((current) => current + 1);
+      await openOrder(orderId);
+    } catch (requestError) {
+      setShipmentError(requestError.message);
+    } finally {
+      setCreatingShipment(false);
     }
   };
 
@@ -1398,7 +1441,10 @@ export default function OrderManagement() {
                     type="button"
                     className="btn-close"
                     aria-label="Đóng"
-                    onClick={() => setSelected(null)}
+                    onClick={() => {
+                      setShipmentModalOpen(false);
+                      setSelected(null);
+                    }}
                   ></button>
                 </div>
                 <div className="modal-body">
@@ -1812,7 +1858,20 @@ export default function OrderManagement() {
                           />
                         </div>
                       </div>
-                      <div className="d-flex justify-content-end mt-3">
+                      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+                        {canCreateShipment(selected.order.status_name) && (
+                          <button
+                            type="button"
+                            className="btn btn-success"
+                            onClick={() => {
+                              setShipmentError("");
+                              setShipmentModalOpen(true);
+                            }}
+                          >
+                            <i className="bx bx-package me-1"></i>
+                            Tạo phiếu xuất &amp; giao hàng
+                          </button>
+                        )}
                         <button
                           type="submit"
                           className="btn btn-primary"
@@ -1840,9 +1899,107 @@ export default function OrderManagement() {
           </div>
           <div
             className="modal-backdrop fade show"
-            onClick={() => setSelected(null)}
+            onClick={() => {
+              setShipmentModalOpen(false);
+              setSelected(null);
+            }}
           ></div>
         </>
+      )}
+      {shipmentModalOpen && selected && (
+        <div
+          className="shipment-confirm-overlay"
+          onClick={() => {
+            if (!creatingShipment) setShipmentModalOpen(false);
+          }}
+        >
+          <section
+            className="shipment-confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shipment-confirm-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="shipment-confirm-header">
+              <h5 id="shipment-confirm-title" className="mb-0">
+                Xác nhận xuất kho đơn hàng #{selected.order.order_id}
+              </h5>
+              <button
+                type="button"
+                className="btn-close"
+                aria-label="Đóng"
+                disabled={creatingShipment}
+                onClick={() => setShipmentModalOpen(false)}
+              ></button>
+            </header>
+            <div className="shipment-confirm-body">
+              <div className="shipment-confirm-info">
+                <div>
+                  <strong>Người nhận</strong>
+                  <span>{selected.order.customername || "—"}</span>
+                </div>
+                <div>
+                  <strong>Số điện thoại</strong>
+                  <span>{selected.order.phone || "—"}</span>
+                </div>
+                <div className="shipment-confirm-address">
+                  <strong>Địa chỉ giao hàng</strong>
+                  <span>{selected.order.address || "—"}</span>
+                </div>
+                <div className="shipment-confirm-address">
+                  <strong>Kho xuất</strong>
+                  <span>Kho tồn sản phẩm hiện tại (tồn kho tập trung)</span>
+                </div>
+              </div>
+              <div className="table-responsive">
+                <table className="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Sản phẩm</th>
+                      <th className="text-end">Số lượng xuất</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selected.details.map((detail) => (
+                      <tr key={detail.orderdetail_id}>
+                        <td>{detail.product_name}</td>
+                        <td className="text-end">{detail.quantity}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="shipment-confirm-note mb-0">
+                Khi xác nhận, hệ thống sẽ kiểm tra tồn kho, tạo phiếu xuất hoàn
+                tất, trừ tồn kho và chuyển đơn hàng sang trạng thái Đang giao
+                hàng.
+              </p>
+              {shipmentError && (
+                <div className="alert alert-danger mb-0" role="alert">
+                  {shipmentError}
+                </div>
+              )}
+            </div>
+            <footer className="shipment-confirm-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={creatingShipment}
+                onClick={() => setShipmentModalOpen(false)}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="btn btn-success"
+                disabled={creatingShipment || !selected.details.length}
+                onClick={createShipment}
+              >
+                {creatingShipment ? "Đang xuất kho..." : "Xác nhận xuất kho"}
+              </button>
+            </footer>
+          </section>
+        </div>
       )}
     </div>
   );
