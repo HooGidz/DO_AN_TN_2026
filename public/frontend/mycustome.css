@@ -1,4 +1,4 @@
-﻿/********************************
+/********************************
 ** User authentication modal **
 ***************************** */
 .auth-dropdown-wrapper {
@@ -14924,4 +14924,9 @@ div[class*="service-inline-38"] {
   color: #495057;
   cursor: default;
   opacity: 1;
+}
+
+.invoice-modal .address-form .form-group input:not([type="radio"]):not([type="checkbox"]),
+.invoice-modal .address-form .form-group textarea {
+  background-color: #f3f4f6 !important;
 }

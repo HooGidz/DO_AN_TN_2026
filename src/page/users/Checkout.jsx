@@ -26,7 +26,7 @@ const getAddressField = (address, primary, fallback) =>
   String(address[primary] ?? address[fallback] ?? "");
 
 export default function CheckoutPage() {
-  const { cartItems, totalCount, totalPrice, clearCart } = useCart();
+  const { cartItems, totalCount, totalPrice, clearCart, user } = useCart();
   const navigate = useNavigate();
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
@@ -678,7 +678,7 @@ export default function CheckoutPage() {
           onClose={() => setIsInvoiceModalOpen(false)}
           onSave={(data) => setInvoiceData(data)}
           initialData={invoiceData}
-          userEmail="hoangdinhgiap04@gmail.com"
+          userEmail={user?.email || ""}
           shippingAddress={
             selectedAddress
               ? [

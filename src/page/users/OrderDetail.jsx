@@ -40,7 +40,7 @@ export default function OrderDetailPage() {
   const { order_id } = useParams();
   console.log("OrderDetailPage: order_id =", order_id);
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, user } = useCart();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -492,7 +492,7 @@ export default function OrderDetailPage() {
               onClose={() => setIsInvoiceModalOpen(false)}
               onSave={handleSaveInvoice}
               initialData={invoiceData}
-              userEmail={order.email || ""}
+              userEmail={user?.email || order.email || ""}
               shippingAddress={order.address || ""}
             />
           )}

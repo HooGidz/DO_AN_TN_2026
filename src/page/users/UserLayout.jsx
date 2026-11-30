@@ -672,9 +672,9 @@ function UserHeader({
             </a>
           ))}
           <span>
-            <a href="#hi" style={{ fontWeight: "400", paddingRight: "3px" }}>
+            {/* <a href="#hi" style={{ fontWeight: "400", paddingRight: "3px" }}>
               Tải ứng dụng |
-            </a>
+            </a> */}
             <img
               width="20"
               height="16"

@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
 import { authFetch } from "../apiFetch";
 import { PageSizeSelector, PaginationFooter } from "../AdminPagination";
+import {
+  getOrderStatusBadgeClass,
+  normalizeOrderStatus,
+} from "../orderStatus";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const formatMoney = (value) =>
   `${Number(value || 0).toLocaleString("vi-VN")} đ`;
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("vi-VN") : "—";
-const normalizeStatus = (status) =>
-  String(status || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d");
+const normalizeStatus = normalizeOrderStatus;
 const isCancelledStatus = (status) =>
   ["da huy", "canceled", "cancelled"].includes(normalizeStatus(status));
 const isReturnedStatus = (status) =>
@@ -50,30 +49,7 @@ const escapeHtml = (value) =>
         character
       ],
   );
-const statusClass = (status) => {
-  const normalized = normalizeStatus(status);
-  if (["hoan thanh", "completed"].includes(normalized))
-    return "bg-label-success";
-  if (["da huy", "canceled", "cancelled"].includes(normalized))
-    return "bg-label-danger";
-  if (
-    ["dang giao hang", "hoan hang", "da hoan hang", "returned"].includes(
-      normalized,
-    )
-  )
-    return "bg-label-info";
-  if (
-    [
-      "da xac nhan",
-      "dang chuan bi hang",
-      "dang xu ly",
-      "dang dong goi",
-      "processing",
-    ].includes(normalized)
-  )
-    return "bg-label-primary";
-  return "bg-label-warning";
-};
+const statusClass = getOrderStatusBadgeClass;
 
 async function readResponse(response, fallback) {
   const result = await response.json().catch(() => null);

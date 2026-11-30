@@ -40,7 +40,9 @@ const getDashboard = async (req, res) => {
 		const customerColumn = orderColumns.has('customername') ? 'customername' : "'Khách hàng'";
 		const phoneColumn = orderColumns.has('phone') ? 'phone' : 'NULL::text';
 		const amount = totalColumn ? `COALESCE(order_row.${totalColumn}, 0)::numeric` : '0::numeric';
-		const status = statusColumn ? `COALESCE(order_row.${statusColumn}::text, 'Chưa cập nhật')` : "'Chưa cập nhật'";
+		const status = statusColumn
+			? `COALESCE(current_status.name, order_row.${statusColumn}::text, 'Chưa cập nhật')`
+			: `COALESCE(current_status.name, 'Chưa cập nhật')`;
 
 		const [summary, revenueByDay, categoryStats, inventoryStats, inventoryValue, stagnantProducts, topProducts, latestOrders, topCustomers] = await Promise.all([
 			pool.query(
@@ -80,7 +82,15 @@ const getDashboard = async (req, res) => {
 			),
 			pool.query(
 				`SELECT order_row.order_id, ${customerColumn}::text AS customername, order_row.createddate, ${status} AS status_name
-				 FROM tbl_order order_row ORDER BY order_row.createddate DESC NULLS LAST, order_row.order_id DESC LIMIT 5`
+				 FROM tbl_order order_row
+				 LEFT JOIN LATERAL (
+					SELECT status.name
+					FROM tbl_orderstatus status
+					WHERE status.order_id = order_row.order_id
+					ORDER BY status.statusdate DESC NULLS LAST, status.orderstatus_id DESC
+					LIMIT 1
+				 ) current_status ON true
+				 ORDER BY order_row.createddate DESC NULLS LAST, order_row.order_id DESC LIMIT 5`
 			),
 			pool.query(
 				`SELECT ${customerColumn}::text AS fullname, ${phoneColumn}::text AS phone, COUNT(*)::integer AS order_count, COALESCE(SUM(${amount}), 0) AS total_spend

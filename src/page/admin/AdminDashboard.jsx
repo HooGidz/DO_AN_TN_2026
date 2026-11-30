@@ -12,6 +12,7 @@ import {
 } from 'chart.js';
 import { Line, Doughnut, Pie } from 'react-chartjs-2';
 import { authFetch } from './apiFetch';
+import { getOrderStatusBadgeClass } from './orderStatus';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const formatMoney = (value) => Number(value || 0).toLocaleString('vi-VN');
@@ -377,7 +378,7 @@ export default function AdminDashboard() {
                       <h6 className="mb-0 fw-bold">#DH{order.order_id} - {order.customername}</h6>
                       <small className="text-muted">{formatDateTime(order.createddate)}</small>
                     </div>
-                    <span className="badge bg-warning text-dark rounded-pill">{order.status_name}</span>
+                    <span className={`badge ${getOrderStatusBadgeClass(order.status_name)} rounded-pill`}>{order.status_name}</span>
                   </div>
                 ))}
               </div>
