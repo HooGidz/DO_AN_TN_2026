@@ -43,8 +43,7 @@ function validateImageFile(file) {
 function getRequestErrorMessage(error) {
   const status = error.response?.status;
   const detail = error.response?.data?.detail;
-  const serverMessage =
-    typeof detail === "string" ? detail : detail?.message;
+  const serverMessage = typeof detail === "string" ? detail : detail?.message;
 
   if (status === 413) return "Dung lượng ảnh vượt quá giới hạn 5MB.";
   if (status === 400) {
@@ -61,9 +60,7 @@ function getRequestErrorMessage(error) {
     return "Yêu cầu phân tích đã hết thời gian chờ. Vui lòng thử lại.";
   }
   return (
-    serverMessage ||
-    error.message ||
-    "Không thể kết nối tới AI Face Service."
+    serverMessage || error.message || "Không thể kết nối tới AI Face Service."
   );
 }
 
@@ -90,7 +87,7 @@ export default function AiFaceAnalysis() {
   const [capturedFrame, setCapturedFrame] = useState(null);
 
   const API_BASE = (
-    import.meta.env.VITE_AI_FACE_API_URL || "http://localhost:8000"
+    import.meta.env.VITE_AI_FACE_API_URL || "http://localhost:8001"
   ).replace(/\/+$/, "");
 
   const regionsList = [
@@ -471,11 +468,7 @@ export default function AiFaceAnalysis() {
   };
 
   const captureLiveFrame = () => {
-    if (
-      analysisRequestRef.current ||
-      !videoRef.current ||
-      !streamActive
-    ) {
+    if (analysisRequestRef.current || !videoRef.current || !streamActive) {
       return;
     }
     const video = videoRef.current;
@@ -1195,9 +1188,11 @@ export default function AiFaceAnalysis() {
                 </strong>
                 {skinAnalysisResult.quality.warnings?.length > 0 && (
                   <ul style={{ margin: "8px 0 0", paddingLeft: "20px" }}>
-                    {skinAnalysisResult.quality.warnings.map((warning, index) => (
-                      <li key={`${warning}-${index}`}>{warning}</li>
-                    ))}
+                    {skinAnalysisResult.quality.warnings.map(
+                      (warning, index) => (
+                        <li key={`${warning}-${index}`}>{warning}</li>
+                      ),
+                    )}
                   </ul>
                 )}
               </div>
@@ -1269,8 +1264,8 @@ export default function AiFaceAnalysis() {
               </div>
             )}
 
-            {skinAnalysisResult.skin_attributes?.top_concern_attributes?.length >
-              0 && (
+            {skinAnalysisResult.skin_attributes?.top_concern_attributes
+              ?.length > 0 && (
               <div>
                 <h3 style={{ margin: "0 0 10px", color: "#334155" }}>
                   Thuộc tính cần chú ý
@@ -1349,19 +1344,23 @@ export default function AiFaceAnalysis() {
                   Khuyến nghị
                 </h3>
                 <ul style={{ margin: 0, paddingLeft: "22px", lineHeight: 1.7 }}>
-                  {skinAnalysisResult.recommendations.map((recommendation, index) => (
-                    <li key={`${recommendation}-${index}`}>{recommendation}</li>
-                  ))}
+                  {skinAnalysisResult.recommendations.map(
+                    (recommendation, index) => (
+                      <li key={`${recommendation}-${index}`}>
+                        {recommendation}
+                      </li>
+                    ),
+                  )}
                 </ul>
               </div>
             )}
 
             {skinAnalysisResult.warnings?.length > 0 && (
               <div>
-                <h3 style={{ margin: "0 0 8px", color: "#92400e" }}>
-                  Lưu ý
-                </h3>
-                <ul style={{ margin: 0, paddingLeft: "22px", color: "#92400e" }}>
+                <h3 style={{ margin: "0 0 8px", color: "#92400e" }}>Lưu ý</h3>
+                <ul
+                  style={{ margin: 0, paddingLeft: "22px", color: "#92400e" }}
+                >
                   {skinAnalysisResult.warnings.map((warning, index) => (
                     <li key={`${warning}-${index}`}>{warning}</li>
                   ))}
@@ -1555,8 +1554,7 @@ export default function AiFaceAnalysis() {
                   };
                   const regionImage = Array.isArray(acneResult.region_images)
                     ? acneResult.region_images.find(
-                        (item) =>
-                          normalizeRegionName(item.name) === reg.key,
+                        (item) => normalizeRegionName(item.name) === reg.key,
                       )
                     : null;
                   return (

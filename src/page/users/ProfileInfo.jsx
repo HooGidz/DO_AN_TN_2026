@@ -3,9 +3,121 @@ import { Link } from "react-router-dom";
 import Cookies from "js-cookie";
 import AccountSidebar from "../../component/AccountSidebar";
 import { clearUserAuth, getUserToken } from "../../utils/auth";
+import { changePassword } from "../../utils/changePassword";
 
 import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
+
+function ChangePasswordModal({ onClose, onSubmit, onClearError, submitting, serverError }) {
+  const [formData, setFormData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [visiblePasswords, setVisiblePasswords] = useState({});
+  const [validationError, setValidationError] = useState("");
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const { currentPassword, newPassword, confirmPassword } = formData;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setValidationError("Vui lòng nhập đầy đủ các trường.");
+      return;
+    }
+    if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) ||
+      !/[a-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setValidationError("Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.");
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setValidationError("Mật khẩu mới không được trùng với mật khẩu hiện tại.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setValidationError("Xác nhận mật khẩu mới không khớp.");
+      return;
+    }
+
+    setValidationError("");
+    onSubmit(formData);
+  };
+
+  const fields = [
+    { name: "currentPassword", label: "Mật khẩu hiện tại" },
+    { name: "newPassword", label: "Mật khẩu mới" },
+    { name: "confirmPassword", label: "Xác nhận mật khẩu mới" },
+  ];
+
+  return (
+    <div
+      className="change-password-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !submitting) onClose();
+      }}
+    >
+      <section
+        className="change-password-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="change-password-title"
+      >
+        <div className="change-password-modal-header">
+          <h2 id="change-password-title">Đổi mật khẩu</h2>
+          <button type="button" className="change-password-close" onClick={onClose} disabled={submitting} aria-label="Đóng">
+            &times;
+          </button>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="change-password-fields">
+            {fields.map(({ name, label }) => (
+              <label className="change-password-field" htmlFor={`change-password-${name}`} key={name}>
+                <span>{label}</span>
+                <div className="change-password-input-wrap">
+                  <input
+                    id={`change-password-${name}`}
+                    type={visiblePasswords[name] ? "text" : "password"}
+                    value={formData[name]}
+                    onChange={(event) => {
+                      setFormData((current) => ({ ...current, [name]: event.target.value }));
+                      setValidationError("");
+                      onClearError();
+                    }}
+                    autoComplete={name === "currentPassword" ? "current-password" : "new-password"}
+                    required
+                    disabled={submitting}
+                  />
+                  <button
+                    type="button"
+                    className="change-password-visibility"
+                    onClick={() => setVisiblePasswords((current) => ({ ...current, [name]: !current[name] }))}
+                    aria-label={visiblePasswords[name] ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`}
+                    disabled={submitting}
+                  >
+                    {visiblePasswords[name] ? (
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A11 11 0 0121 12a11 11 0 01-3.1 4.2M6.2 6.2A11 11 0 003 12a11 11 0 005.4 5.8" /></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                    )}
+                  </button>
+                </div>
+              </label>
+            ))}
+          </div>
+          {(validationError || serverError) && (
+            <p className="change-password-error" role="alert">{validationError || serverError}</p>
+          )}
+          <div className="change-password-actions">
+            <button type="button" className="change-password-cancel" onClick={onClose} disabled={submitting}>Hủy</button>
+            <button type="submit" className="change-password-submit" disabled={submitting}>
+              {submitting ? "Đang lưu..." : "Lưu thay đổi"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
 
 export default function ProfileInfoPage() {
   const [user, setUser] = useState({
@@ -48,6 +160,9 @@ export default function ProfileInfoPage() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [changePasswordError, setChangePasswordError] = useState("");
   const fileInputRef = useRef(null);
   const [avatarFile, setAvatarFile] = useState(null);
 
@@ -237,6 +352,22 @@ export default function ProfileInfoPage() {
       setErrorMessage(err.message || "Không thể cập nhật số điện thoại");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleChangePassword = async (passwordData) => {
+    setIsChangingPassword(true);
+    setChangePasswordError("");
+    try {
+      await changePassword(passwordData);
+      setIsChangePasswordOpen(false);
+      setToastMessage("Cập nhật mật khẩu thành công!");
+      setTimeout(() => setToastMessage(""), 3000);
+    } catch (err) {
+      console.error("Failed to change password:", err);
+      setChangePasswordError(err.message || "Không thể cập nhật mật khẩu");
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -453,7 +584,16 @@ export default function ProfileInfoPage() {
                     </span>
                     <span className="profile-detail-value">Đổi mật khẩu</span>
                   </div>
-                  <button className="profile-action-pill">Cập nhật</button>
+                  <button
+                    type="button"
+                    className="profile-action-pill"
+                    onClick={() => {
+                      setChangePasswordError("");
+                      setIsChangePasswordOpen(true);
+                    }}
+                  >
+                    Cập nhật
+                  </button>
                 </div>
               </div>
 
@@ -486,6 +626,20 @@ export default function ProfileInfoPage() {
       <div className="account-card" style={{ marginTop: '20px' }}>
         <RecentlyViewedProducts />
       </div>
+      {isChangePasswordOpen && (
+        <ChangePasswordModal
+          onClose={() => {
+            if (!isChangingPassword) {
+              setIsChangePasswordOpen(false);
+              setChangePasswordError("");
+            }
+          }}
+          onSubmit={handleChangePassword}
+          onClearError={() => setChangePasswordError("")}
+          submitting={isChangingPassword}
+          serverError={changePasswordError}
+        />
+      )}
     </div>
   );
 }

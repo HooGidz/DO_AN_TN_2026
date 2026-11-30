@@ -11,7 +11,7 @@ from agents import executor as executor_module
 from agents.input_processor import InputProcessor
 from agents.intent_classifier import IntentClassifier, extract_entities
 from agents.orchestrator import Orchestrator
-from agents.response_generator import ResponseGenerator
+from agents.response_generator import ResponseGenerator, call_llm_with_fallback
 from memory.chat_history import chat_memory
 import main as main_module
 from tools import backend_client as backend_client_module
@@ -254,6 +254,41 @@ class AgentLogicTests(unittest.TestCase):
         self.assertIn("Kem Chống Nắng Kiềm Dầu", reply)
         self.assertIn("Kem Chống Nắng Cho Da Dầu", reply)
         self.assertIn("- ", reply)
+
+    def test_catalog_response_uses_found_products_when_groq_is_unavailable(self):
+        products = [
+            {"name": "Kem Chống Nắng Kiềm Dầu"},
+            {"name": "Kem Chống Nắng Cho Da Dầu"},
+        ]
+        with patch(
+            "agents.response_generator.call_llm_with_fallback",
+            new_callable=AsyncMock,
+            return_value="",
+        ):
+            reply, _ = asyncio.run(
+                ResponseGenerator().generate(
+                    intent="PRODUCT.SEARCH",
+                    plan={"response_mode": "catalog"},
+                    execution_result={
+                        "status": "success",
+                        "data": products,
+                        "product_type": "kem chống nắng",
+                        "attributes": ["da dầu"],
+                    },
+                    message="tìm kem chống nắng cho da dầu",
+                    history=[],
+                )
+            )
+
+        self.assertIn("Kem Chống Nắng Kiềm Dầu", reply)
+        self.assertIn("Kem Chống Nắng Cho Da Dầu", reply)
+        self.assertNotIn("đang bận xử lý", reply)
+
+    def test_llm_failure_returns_empty_for_local_fallback(self):
+        with patch.dict(os.environ, {"GROQ_API_KEY": ""}):
+            reply = asyncio.run(call_llm_with_fallback("system", "hello"))
+
+        self.assertEqual(reply, "")
 
     def test_order_request_uses_authenticated_backend_route(self):
         response_data = {"success": True, "order": {"id": "8"}}

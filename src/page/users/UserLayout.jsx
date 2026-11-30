@@ -10,6 +10,22 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+const getMenuHref = (menu) => {
+  const alias = String(menu.alias || "")
+    .trim()
+    .replace(/^\/+/, "");
+  if (!alias) return `#${menu.menu_id || menu.Menu_ID}`;
+  if (
+    alias === "thuong-hieu" ||
+    alias === "clinic-spa" ||
+    alias === "ai-phan-tich-da"
+  ) {
+    return `/user/${alias}`;
+  }
+  if (alias.startsWith("user/")) return `/${alias}`;
+  return `/user/categories/${alias}`;
+};
+
 function AuthDropdown({ user, onOpenAuth, onOpenRegister, onLogout }) {
   const navigate = useNavigate();
 
@@ -266,7 +282,9 @@ function UserHeader({
     setLoadingSuggest(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`${API_URL}/api/search/global?q=${encodeURIComponent(query)}`);
+        const res = await fetch(
+          `${API_URL}/api/search/global?q=${encodeURIComponent(query)}`,
+        );
         if (res.ok) {
           const data = await res.json();
           setSuggestions(data); // Expecting the full search result object
@@ -301,42 +319,46 @@ function UserHeader({
     if (!query) return;
 
     setIsSuggestOpen(false);
-    
+
     // Call API to get "primaryType"
     try {
-      const res = await fetch(`${API_URL}/api/search/global?q=${encodeURIComponent(query)}`);
+      const res = await fetch(
+        `${API_URL}/api/search/global?q=${encodeURIComponent(query)}`,
+      );
       const data = await res.json();
-      
+
       if (data.success) {
-        if (data.primaryType === 'brand' && data.matchedBrand) {
-          navigate('/user/brands/' + (data.matchedBrand.slug || slugify(data.matchedBrand.brandname)));
-        } else if (data.primaryType === 'service') {
-          navigate('/user/clinic-services?q=' + encodeURIComponent(query));
+        if (data.primaryType === "brand" && data.matchedBrand) {
+          navigate(
+            "/user/brands/" +
+              (data.matchedBrand.slug || slugify(data.matchedBrand.brandname)),
+          );
+        } else if (data.primaryType === "service") {
+          navigate("/user/clinic-services?q=" + encodeURIComponent(query));
         } else {
-          navigate('/products?q=' + encodeURIComponent(query));
+          navigate("/products?q=" + encodeURIComponent(query));
         }
       } else {
-        navigate('/products?q=' + encodeURIComponent(query));
+        navigate("/products?q=" + encodeURIComponent(query));
       }
     } catch (err) {
       console.error("Smart router error:", err);
-      navigate('/products?q=' + encodeURIComponent(query));
+      navigate("/products?q=" + encodeURIComponent(query));
     }
   };
 
   const handleSuggestionClick = (item, type) => {
     setIsSuggestOpen(false);
     setSearchQuery("");
-    if (type === 'service') {
-        navigate(`/user/clinic-services/${item.alias || item.service_id}`);
-    } else if (type === 'brand') {
-        navigate(`/user/brands/${item.slug}`);
+    if (type === "service") {
+      navigate(`/user/clinic-services/${item.alias || item.service_id}`);
+    } else if (type === "brand") {
+      navigate(`/user/brands/${item.slug}`);
     } else {
-        // Product
-        navigate(`/product/${item.product_id}`);
+      // Product
+      navigate(`/product/${item.product_id}`);
     }
   };
-
 
   return (
     <header className="home2-header">
@@ -352,7 +374,11 @@ function UserHeader({
             <small>COSMETIC</small>
           </span>
         </Link>
-        <div className="home2-search-area" ref={searchRef} style={{ position: 'relative' }}>
+        <div
+          className="home2-search-area"
+          ref={searchRef}
+          style={{ position: "relative" }}
+        >
           {/* <div className="home2-popular-searches" aria-label="Từ khóa phổ biến">
             {home2PopularSearches.map((term) => (
               <button key={term} type="button" onClick={() => search(term)}>{term}</button>
@@ -388,27 +414,57 @@ function UserHeader({
                   {suggestions.suggestions?.length > 0 && (
                     <div className="suggestion-block">
                       {suggestions.suggestions.map((term, i) => (
-                        <div key={i} className="suggestion-keyword" onClick={() => handleSearchSubmit(null, term)}>
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <div
+                          key={i}
+                          className="suggestion-keyword"
+                          onClick={() => handleSearchSubmit(null, term)}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#9ca3af"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                           </svg>
-                          <span className="suggestion-keyword-text">{term}</span>
+                          <span className="suggestion-keyword-text">
+                            {term}
+                          </span>
                         </div>
                       ))}
                     </div>
                   )}
                   {suggestions.products?.length > 0 && (
                     <div className="suggestion-block">
-                      <div className="suggestion-block-title">Sản phẩm gợi ý</div>
+                      <div className="suggestion-block-title">
+                        Sản phẩm gợi ý
+                      </div>
                       {suggestions.products.map((prod) => (
-                        <div key={prod.product_id} className="suggestion-product" onClick={() => handleSuggestionClick(prod, 'product')}>
-                          <img src={`${API_URL}${prod.image}`} alt={prod.name} className="suggestion-thumb" />
+                        <div
+                          key={prod.product_id}
+                          className="suggestion-product"
+                          onClick={() => handleSuggestionClick(prod, "product")}
+                        >
+                          <img
+                            src={`${API_URL}${prod.image}`}
+                            alt={prod.name}
+                            className="suggestion-thumb"
+                          />
                           <div className="suggestion-product-info">
                             <span className="suggestion-product-price">
-                              {Number(prod.price_sale || prod.price).toLocaleString('vi-VN')} đ
+                              {Number(
+                                prod.price_sale || prod.price,
+                              ).toLocaleString("vi-VN")}{" "}
+                              đ
                             </span>
-                            <div className="suggestion-product-name">{prod.name}</div>
+                            <div className="suggestion-product-name">
+                              {prod.name}
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -439,12 +495,19 @@ function UserHeader({
                   <img
                     width="18"
                     height="18"
-                    src={(user.avatar_url || user.avatar).startsWith("http") ||
+                    src={
+                      (user.avatar_url || user.avatar).startsWith("http") ||
                       (user.avatar_url || user.avatar).startsWith("blob:")
-                      ? (user.avatar_url || user.avatar)
-                      : `${API_URL}${user.avatar_url || user.avatar}`}
+                        ? user.avatar_url || user.avatar
+                        : `${API_URL}${user.avatar_url || user.avatar}`
+                    }
                     alt="Avatar"
-                    style={{ width: "18px", height: "18px", borderRadius: "50%", objectFit: "cover" }}
+                    style={{
+                      width: "18px",
+                      height: "18px",
+                      borderRadius: "50%",
+                      objectFit: "cover",
+                    }}
                   />
                 ) : (
                   <img
@@ -601,7 +664,7 @@ function UserHeader({
           </button>
           {menus.map((menu) => (
             <a
-              href={menu.alias || `#${menu.menu_id || menu.Menu_ID}`}
+              href={getMenuHref(menu)}
               key={menu.menu_id ?? menu.Menu_ID}
               style={{ textTransform: "uppercase" }}
             >

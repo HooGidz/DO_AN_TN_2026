@@ -9,13 +9,13 @@ export default function AccountSidebar() {
 
   const menuItems = [
     { label: "Quản lý tài khoản", path: "/user/account" },
-    { label: "HOOGI tích điểm", path: "/user/tich-diem" },
+    // { label: "HOOGI tích điểm", path: "/user/tich-diem" },
     { label: "Thông tin tài khoản", path: "/user/thong-tin" },
     { label: "Đơn hàng của tôi", path: "/user/orders" },
-    { label: "Booking của tôi", path: "/user/booking" },
+    // { label: "Booking của tôi", path: "/user/booking" },
     { label: "Sổ địa chỉ nhận hàng", path: "/user/address" },
     { label: "Danh sách yêu thích", path: "/user/wishlists" },
-    { label: "Mua lại", path: "/user/mua-lai" },
+    // { label: "Mua lại", path: "/user/mua-lai" },
     { label: "Hỏi đáp", path: "/user/hoi-dap" },
   ];
 

@@ -141,7 +141,7 @@ async def call_llm_with_fallback(system_prompt: str, user_message: str) -> str:
         return clean_markdown_response(reply)
     except Exception as groq_error:
         print(f"[LLM Error] Groq API gặp lỗi: {groq_error}")
-        return "Rất tiếc, hệ thống Trợ lý AI đang bận xử lý nhiều yêu cầu. Vui lòng thử lại sau giây lát!"
+        return ""
 
 
 class ResponseGenerator:
@@ -357,12 +357,19 @@ YÊU CẦU TRẢ LỜI:
                 and (item.get("name") or item.get("servicename"))
             ]
             item_text = "\n".join(f"- {name}" for name in names[:3])
-            return (
-                f"Hệ thống gợi ý cho bạn các sản phẩm/dịch vụ phù hợp:\n{item_text}\n\n"
-                "Bạn có thể cho biết thêm tình trạng da "
-                "để nhân viên HOOGI tư vấn phù hợp hơn.",
-                ["Xem chi tiết", "Tư vấn thêm"],
-            )
+            if item_text:
+                context = (
+                    f" theo mức độ phù hợp với {', '.join(requested_attributes)}"
+                    if requested_attributes
+                    else ""
+                )
+                return (
+                    f"Mình tìm thấy các sản phẩm/dịch vụ tại HOOGI{context}:\n"
+                    f"{item_text}\n\n"
+                    "Bạn có thể chọn sản phẩm muốn xem hoặc cho mình biết thêm "
+                    "nhu cầu để tư vấn kỹ hơn.",
+                    ["Xem chi tiết", "Tư vấn thêm"],
+                )
 
         return (
             "Hiện chưa tìm thấy sản phẩm hoặc dịch vụ khớp với nhu cầu này. "

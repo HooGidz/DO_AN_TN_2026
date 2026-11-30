@@ -1,29 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { authFetch, clearAdminToken } from './apiFetch';
+import { useEffect, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { authFetch, clearAdminToken } from "./apiFetch";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const isProductActive = location.pathname.startsWith('/admin/product') ||
-                          location.pathname.startsWith('/admin/import') ||
-                          location.pathname.startsWith('/admin/export') ||
-                          location.pathname.startsWith('/admin/provider') ||
-                          location.pathname.startsWith('/admin/product-category') ||
-                          location.pathname.startsWith('/admin/product-review') ||
-                          location.pathname.startsWith('/admin/product-qa') ||
-                          location.pathname.startsWith('/admin/brand');
-  const  isClinicActive = location.pathname.startsWith('/admin/clinic') ||
-                          location.pathname.startsWith('/admin/clinic-category') ||
-                          location.pathname.startsWith('/admin/clinic-review');
-  const isOrderActive = location.pathname.startsWith('/admin/order');
-  const isBlogActive = location.pathname.startsWith('/admin/blog') ||
-                       location.pathname.startsWith('/admin/create-blog') ||
-                       location.pathname.startsWith('/admin/edit-blog');
-  const isAccountActive = location.pathname.startsWith('/admin/users') ||
-                          location.pathname.startsWith('/admin/role');
+  const isProductActive =
+    location.pathname.startsWith("/admin/product") ||
+    location.pathname.startsWith("/admin/import") ||
+    location.pathname.startsWith("/admin/export") ||
+    location.pathname.startsWith("/admin/provider") ||
+    location.pathname.startsWith("/admin/product-category") ||
+    location.pathname.startsWith("/admin/product-review") ||
+    location.pathname.startsWith("/admin/product-qa") ||
+    location.pathname.startsWith("/admin/brand");
+  const isClinicActive =
+    location.pathname.startsWith("/admin/clinic") ||
+    location.pathname.startsWith("/admin/clinic-category") ||
+    location.pathname.startsWith("/admin/clinic-review");
+  const isOrderActive = location.pathname.startsWith("/admin/order");
+  const isBlogActive =
+    location.pathname.startsWith("/admin/blog") ||
+    location.pathname.startsWith("/admin/create-blog") ||
+    location.pathname.startsWith("/admin/edit-blog");
+  const isAccountActive =
+    location.pathname.startsWith("/admin/users") ||
+    location.pathname.startsWith("/admin/role");
   // State quản lý đóng/mở sidebar trên mobile
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // State quản lý đóng/mở submenu "Quản lý sản phẩm"
@@ -40,29 +44,36 @@ export default function AdminLayout() {
     let active = true;
     authFetch(`${API_URL}/api/auth/me`)
       .then(async (response) => {
-        if (!response.ok) throw new Error('Không thể tải thông tin tài khoản');
+        if (!response.ok) throw new Error("Không thể tải thông tin tài khoản");
         return response.json();
       })
-      .then((result) => { if (active) setCurrentAdmin(result.user || null); })
-      .catch(() => { if (active) setCurrentAdmin(null); });
-    return () => { active = false; };
+      .then((result) => {
+        if (active) setCurrentAdmin(result.user || null);
+      })
+      .catch(() => {
+        if (active) setCurrentAdmin(null);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!isUserMenuOpen) return undefined;
 
     const handleOutsideClick = (event) => {
-      if (!userMenuRef.current?.contains(event.target)) setIsUserMenuOpen(false);
+      if (!userMenuRef.current?.contains(event.target))
+        setIsUserMenuOpen(false);
     };
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setIsUserMenuOpen(false);
+      if (event.key === "Escape") setIsUserMenuOpen(false);
     };
 
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isUserMenuOpen]);
 
@@ -98,15 +109,19 @@ export default function AdminLayout() {
   const handleLogout = (event) => {
     event.preventDefault();
     clearAdminToken();
-    navigate('/admin/login', { replace: true });
+    navigate("/admin/login", { replace: true });
   };
 
   return (
-    <div className={`layout-wrapper layout-content-navbar ${isMenuOpen ? 'layout-menu-expanded' : ''}`}>
+    <div
+      className={`layout-wrapper layout-content-navbar ${isMenuOpen ? "layout-menu-expanded" : ""}`}
+    >
       <div className="layout-container">
-        
         {/* Sidebar Menu */}
-        <aside id="layout-menu" className="layout-menu menu-vertical menu bg-menu-theme">
+        <aside
+          id="layout-menu"
+          className="layout-menu menu-vertical menu bg-menu-theme"
+        >
           <div className="app-brand demo">
             <span className="app-brand-logo demo">
               <svg
@@ -134,8 +149,17 @@ export default function AdminLayout() {
                     id="path-5"
                   ></path>
                 </defs>
-                <g id="g-app-brand" stroke="none" strokeWidth="1" fill="none" fillRule="evenodd">
-                  <g id="Brand-Logo" transform="translate(-27.000000, -15.000000)">
+                <g
+                  id="g-app-brand"
+                  stroke="none"
+                  strokeWidth="1"
+                  fill="none"
+                  fillRule="evenodd"
+                >
+                  <g
+                    id="Brand-Logo"
+                    transform="translate(-27.000000, -15.000000)"
+                  >
                     <g id="Icon" transform="translate(27.000000, 15.000000)">
                       <g id="Mask" transform="translate(0.000000, 8.000000)">
                         <mask id="mask-2" fill="white">
@@ -144,11 +168,19 @@ export default function AdminLayout() {
                         <use fill="#696cff" href="#path-1"></use>
                         <g id="Path-3" mask="url(#mask-2)">
                           <use fill="#696cff" href="#path-3"></use>
-                          <use fillOpacity="0.2" fill="#FFFFFF" href="#path-3"></use>
+                          <use
+                            fillOpacity="0.2"
+                            fill="#FFFFFF"
+                            href="#path-3"
+                          ></use>
                         </g>
                         <g id="Path-4" mask="url(#mask-2)">
                           <use fill="#696cff" href="#path-4"></use>
-                          <use fillOpacity="0.2" fill="#FFFFFF" href="#path-4"></use>
+                          <use
+                            fillOpacity="0.2"
+                            fill="#FFFFFF"
+                            href="#path-4"
+                          ></use>
                         </g>
                       </g>
                       <g
@@ -156,7 +188,11 @@ export default function AdminLayout() {
                         transform="translate(19.000000, 11.000000) rotate(-300.000000) translate(-19.000000, -11.000000) "
                       >
                         <use fill="#696cff" href="#path-5"></use>
-                        <use fillOpacity="0.2" fill="#FFFFFF" href="#path-5"></use>
+                        <use
+                          fillOpacity="0.2"
+                          fill="#FFFFFF"
+                          href="#path-5"
+                        ></use>
                       </g>
                     </g>
                   </g>
@@ -164,10 +200,16 @@ export default function AdminLayout() {
               </svg>
             </span>
             <Link to="/admin" className="app-brand-link">
-              <span className="app-brand-text demo menu-text fw-bolder ms-2">Sneat</span>
+              <span className="app-brand-text demo menu-text fw-bolder ms-2">
+                Sneat
+              </span>
             </Link>
 
-            <a href="#!" onClick={toggleMenu} className="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
+            <a
+              href="#!"
+              onClick={toggleMenu}
+              className="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none"
+            >
               <i className="bx bx-chevron-left bx-sm align-middle"></i>
             </a>
           </div>
@@ -176,53 +218,77 @@ export default function AdminLayout() {
 
           <ul className="menu-inner py-1">
             {/* Dashboard */}
-            <li className={`menu-item ${location.pathname === '/admin' ? 'active' : ''}`}>
+            <li
+              className={`menu-item ${location.pathname === "/admin" ? "active" : ""}`}
+            >
               <Link to="/admin" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-home-circle"></i>
                 <div>Dashboard</div>
               </Link>
             </li>
             {/* Quản lý Đơn hàng */}
-            <li className={`menu-item admin-menu-group ${isOrderActive ? 'active ' : ''}${isOrderMenuOpen ? 'open' : ''}`}>
+            <li
+              className={`menu-item admin-menu-group ${isOrderActive ? "active " : ""}${isOrderMenuOpen ? "open" : ""}`}
+            >
               <Link to="/admin/order" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-cart"></i>
                 <div>Quản lý đơn hàng</div>
               </Link>
             </li>
             {/* Quản lý Sản phẩm */}
-            <li className={`menu-item admin-menu-group ${isProductActive ? 'active ' : ''}${isProductMenuOpen ? 'open' : ''}`}>
-              <a href="#!" onClick={toggleProductMenu} className="menu-link menu-toggle" aria-expanded={isProductMenuOpen} aria-controls="admin-product-submenu">
+            <li
+              className={`menu-item admin-menu-group ${isProductActive ? "active " : ""}${isProductMenuOpen ? "open" : ""}`}
+            >
+              <a
+                href="#!"
+                onClick={toggleProductMenu}
+                className="menu-link menu-toggle"
+                aria-expanded={isProductMenuOpen}
+                aria-controls="admin-product-submenu"
+              >
                 <i className="menu-icon tf-icons bx bx-box"></i>
                 <div>Quản lý sản phẩm</div>
               </a>
 
               <ul id="admin-product-submenu" className="menu-sub">
-                <li className={`menu-item ${location.pathname === '/admin/product-category' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/product-category" ? "active" : ""}`}
+                >
                   <Link to="/admin/product-category" className="menu-link">
                     <div>Danh mục sản phẩm</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/product' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/product" ? "active" : ""}`}
+                >
                   <Link to="/admin/product" className="menu-link">
                     <div>Sản phẩm</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/brand' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/brand" ? "active" : ""}`}
+                >
                   <Link to="/admin/brand" className="menu-link">
                     <div>Thương hiệu</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/provider' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/provider" ? "active" : ""}`}
+                >
                   <Link to="/admin/provider" className="menu-link">
                     <div>Nhà cung cấp</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/product-review' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/product-review" ? "active" : ""}`}
+                >
                   <Link to="/admin/product-review" className="menu-link">
                     <div>Đánh giá người dùng</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/product-qa' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/product-qa" ? "active" : ""}`}
+                >
                   <Link to="/admin/product-qa" className="menu-link">
                     <div>Hỏi đáp</div>
                   </Link>
@@ -230,19 +296,31 @@ export default function AdminLayout() {
               </ul>
             </li>
             {/* Quản lý bảng giá phòng khám */}
-            <li className={`menu-item admin-menu-group ${isClinicActive ? 'active ' : ''}${isClinicMenuOpen ? 'open' : ''}`}>
-              <a href="#!" onClick={toggleClinicMenu} className="menu-link menu-toggle" aria-expanded={isClinicMenuOpen} aria-controls="admin-clinic-submenu">
+            <li
+              className={`menu-item admin-menu-group ${isClinicActive ? "active " : ""}${isClinicMenuOpen ? "open" : ""}`}
+            >
+              <a
+                href="#!"
+                onClick={toggleClinicMenu}
+                className="menu-link menu-toggle"
+                aria-expanded={isClinicMenuOpen}
+                aria-controls="admin-clinic-submenu"
+              >
                 <i className="menu-icon tf-icons bx bx-health"></i>
                 <div>Quản lý dịch vụ khám</div>
               </a>
 
               <ul id="admin-clinic-submenu" className="menu-sub">
-                <li className={`menu-item ${location.pathname === '/admin/clinic-category' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/clinic-category" ? "active" : ""}`}
+                >
                   <Link to="/admin/clinic-category" className="menu-link">
                     <div>Danh mục dịch vụ</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/clinic' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/clinic" ? "active" : ""}`}
+                >
                   <Link to="/admin/clinic" className="menu-link">
                     <div>Dịch vụ khám</div>
                   </Link>
@@ -250,15 +328,19 @@ export default function AdminLayout() {
               </ul>
             </li>
             {/* Quản lý tồn kho */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/inventory') ? 'active' : ''}`}>
+            <li
+              className={`menu-item ${location.pathname.startsWith("/admin/inventory") ? "active" : ""}`}
+            >
               <Link to="/admin/inventory" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-package"></i>
                 <div>Quản lý tồn kho</div>
               </Link>
             </li>
-            
+
             {/* Quản lý Liên hệ */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/contact') ? 'active' : ''}`}>
+            <li
+              className={`menu-item ${location.pathname.startsWith("/admin/contact") ? "active" : ""}`}
+            >
               <Link to="/admin/contact" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-envelope"></i>
                 <div>Quản lý liên hệ</div>
@@ -266,59 +348,86 @@ export default function AdminLayout() {
             </li>
 
             {/* Quản lý bài viết */}
-            <li className={`menu-item admin-menu-group ${isBlogActive ? 'active ' : ''}${isBlogMenuOpen ? 'open' : ''}`}>
-              <a href="#!" onClick={toggleBlogMenu} className="menu-link menu-toggle" aria-expanded={isBlogMenuOpen} aria-controls="admin-blog-submenu">
+            <li
+              className={`menu-item admin-menu-group ${isBlogActive ? "active " : ""}${isBlogMenuOpen ? "open" : ""}`}
+            >
+              <a
+                href="#!"
+                onClick={toggleBlogMenu}
+                className="menu-link menu-toggle"
+                aria-expanded={isBlogMenuOpen}
+                aria-controls="admin-blog-submenu"
+              >
                 <i className="menu-icon tf-icons bx bx-news"></i>
                 <div>Quản lý bài viết</div>
               </a>
               <ul id="admin-blog-submenu" className="menu-sub">
-                <li className={`menu-item ${location.pathname === '/admin/blog' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/blog" ? "active" : ""}`}
+                >
                   <Link to="/admin/blog" className="menu-link">
                     <div>Bài viết</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/blog-comment' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/blog-comment" ? "active" : ""}`}
+                >
                   <Link to="/admin/blog-comment" className="menu-link">
                     <div>Bình luận</div>
                   </Link>
                 </li>
               </ul>
             </li>
-            
+
             {/* Quản lý Menu */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/menu') ? 'active' : ''}`}>
+            <li
+              className={`menu-item ${location.pathname.startsWith("/admin/menu") ? "active" : ""}`}
+            >
               <Link to="/admin/menu" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-list-ul"></i>
                 <div>Quản lý thanh menu</div>
               </Link>
             </li>
             {/* Quản lý Banner */}
-            <li className={`menu-item ${location.pathname.startsWith('/admin/banner') ? 'active' : ''}`}>
+            <li
+              className={`menu-item ${location.pathname.startsWith("/admin/banner") ? "active" : ""}`}
+            >
               <Link to="/admin/banner" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-crown"></i>
                 <div>Quản lý banner</div>
               </Link>
             </li>
             {/* Quản lý Người dùng */}
-            <li className={`menu-item admin-menu-group ${isAccountActive ? 'active ' : ''}${isAccountMenuOpen ? 'open' : ''}`}>
-              <a href="#!" onClick={toggleAccountMenu} className="menu-link menu-toggle" aria-expanded={isAccountMenuOpen} aria-controls="admin-account-submenu">
+            <li
+              className={`menu-item admin-menu-group ${isAccountActive ? "active " : ""}${isAccountMenuOpen ? "open" : ""}`}
+            >
+              <a
+                href="#!"
+                onClick={toggleAccountMenu}
+                className="menu-link menu-toggle"
+                aria-expanded={isAccountMenuOpen}
+                aria-controls="admin-account-submenu"
+              >
                 <i className="menu-icon tf-icons bx bx-user"></i>
-                <div>Quản lý Tài khoản</div>
+                <div>Quản lý tài khoản</div>
               </a>
 
               <ul id="admin-account-submenu" className="menu-sub">
-                <li className={`menu-item ${location.pathname === '/admin/users' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/users" ? "active" : ""}`}
+                >
                   <Link to="/admin/users" className="menu-link">
-                    <div>Người Dùng</div>
+                    <div>Người dùng</div>
                   </Link>
                 </li>
-                <li className={`menu-item ${location.pathname === '/admin/role' ? 'active' : ''}`}>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/role" ? "active" : ""}`}
+                >
                   <Link to="/admin/role" className="menu-link">
                     <div>Phân quyền</div>
                   </Link>
                 </li>
               </ul>
-
             </li>
           </ul>
         </aside>
@@ -326,14 +435,24 @@ export default function AdminLayout() {
         {/* Layout container */}
         <div className="layout-page">
           {/* Navbar */}
-          <nav className="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme" id="layout-navbar">
+          <nav
+            className="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
+            id="layout-navbar"
+          >
             <div className="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
-              <a className="nav-item nav-link px-0 me-xl-4" href="#!" onClick={toggleMenu}>
+              <a
+                className="nav-item nav-link px-0 me-xl-4"
+                href="#!"
+                onClick={toggleMenu}
+              >
                 <i className="bx bx-menu bx-sm"></i>
               </a>
             </div>
 
-            <div className="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+            <div
+              className="navbar-nav-right d-flex align-items-center"
+              id="navbar-collapse"
+            >
               <div className="navbar-nav align-items-center">
                 <div className="nav-item d-flex align-items-center">
                   <i className="bx bx-search fs-4 lh-0"></i>
@@ -347,32 +466,66 @@ export default function AdminLayout() {
               </div>
 
               <ul className="navbar-nav flex-row align-items-center ms-auto">
-                <li ref={userMenuRef} className={`nav-item navbar-dropdown dropdown-user dropdown ${isUserMenuOpen ? 'show' : ''}`}>
-                  <button type="button" className="nav-link dropdown-toggle hide-arrow border-0 bg-transparent p-0" aria-expanded={isUserMenuOpen} onClick={() => setIsUserMenuOpen((open) => !open)}>
+                <li
+                  ref={userMenuRef}
+                  className={`nav-item navbar-dropdown dropdown-user dropdown ${isUserMenuOpen ? "show" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="nav-link dropdown-toggle hide-arrow border-0 bg-transparent p-0"
+                    aria-expanded={isUserMenuOpen}
+                    onClick={() => setIsUserMenuOpen((open) => !open)}
+                  >
                     <div className="avatar avatar-online">
-                      <img src="/admin/assets/img/avatars/1.png" alt="Avatar" className="w-px-40 h-auto rounded-circle" />
+                      <img
+                        src="/admin/assets/img/avatars/1.png"
+                        alt="Avatar"
+                        className="w-px-40 h-auto rounded-circle"
+                      />
                     </div>
                   </button>
-                  <ul className={`dropdown-menu dropdown-menu-end ${isUserMenuOpen ? 'show' : ''}`}>
+                  <ul
+                    className={`dropdown-menu dropdown-menu-end ${isUserMenuOpen ? "show" : ""}`}
+                  >
                     <li>
                       <div className="dropdown-item">
                         <div className="d-flex">
                           <div className="shrink me-3">
                             <div className="avatar avatar-online">
-                              <img src="/admin/assets/img/avatars/1.png" alt="Avatar" className="w-px-40 h-auto rounded-circle" />
+                              <img
+                                src="/admin/assets/img/avatars/1.png"
+                                alt="Avatar"
+                                className="w-px-40 h-auto rounded-circle"
+                              />
                             </div>
                           </div>
                           <div className="grow">
-                            <span className="fw-semibold d-block text-truncate">{currentAdmin?.fullname || currentAdmin?.username || 'Quản trị viên'}</span>
-                            <small className="text-muted d-block text-truncate">{currentAdmin?.email || currentAdmin?.username || 'Admin'}</small>
-                            <small className="badge bg-label-primary mt-1">{currentAdmin?.role || 'Admin'}</small>
+                            <span className="fw-semibold d-block text-truncate">
+                              {currentAdmin?.fullname ||
+                                currentAdmin?.username ||
+                                "Quản trị viên"}
+                            </span>
+                            <small className="text-muted d-block text-truncate">
+                              {currentAdmin?.email ||
+                                currentAdmin?.username ||
+                                "Admin"}
+                            </small>
+                            <small className="badge bg-label-primary mt-1">
+                              {currentAdmin?.role || "Admin"}
+                            </small>
                           </div>
                         </div>
                       </div>
                     </li>
-                    <li><div className="dropdown-divider"></div></li>
                     <li>
-                      <button type="button" className="dropdown-item" onClick={handleLogout}>
+                      <div className="dropdown-divider"></div>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className="dropdown-item"
+                        onClick={handleLogout}
+                      >
                         <i className="bx bx-power-off me-2"></i>
                         <span className="align-middle">Đăng xuất</span>
                       </button>
@@ -393,7 +546,10 @@ export default function AdminLayout() {
       </div>
 
       {/* Overlay */}
-      <div className="layout-overlay layout-menu-toggle" onClick={toggleMenu}></div>
+      <div
+        className="layout-overlay layout-menu-toggle"
+        onClick={toggleMenu}
+      ></div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 const API_BASE = (
-  import.meta.env.VITE_AI_FACE_API_URL || "http://localhost:8000"
+  import.meta.env.VITE_AI_FACE_API_URL || "http://localhost:8001"
 ).replace(/\/+$/, "");
 
 const cardStyle = {
@@ -333,8 +333,12 @@ export default function AiFaceAgentTest() {
             >
               <option value="both">Quality + UniFace + Acne Agents</option>
               <option value="skin">Skin Attribute Agent</option>
-              <option value="fusion">Fusion Agent (chạy 3 agent đầu vào)</option>
-              <option value="groq">Groq Explanation Agent (chạy full pipeline)</option>
+              <option value="fusion">
+                Fusion Agent (chạy 3 agent đầu vào)
+              </option>
+              <option value="groq">
+                Groq Explanation Agent (chạy full pipeline)
+              </option>
               <option value="all">Chạy full pipeline + Groq</option>
               <option value="quality">Quality Agent + UniFace</option>
               <option value="acne">Acne Agent (YOLOv8)</option>
@@ -508,7 +512,10 @@ export default function AiFaceAgentTest() {
                   gap: "10px",
                 }}
               >
-                <Metric label="Tổng detection" value={acne.total ?? acne.total_acne} />
+                <Metric
+                  label="Tổng detection"
+                  value={acne.total ?? acne.total_acne}
+                />
                 <Metric label="Mức độ" value={acne.overall_severity} />
                 <Metric
                   label="Confidence trung bình"
@@ -575,8 +582,8 @@ export default function AiFaceAgentTest() {
           <div style={{ marginTop: "18px" }}>
             <ResultCard title="Skin Attribute Agent (ResNet-50)">
               <p style={{ marginTop: 0, color: "#64748b" }}>
-                Điểm dự đoán trên thang {skin.scale}; điểm càng cao thể hiện
-                dấu hiệu càng rõ. Các thuộc tính có điểm cao nhất được liệt kê
+                Điểm dự đoán trên thang {skin.scale}; điểm càng cao thể hiện dấu
+                hiệu càng rõ. Các thuộc tính có điểm cao nhất được liệt kê
                 trước.
               </p>
               <div
@@ -647,7 +654,10 @@ export default function AiFaceAgentTest() {
                   gap: "10px",
                 }}
               >
-                <Metric label="Mức độ tổng hợp" value={fusion.overall_severity} />
+                <Metric
+                  label="Mức độ tổng hợp"
+                  value={fusion.overall_severity}
+                />
                 <Metric label="Mức rủi ro" value={fusion.risk_level} />
                 <Metric
                   label="Confidence (ước lượng)"
@@ -655,7 +665,9 @@ export default function AiFaceAgentTest() {
                 />
                 <Metric
                   label="Khuyến nghị chuyên gia"
-                  value={fusion.requires_dermatologist ? "Nên cân nhắc" : "Chưa cần"}
+                  value={
+                    fusion.requires_dermatologist ? "Nên cân nhắc" : "Chưa cần"
+                  }
                 />
               </div>
               {fusion.top_findings?.length > 0 && (

@@ -5,8 +5,8 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt  # <--- [THÊM 1] Thư viện vẽ biểu đồ
 
-# API Endpoint của FastAPI Microservice (Kiểm tra lại port nếu dùng 8000 hoặc 5000)
-SKIN_ANALYZE_URL = "http://localhost:8000/api/v1/skin/analyze"
+# API Endpoint của FastAPI Microservice
+SKIN_ANALYZE_URL = "http://localhost:8001/api/v1/skin/analyze"
 
 # Thư mục chứa ảnh test, độc lập với thư mục hiện tại khi chạy script
 IMAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_images")

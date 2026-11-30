@@ -12996,9 +12996,159 @@ div[class*="service-inline-38"] {
   cursor: default;
 }
 
+.change-password-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(17, 24, 39, 0.55);
+}
+
+.change-password-modal {
+  width: min(100%, 480px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 26px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.change-password-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.change-password-modal-header h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 21px;
+}
+
+.change-password-close {
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.change-password-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.change-password-field {
+  display: grid;
+  gap: 7px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.change-password-input-wrap {
+  position: relative;
+}
+
+.change-password-input-wrap input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 48px 0 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+}
+
+.change-password-input-wrap input:focus {
+  border-color: #287454;
+  outline: 2px solid rgba(40, 116, 84, 0.15);
+}
+
+.change-password-visibility {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.change-password-visibility svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.change-password-error {
+  margin: 14px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.change-password-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.change-password-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.change-password-cancel {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+}
+
+.change-password-submit {
+  border: 1px solid #287454;
+  background: #287454;
+  color: #fff;
+}
+
+.change-password-actions button:disabled,
+.change-password-close:disabled,
+.change-password-visibility:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .profile-phone-edit-wrapper {
   flex: 1;
   min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .change-password-modal {
+    padding: 20px;
+  }
 }
 
 .profile-phone-input {

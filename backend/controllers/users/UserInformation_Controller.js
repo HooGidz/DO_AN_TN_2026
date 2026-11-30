@@ -1,6 +1,7 @@
 const pool = require('../../db');
 const fs = require('fs');
 const path = require('path');
+const { hashPassword, verifyPassword } = require('../../utils/auth');
 const avatarDirectory = path.join(__dirname, '..', '..', 'public', 'media', 'account');
 
 const getAccountColumns = async () => {
@@ -180,4 +181,58 @@ const updateInformation = async (req, res) => {
   }
 };
 
-module.exports = { getInformation, updateInformation };
+const changePassword = async (req, res) => {
+  const { currentPassword, newPassword, confirmPassword } = req.body || {};
+  if (
+    typeof currentPassword !== 'string' || !currentPassword ||
+    typeof newPassword !== 'string' || !newPassword ||
+    typeof confirmPassword !== 'string' || !confirmPassword
+  ) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ các trường' });
+  }
+  if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) ||
+    !/[a-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số',
+    });
+  }
+  if (newPassword === currentPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Mật khẩu mới không được trùng với mật khẩu hiện tại',
+    });
+  }
+  if (newPassword !== confirmPassword) {
+    return res.status(400).json({ success: false, message: 'Xác nhận mật khẩu mới không khớp' });
+  }
+
+  try {
+    const accountResult = await pool.query(
+      'SELECT password FROM tbl_account WHERE account_id = $1 AND isactive = true',
+      [req.user.account_id],
+    );
+    const account = accountResult.rows[0];
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản' });
+    }
+
+    const passwordResult = await verifyPassword(currentPassword, account.password);
+    if (!passwordResult.valid) {
+      return res.status(400).json({ success: false, message: 'Mật khẩu hiện tại không chính xác' });
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await pool.query(
+      'UPDATE tbl_account SET password = $1 WHERE account_id = $2 AND isactive = true',
+      [passwordHash, req.user.account_id],
+    );
+
+    return res.status(200).json({ success: true, message: 'Đổi mật khẩu thành công' });
+  } catch (err) {
+    console.error('changePassword error:', err.message);
+    return res.status(500).json({ success: false, message: 'Không thể cập nhật mật khẩu' });
+  }
+};
+
+module.exports = { getInformation, updateInformation, changePassword };

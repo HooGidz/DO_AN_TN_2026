@@ -4,7 +4,7 @@ const path = require('path');
 const multer = require('multer');
 const renameUploadedFile = require('../../middleware/renameUploadedFile');
 const router = express.Router();
-const { getInformation, updateInformation } = require('../../controllers/users/UserInformation_Controller');
+const { getInformation, updateInformation, changePassword } = require('../../controllers/users/UserInformation_Controller');
 const requireUser = require('../../middleware/requireUser');
 
 const avatarDirectory = path.join(__dirname, '..', '..', 'public', 'media', 'account');
@@ -25,5 +25,6 @@ router.get('/information', requireUser, getInformation);
 router.get('/infomation', requireUser, getInformation);
 router.put('/information', requireUser, uploadAvatar.single('avatar'), renameUploadedFile(['fullname'], 'avatar'), updateInformation);
 router.put('/infomation', requireUser, uploadAvatar.single('avatar'), renameUploadedFile(['fullname'], 'avatar'), updateInformation);
+router.put('/change-password', requireUser, changePassword);
 
 module.exports = router;

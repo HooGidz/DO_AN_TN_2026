@@ -119,6 +119,7 @@ function App() {
             <Route path="user/thong-tin" element={<ProfileInfoPage />} />
             <Route path="user/wishlists" element={<Wishlist />} />
             <Route path="user/face-analysis" element={<AiFaceAnalysis />} />
+            <Route path="user/ai-phan-tich-da" element={<AiFaceAnalysis />} />
             <Route path="user/agent-test" element={<AiFaceAgentTest />} />
 
             <Route path="user/address" element={<MyAddress />} />
