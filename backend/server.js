@@ -51,6 +51,10 @@ const cartRoutes = require('./routes/users/Cart_Route');
 app.use('/api/cart', cartRoutes);
 const userOrderRoutes = require('./routes/users/Order_Route');
 app.use('/api/orders', userOrderRoutes);
+const userAppointmentRoutes = require('./routes/users/Appointment_Route');
+app.use('/api/appointment', userAppointmentRoutes);
+const userContactRoutes = require('./routes/users/Contact_Route');
+app.use('/api/contact', userContactRoutes);
 
 const userAddressesRoutes = require('./routes/users/Checkout_Route');
 app.use('/api/user-addresses', userAddressesRoutes);
@@ -124,6 +128,9 @@ const clinicCategoryRoutes = require('./routes/admin/ClinicCategory_Route');
 app.use('/api/clinic-category', clinicCategoryRoutes);
 const clinicRoutes = require('./routes/admin/Clinic_Route');
 app.use('/api/clinic', clinicRoutes);
+const appointmentRoutes = require('./routes/admin/Appointment_Route');
+app.use('/api/admin/appointments', appointmentRoutes);
+
 
 
 // Tương tự sau này bạn thêm các quản lý khác:

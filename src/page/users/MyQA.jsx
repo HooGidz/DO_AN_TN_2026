@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Cookies from "js-cookie";
 import { Link } from "react-router-dom";
 import AccountSidebar from "../../component/AccountSidebar";
+import RecentlyViewedProducts from "../../component/RecentlyViewedProducts";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
@@ -237,6 +238,9 @@ export default function MyQA() {
             </div>
           </div>
         </main>
+      </div>
+      <div className="account-card" style={{ marginTop: "20px" }}>
+        <RecentlyViewedProducts />
       </div>
     </div>
   );

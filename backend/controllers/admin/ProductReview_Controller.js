@@ -185,4 +185,23 @@ const deleteProductReview = async (req, res) => {
 	}
 };
 
-module.exports = { getProductReviewOptions, getProductReviews, getProductReviewById, createProductReview, updateProductReview, deleteProductReview };
+const setProductReviewVisibility = async (req, res) => {
+	const reviewId = Number(req.params.id);
+	if (!Number.isInteger(reviewId) || reviewId < 1 || typeof req.body?.isactive !== 'boolean') {
+		return res.status(400).json({ message: 'Dữ liệu trạng thái đánh giá không hợp lệ' });
+	}
+
+	try {
+		const result = await pool.query(
+			'UPDATE tbl_productreview SET isactive = $1 WHERE productreview_id = $2 RETURNING *',
+			[req.body.isactive, reviewId]
+		);
+		if (!result.rows.length) return res.status(404).json({ message: 'Không tìm thấy đánh giá' });
+		res.json(result.rows[0]);
+	} catch (err) {
+		console.error(err.message);
+		res.status(500).json({ message: 'Lỗi Server khi cập nhật trạng thái đánh giá' });
+	}
+};
+
+module.exports = { getProductReviewOptions, getProductReviews, getProductReviewById, createProductReview, updateProductReview, deleteProductReview, setProductReviewVisibility };

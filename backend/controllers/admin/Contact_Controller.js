@@ -34,6 +34,35 @@ const parseContact = (body) => ({
 	isRead: body.isread === true || String(body.isread) === '1',
 });
 
+const createContact = async (req, res) => {
+	const contact = parseContact(req.body || {});
+	if (!contact.name || !contact.phone || !contact.email || !contact.message) {
+		return res.status(400).json({
+			success: false,
+			message: 'Vui lòng điền đầy đủ họ tên, số điện thoại, email và nội dung',
+		});
+	}
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) {
+		return res.status(400).json({ success: false, message: 'Email không hợp lệ' });
+	}
+
+	try {
+		const result = await pool.query(
+			`INSERT INTO tbl_contact (name, phone, email, message, isread, createddate)
+			 VALUES ($1, $2, $3, $4, FALSE, CURRENT_TIMESTAMP)
+			 RETURNING contact_id, name, phone, email, message, isread, createddate`,
+			[contact.name, contact.phone, contact.email, contact.message]
+		);
+		res.status(201).json({
+			success: true,
+			message: 'Gửi thông tin liên hệ thành công',
+			data: result.rows[0],
+		});
+	} catch (err) {
+		console.error(err.message);
+		res.status(500).json({ success: false, message: 'Không thể lưu thông tin liên hệ' });
+	}
+};
 
 const updateContact = async (req, res) => {
 	const contact = parseContact(req.body);
@@ -61,4 +90,4 @@ const deleteContact = async (req, res) => {
 	}
 };
 
-module.exports = { getContacts, getContactById, updateContact, deleteContact };
+module.exports = { getContacts, getContactById, createContact, updateContact, deleteContact };

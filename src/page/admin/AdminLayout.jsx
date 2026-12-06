@@ -325,6 +325,13 @@ export default function AdminLayout() {
                     <div>Dịch vụ khám</div>
                   </Link>
                 </li>
+                <li
+                  className={`menu-item ${location.pathname === "/admin/appointments" ? "active" : ""}`}
+                >
+                  <Link to="/admin/appointments" className="menu-link">
+                    <div>Lịch hẹn dịch vụ</div>
+                  </Link>
+                </li>
               </ul>
             </li>
             {/* Quản lý tồn kho */}
@@ -385,7 +392,7 @@ export default function AdminLayout() {
             >
               <Link to="/admin/menu" className="menu-link">
                 <i className="menu-icon tf-icons bx bx-list-ul"></i>
-                <div>Quản lý thanh menu</div>
+                <div>Quản lý thanh điều hướng</div>
               </Link>
             </li>
             {/* Quản lý Banner */}

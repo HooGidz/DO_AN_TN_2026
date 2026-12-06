@@ -27,6 +27,10 @@ import EditClinic from "./page/admin/ClinicCategory/Edit_Category";
 import AllClinicService from "./page/admin/Clinic/All_Clinic";
 import CreateClinicService from "./page/admin/Clinic/Create_Clinic";
 import EditClinicService from "./page/admin/Clinic/Edit_Clinic";
+import AppointmentManagement from "./page/admin/Appointment/AppointmentManagement";
+import CreateAppointment from "./page/admin/Appointment/Create_Appointment";
+import EditAppointment from "./page/admin/Appointment/Edit_Appointment";
+
 import AllProduct from "./page/admin/Product/All_Product";
 import CreateProduct from "./page/admin/Product/Create_Product";
 import EditProduct from "./page/admin/Product/Edit_Product";
@@ -70,6 +74,8 @@ import ServiceDetail from "./page/users/ServiceDetail.jsx";
 import Cart from "./page/users/Cart.jsx";
 import Checkout from "./page/users/Checkout.jsx";
 import MyOrders from "./page/users/MyOrders.jsx";
+import MyAppointments from "./page/users/MyAppointments.jsx";
+import Contact from "./page/users/Contact.jsx";
 import OrderDetail from "./page/users/OrderDetail.jsx";
 import MyAccount from "./page/users/MyAccount.jsx";
 import MyAddress from "./page/users/MyAddress.jsx";
@@ -122,6 +128,8 @@ function App() {
             <Route path="user/checkout" element={<Checkout />} />
             <Route path="user/checkout/cart" element={<Cart />} />
             <Route path="user/orders" element={<MyOrders />} />
+            <Route path="user/appointments" element={<MyAppointments />} />
+            <Route path="user/lien-he" element={<Contact />} />
             <Route path="user/orders/:order_id" element={<OrderDetail />} />
             <Route path="user/account" element={<MyAccount />} />
             <Route path="user/thong-tin" element={<ProfileInfoPage />} />
@@ -202,6 +210,12 @@ function App() {
               path="edit-clinic-service/:id"
               element={<EditClinicService />}
             />
+            <Route path="edit-appointment/:id" element={<EditAppointment />} />
+
+            <Route path="create-appointment" element={<CreateAppointment />} />
+
+            <Route path="appointments" element={<AppointmentManagement />} />
+
             <Route path="product" element={<AllProduct />} />
             <Route path="create-product" element={<CreateProduct />} />
             <Route path="edit-product/:id" element={<EditProduct />} />

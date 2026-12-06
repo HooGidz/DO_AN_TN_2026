@@ -11,6 +11,7 @@ const {
 	createProductReview,
 	updateProductReview,
 	deleteProductReview,
+	setProductReviewVisibility,
 } = require('../../controllers/admin/ProductReview_Controller');
 
 const uploadDirectory = path.join(__dirname, '..', '..', 'public', 'media', 'product-reviews');
@@ -43,6 +44,7 @@ router.get('/', getProductReviews);
 router.get('/:id', getProductReviewById);
 router.post('/', uploadReviewImage, renameUploadedFile(['reviewername'], 'review'), createProductReview);
 router.put('/:id', uploadReviewImage, renameUploadedFile(['reviewername'], 'review'), updateProductReview);
+router.patch('/:id/visibility', setProductReviewVisibility);
 router.delete('/:id', deleteProductReview);
 
 module.exports = router;

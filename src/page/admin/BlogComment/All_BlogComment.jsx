@@ -72,9 +72,9 @@ export default function AllBlogComment() {
             pageSize={pageSize}
             onChange={handlePageSizeChange}
           />
-          <Link to="/admin/create-blog-comment" className="btn btn-primary">
+          {/* <Link to="/admin/create-blog-comment" className="btn btn-primary">
             Thêm bình luận
-          </Link>
+          </Link> */}
         </div>
       </div>
       <AdminSearchBar
@@ -143,12 +143,12 @@ export default function AllBlogComment() {
                   </td>
                   <td>
                     <div className="d-flex justify-content-center gap-2">
-                      <Link
+                      {/* <Link
                         to={`/admin/edit-blog-comment/${comment.comment_id}`}
                         className="btn btn-sm btn-outline-primary"
                       >
                         Sửa
-                      </Link>
+                      </Link> */}
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-danger"

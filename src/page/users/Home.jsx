@@ -539,7 +539,7 @@ function Home_2() {
           </div>
         </section>
 
-        <nav
+        {/* <nav
           className="home2-shortcuts home2-shell"
           aria-label="Danh mục nhanh"
         >
@@ -582,7 +582,7 @@ function Home_2() {
                 <small>{name}</small>
               </a>
             ))}
-        </nav>
+        </nav> */}
 
         <section className="home2-deals home2-shell" id="home2-deals">
           <div className="home2-section-head home2-section-head--light">

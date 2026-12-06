@@ -25,7 +25,7 @@ const getHomeData = async (req, res) => {
         'SELECT banner_id AS "Banner_ID", title AS "Name", image AS "Image" FROM tbl_banner WHERE isactive = TRUE ORDER BY position, banner_id',
       ),
       pool.query(
-        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE AND product.isbestseller = TRUE ORDER BY product.product_id DESC LIMIT 8',
+        'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE AND product.isbestseller = TRUE ORDER BY product.product_id DESC LIMIT 9',
       ),
       pool.query(
         'SELECT product.product_id AS "Product_ID", product.alias AS "Alias", product.name AS "Name", product.imagemain AS "ImageMain", product.price AS "Price", product.pricesale AS "PriceSale", brand.brandname AS "Brands" FROM tbl_product product LEFT JOIN tbl_brand brand ON brand.brand_id = product.brand_id WHERE product.isactive = TRUE ORDER BY product.product_id DESC LIMIT 12',

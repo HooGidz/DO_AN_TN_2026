@@ -18,6 +18,7 @@ export default function AllProductReview() {
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [visibilityUpdatingId, setVisibilityUpdatingId] = useState(null);
   const { filteredItems, setSearchTerm } = useAdminSearch(reviews);
   const {
     currentPage,
@@ -79,6 +80,41 @@ export default function AllProductReview() {
     }
   };
 
+  const handleToggleVisibility = async (review) => {
+    const isActive = review.isactive === true || review.isactive === 1;
+    const nextIsActive = !isActive;
+    const action = nextIsActive ? "hiển thị" : "ẩn";
+    if (!window.confirm(`Bạn có chắc chắn muốn ${action} đánh giá này không?`))
+      return;
+
+    setVisibilityUpdatingId(review.productreview_id);
+    setMessage("");
+    try {
+      const response = await fetch(
+        `${API_URL}/api/product-review/${review.productreview_id}/visibility`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ isactive: nextIsActive }),
+        },
+      );
+      const result = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(result?.message || `Không thể ${action} đánh giá`);
+      setReviews((current) =>
+        current.map((item) =>
+          String(item.productreview_id) === String(review.productreview_id)
+            ? { ...item, isactive: result.isactive }
+            : item,
+        ),
+      );
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setVisibilityUpdatingId(null);
+    }
+  };
+
   return (
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -88,9 +124,9 @@ export default function AllProductReview() {
             pageSize={pageSize}
             onChange={handlePageSizeChange}
           />
-          <Link to="/admin/create-product-review" className="btn btn-primary">
+          {/* <Link to="/admin/create-product-review" className="btn btn-primary">
             Thêm đánh giá
-          </Link>
+          </Link> */}
         </div>
       </div>
       <AdminSearchBar
@@ -243,8 +279,22 @@ export default function AllProductReview() {
                         to={`/admin/edit-product-review/${review.productreview_id}`}
                         className="btn btn-sm btn-outline-primary"
                       >
-                        Sửa
+                        Xem
                       </Link>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${review.isactive ? "btn-outline-warning" : "btn-outline-primary"}`}
+                        onClick={() => handleToggleVisibility(review)}
+                        disabled={
+                          visibilityUpdatingId === review.productreview_id
+                        }
+                      >
+                        {visibilityUpdatingId === review.productreview_id
+                          ? "Đang cập nhật..."
+                          : review.isactive
+                            ? "Ẩn"
+                            : "Hiện"}
+                      </button>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-danger"

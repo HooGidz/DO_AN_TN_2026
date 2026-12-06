@@ -22,7 +22,9 @@ const getMenuHref = (menu) => {
   const alias = String(menu.alias || "")
     .trim()
     .replace(/^\/+/, "");
-  const menuIdentifiers = [menu.name ?? menu.Name, alias].map(normalizeMenuText);
+  const menuIdentifiers = [menu.name ?? menu.Name, alias].map(
+    normalizeMenuText,
+  );
   const isBestSellerMenu = menuIdentifiers.some((value) =>
     /banchay|bestsellers?/.test(value),
   );
@@ -35,7 +37,8 @@ const getMenuHref = (menu) => {
   if (
     alias === "thuong-hieu" ||
     alias === "clinic-spa" ||
-    alias === "ai-phan-tich-da"
+    alias === "ai-phan-tich-da" ||
+    alias === "lien-he"
   ) {
     return `/user/${alias}`;
   }
@@ -1122,7 +1125,7 @@ function UserFooter() {
             </a>
             <span>(Miễn phí, 08-22h kể cả T7, CN)</span>
             <a href="#home2-footer">Các câu hỏi thường gặp</a>
-            <a href="#home2-footer">Gửi yêu cầu hỗ trợ</a>
+            <Link to="/user/contact">Gửi yêu cầu hỗ trợ</Link>
             <a href="#home2-footer">Hướng dẫn đặt hàng</a>
             <a href="#home2-footer">Phương thức thanh toán</a>
             <a href="#home2-footer">Phương thức vận chuyển</a>
@@ -1136,7 +1139,7 @@ function UserFooter() {
             <a href="#home2-footer">Điều khoản sử dụng</a>
             <Link to="/user/blog">HOOGI cẩm nang</Link>
             <a href="#home2-footer">Tuyển dụng</a>
-            <a href="#home2-footer">Liên hệ</a>
+            <Link to="/user/contact">Liên hệ</Link>
           </section>
 
           <section className="home2-footer__column home2-footer__column--partners">

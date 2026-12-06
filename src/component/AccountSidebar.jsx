@@ -1,4 +1,3 @@
-import React from "react";
 import { NavLink } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
@@ -12,7 +11,7 @@ export default function AccountSidebar() {
     // { label: "HOOGI tích điểm", path: "/user/tich-diem" },
     { label: "Thông tin tài khoản", path: "/user/thong-tin" },
     { label: "Đơn hàng của tôi", path: "/user/orders" },
-    // { label: "Booking của tôi", path: "/user/booking" },
+    { label: "Lịch hẹn của tôi", path: "/user/appointments" },
     { label: "Sổ địa chỉ nhận hàng", path: "/user/address" },
     { label: "Danh sách yêu thích", path: "/user/wishlists" },
     // { label: "Mua lại", path: "/user/mua-lai" },

@@ -148,7 +148,7 @@ export default function AllContact() {
                           to={`/admin/edit-contact/${contactId}`}
                           className="btn btn-sm btn-outline-primary"
                         >
-                          Sửa
+                          Xem
                         </Link>
                         <button
                           type="button"

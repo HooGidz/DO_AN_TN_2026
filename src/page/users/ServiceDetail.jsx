@@ -14,6 +14,26 @@ const SERVICE_TABS = [
   ["section-hoidap", "Hỏi đáp"],
 ];
 
+const BOOKING_TIME_SLOTS = [
+  "08:00",
+  "08:30",
+  "09:00",
+  "09:30",
+  "10:00",
+  "10:30",
+  "11:00",
+  "11:30",
+  "13:00",
+  "13:30",
+  "14:00",
+  "14:30",
+  "15:00",
+  "15:30",
+  "16:00",
+  "16:30",
+  "17:00",
+];
+
 function imageUrl(path) {
   if (!path) return "";
   if (/^https?:\/\//i.test(path)) return path;
@@ -27,6 +47,18 @@ function getInitials(name) {
     return parts[0].slice(0, 2).toUpperCase();
   }
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function formatBookingDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1].slice(-2)}` : "";
+}
+
+function getLocalIsoDate() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
 }
 
 function scrollToProductSection(sectionId) {
@@ -107,13 +139,168 @@ function ServiceDetail() {
   const [showStickyBar, setShowStickyBar] = useState(false);
   const [user] = useState(() => {
     try {
-      const stored = localStorage.getItem("HOOGI_user");
+      const stored =
+        Cookies.get("HOOGI_user") || localStorage.getItem("HOOGI_user");
       return stored ? JSON.parse(stored) : null;
     } catch (error) {
       console.error("Không thể đọc thông tin người dùng:", error);
       return null;
     }
   });
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingForm, setBookingForm] = useState({
+    customer_name: user?.fullname || user?.username || "",
+    customer_phone: user?.phone || "",
+    customer_email: user?.email || "",
+    appointment_date: "",
+    appointment_time: "",
+    note: "",
+  });
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingMessage, setBookingMessage] = useState("");
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [unavailableTimeSlots, setUnavailableTimeSlots] = useState([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const bookingDateInputRef = useRef(null);
+
+  const handleOpenBooking = () => {
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+
+    setBookingForm({
+      customer_name: user?.fullname || user?.username || "",
+      customer_phone: user?.phone || user?.phone_number || "",
+      customer_email: user?.email || "",
+      appointment_date: "",
+      appointment_time: "",
+      note: "",
+    });
+    setBookingMessage("");
+    setBookingSuccess(false);
+    setUnavailableTimeSlots([]);
+    setAvailabilityError("");
+    setAvailabilityLoading(false);
+    setShowBookingModal(true);
+  };
+
+  const handleUseDefaultBookingInfo = () => {
+    if (!user) return;
+
+    setBookingForm((currentForm) => ({
+      ...currentForm,
+      customer_name: user.fullname || user.username || "",
+      customer_phone: user.phone || user.phone_number || "",
+      customer_email: user.email || "",
+    }));
+  };
+
+  const openBookingCalendar = () => {
+    const dateInput = bookingDateInputRef.current;
+    if (typeof dateInput?.showPicker === "function") {
+      dateInput.showPicker();
+    } else {
+      dateInput?.focus();
+      dateInput?.click();
+    }
+  };
+
+  const handleBookingSubmit = async (e) => {
+    e.preventDefault();
+    setBookingSubmitting(true);
+    setBookingMessage("");
+
+    try {
+      const token = getToken();
+      const response = await axios.post(
+        `${API_URL}/api/appointment`,
+        {
+          service_id: service.service_id,
+          account_id: user?.account_id || null,
+          customer_name: bookingForm.customer_name,
+          customer_phone: bookingForm.customer_phone,
+          customer_email: bookingForm.customer_email,
+          appointment_date: bookingForm.appointment_date,
+          appointment_time: bookingForm.appointment_time,
+          note: bookingForm.note,
+          total_price: service.pricesale || service.price || 0,
+          status: "PENDING",
+        },
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        },
+      );
+      if (response.data?.success) {
+        setBookingSuccess(true);
+      } else {
+        throw new Error(response.data?.message || "Không thể đặt lịch hẹn");
+      }
+    } catch (err) {
+      console.error("Booking error:", err);
+      if (err.response?.status === 409 && bookingForm.appointment_time) {
+        setUnavailableTimeSlots((currentSlots) =>
+          Array.from(new Set([...currentSlots, bookingForm.appointment_time])),
+        );
+        setBookingForm((currentForm) => ({
+          ...currentForm,
+          appointment_time: "",
+        }));
+      }
+      setBookingMessage(
+        err.response?.data?.message ||
+          err.message ||
+          "Có lỗi xảy ra khi đặt lịch hẹn",
+      );
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    const appointmentDate = bookingForm.appointment_date;
+    if (!showBookingModal || !appointmentDate) return undefined;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const token = getToken();
+      setAvailabilityLoading(true);
+      setAvailabilityError("");
+
+      axios
+        .get(`${API_URL}/api/appointment/availability`, {
+          params: { date: appointmentDate },
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal: controller.signal,
+        })
+        .then(({ data }) => {
+          if (!data?.success || !Array.isArray(data.unavailableTimes)) {
+            throw new Error(
+              data?.message || "Không thể tải tình trạng khung giờ",
+            );
+          }
+          setUnavailableTimeSlots(data.unavailableTimes);
+        })
+        .catch((err) => {
+          if (axios.isCancel(err)) return;
+          console.error("Availability lookup error:", err);
+          setAvailabilityError(
+            err.response?.data?.message ||
+              err.message ||
+              "Không thể kiểm tra khung giờ",
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setAvailabilityLoading(false);
+        });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [bookingForm.appointment_date, showBookingModal]);
 
   useEffect(() => {
     const loadService = async () => {
@@ -303,14 +490,6 @@ function ServiceDetail() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleAuthAction = (callback) => {
-    if (!user) {
-      onOpenAuth();
-    } else if (callback) {
-      callback();
-    }
-  };
-
   const formatPrice = (value) =>
     `${Number(value || 0).toLocaleString("vi-VN")} đ`;
 
@@ -367,7 +546,7 @@ function ServiceDetail() {
                 </div>
               </div>
             </div>
-            <button type="button" onClick={() => handleAuthAction()}>
+            <button type="button" onClick={handleOpenBooking}>
               ĐẶT HẸN NGAY
             </button>
           </div>
@@ -547,10 +726,7 @@ function ServiceDetail() {
                   className="buy-actions"
                   style={{ gridTemplateColumns: "1fr" }}
                 >
-                  <button
-                    className="book-cta-btn"
-                    onClick={() => handleAuthAction()}
-                  >
+                  <button className="book-cta-btn" onClick={handleOpenBooking}>
                     ĐẶT HẸN NGAY
                   </button>
                 </div>
@@ -829,6 +1005,310 @@ function ServiceDetail() {
           formatPrice={formatPrice}
         />
       </div>
+      {showBookingModal && (
+        <div
+          className="booking-modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowBookingModal(false);
+            }
+          }}
+        >
+          <section
+            className="booking-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-modal-title"
+          >
+            <header className="booking-modal-header">
+              <div>
+                <span className="booking-modal-eyebrow">
+                  HOOGI CLINIC &amp; SPA
+                </span>
+                <h2 id="booking-modal-title">
+                  {bookingSuccess ? "Đặt lịch thành công" : "Đặt lịch hẹn"}
+                </h2>
+                <p>{service.servicename}</p>
+              </div>
+              <button
+                type="button"
+                className="booking-modal-close"
+                onClick={() => setShowBookingModal(false)}
+                aria-label="Đóng cửa sổ đặt lịch"
+              >
+                ×
+              </button>
+            </header>
+
+            {bookingSuccess ? (
+              <div className="booking-modal-success" role="status">
+                <span className="booking-success-icon" aria-hidden="true">
+                  ✓
+                </span>
+                <h3>Cảm ơn bạn đã tin tưởng HOOGI</h3>
+                <p>
+                  Thông tin đặt lịch đã được ghi nhận. Chúng tôi sẽ liên hệ với
+                  bạn để xác nhận lịch hẹn.
+                </p>
+                <button
+                  type="button"
+                  className="booking-submit-button"
+                  onClick={() => {
+                    setShowBookingModal(false);
+                    setBookingSuccess(false);
+                  }}
+                >
+                  Hoàn tất
+                </button>
+              </div>
+            ) : (
+              <form
+                className="booking-modal-form"
+                onSubmit={handleBookingSubmit}
+              >
+                <div className="booking-modal-intro">
+                  <p className="booking-modal-description">
+                    Điền thông tin bên dưới, đội ngũ HOOGI sẽ liên hệ xác nhận
+                    lịch hẹn với bạn.
+                  </p>
+                  {user && (
+                    <button
+                      type="button"
+                      className="booking-use-default-button"
+                      onClick={handleUseDefaultBookingInfo}
+                    >
+                      Sử dụng thông tin mặc định
+                    </button>
+                  )}
+                </div>
+
+                {bookingMessage && (
+                  <div className="booking-form-error" role="alert">
+                    {bookingMessage}
+                  </div>
+                )}
+
+                <div className="booking-form-grid">
+                  <label className="booking-form-field">
+                    <span>
+                      Họ và tên <b>*</b>
+                    </span>
+                    <input
+                      type="text"
+                      autoComplete="name"
+                      value={bookingForm.customer_name}
+                      onChange={(event) =>
+                        setBookingForm({
+                          ...bookingForm,
+                          customer_name: event.target.value,
+                        })
+                      }
+                      placeholder="Nhập họ và tên"
+                      required
+                    />
+                  </label>
+
+                  <label className="booking-form-field">
+                    <span>
+                      Số điện thoại <b>*</b>
+                    </span>
+                    <input
+                      type="tel"
+                      autoComplete="tel"
+                      value={bookingForm.customer_phone}
+                      onChange={(event) =>
+                        setBookingForm({
+                          ...bookingForm,
+                          customer_phone: event.target.value,
+                        })
+                      }
+                      placeholder="Nhập số điện thoại"
+                      required
+                    />
+                  </label>
+
+                  <label className="booking-form-field booking-form-field-full">
+                    <span>Email</span>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      value={bookingForm.customer_email}
+                      onChange={(event) =>
+                        setBookingForm({
+                          ...bookingForm,
+                          customer_email: event.target.value,
+                        })
+                      }
+                      placeholder="example@email.com"
+                    />
+                  </label>
+
+                  <label className="booking-form-field">
+                    <span>
+                      Ngày hẹn <b>*</b>
+                    </span>
+                    <div className="booking-date-input-wrap">
+                      <input
+                        ref={bookingDateInputRef}
+                        className="booking-date-input"
+                        type="date"
+                        lang="en-GB"
+                        min={getLocalIsoDate()}
+                        value={bookingForm.appointment_date}
+                        onChange={(event) => {
+                          setBookingForm({
+                            ...bookingForm,
+                            appointment_date: event.target.value,
+                            appointment_time: "",
+                          });
+                          setUnavailableTimeSlots([]);
+                          setAvailabilityError("");
+                          setAvailabilityLoading(Boolean(event.target.value));
+                        }}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="booking-date-picker-button"
+                        onClick={openBookingCalendar}
+                        aria-label="Mở lịch chọn ngày"
+                        title="Chọn ngày trên lịch"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="19"
+                          height="19"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect x="3" y="5" width="18" height="16" rx="2" />
+                          <path d="M16 3v4M8 3v4M3 10h18" />
+                        </svg>
+                      </button>
+                    </div>
+                    <small className="booking-date-format" aria-live="polite">
+                      {bookingForm.appointment_date
+                        ? `Ngày đã chọn: ${formatBookingDate(bookingForm.appointment_date)}`
+                        : "Chọn ngày trên lịch (dd/mm/yy)"}
+                    </small>
+                  </label>
+
+                  <div className="booking-form-field">
+                    <span>
+                      Giờ hẹn <b>*</b>
+                    </span>
+                    {bookingForm.appointment_date && (
+                      <div
+                        className={`booking-availability-message ${
+                          availabilityError ? "has-error" : ""
+                        }`}
+                        role={availabilityError ? "alert" : "status"}
+                      >
+                        {availabilityLoading
+                          ? "Đang kiểm tra khung giờ..."
+                          : availabilityError
+                            ? `Không thể tải khung giờ: ${availabilityError}`
+                            : BOOKING_TIME_SLOTS.every((time) =>
+                                unavailableTimeSlots.includes(time),
+                              )
+                              ? "Tất cả khung giờ trong ngày đã kín."
+                              : "Khung giờ đã kín được đánh dấu bên dưới."}
+                      </div>
+                    )}
+                    <div className="booking-time-slots" role="radiogroup" aria-label="Chọn khung giờ hẹn">
+                      {BOOKING_TIME_SLOTS.map((time) => {
+                        const isUnavailable =
+                          unavailableTimeSlots.includes(time);
+                        const isDisabled =
+                          !bookingForm.appointment_date ||
+                          availabilityLoading ||
+                          Boolean(availabilityError) ||
+                          isUnavailable;
+
+                        return (
+                        <label
+                          className={`booking-time-slot ${
+                            isUnavailable ? "is-unavailable" : ""
+                          } ${isDisabled ? "is-disabled" : ""}`}
+                          key={time}
+                          title={isUnavailable ? "Khung giờ đã kín" : time}
+                        >
+                          <input
+                            type="radio"
+                            name="appointment_time"
+                            value={time}
+                            checked={bookingForm.appointment_time === time}
+                            disabled={isDisabled}
+                            onChange={(event) =>
+                              setBookingForm({
+                                ...bookingForm,
+                                appointment_time: event.target.value,
+                              })
+                            }
+                            required
+                          />
+                          <span>
+                            {time}
+                            {isUnavailable && <small>Đã kín</small>}
+                          </span>
+                        </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <label className="booking-form-field booking-form-field-full">
+                    <span>
+                      Ghi chú <small>(không bắt buộc)</small>
+                    </span>
+                    <textarea
+                      value={bookingForm.note}
+                      onChange={(event) =>
+                        setBookingForm({
+                          ...bookingForm,
+                          note: event.target.value,
+                        })
+                      }
+                      placeholder="Nhu cầu hoặc lưu ý của bạn"
+                      rows={3}
+                    />
+                  </label>
+                </div>
+
+                <div className="booking-modal-actions">
+                  <button
+                    type="button"
+                    className="booking-cancel-button"
+                    onClick={() => setShowBookingModal(false)}
+                    disabled={bookingSubmitting}
+                  >
+                    Để sau
+                  </button>
+                  <button
+                    type="submit"
+                    className="booking-submit-button"
+                    disabled={
+                      bookingSubmitting ||
+                      availabilityLoading ||
+                      Boolean(availabilityError) ||
+                      !bookingForm.appointment_time ||
+                      unavailableTimeSlots.includes(
+                        bookingForm.appointment_time,
+                      )
+                    }
+                  >
+                    {bookingSubmitting ? "Đang gửi..." : "Xác nhận đặt lịch"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }

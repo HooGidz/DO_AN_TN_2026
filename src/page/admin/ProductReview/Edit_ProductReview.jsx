@@ -29,7 +29,7 @@ export default function EditProductReview() {
   const [removeImage, setRemoveImage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,25 +85,21 @@ export default function EditProductReview() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setIsSubmitting(true);
+    setIsSaving(true);
     setMessage('');
     try {
-      const payload = new FormData();
-      Object.entries({ ...formData, isactive: formData.isactive ? 1 : 0, remove_image: removeImage ? 1 : 0 }).forEach(([key, value]) => {
-        payload.append(key, value ?? '');
-      });
-      if (imageFile) payload.append('image', imageFile);
-      const response = await fetch(`${API_URL}/api/product-review/${id}`, {
-        method: 'PUT',
-        body: payload,
+      const response = await fetch(`${API_URL}/api/product-review/${id}/visibility`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isactive: formData.isactive }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(result?.message || 'Cập nhật đánh giá thất bại');
+      if (!response.ok) throw new Error(result?.message || 'Không thể cập nhật trạng thái đánh giá');
       navigate('/admin/product-review');
     } catch (error) {
       setMessage(error.message);
     } finally {
-      setIsSubmitting(false);
+      setIsSaving(false);
     }
   };
 
@@ -111,9 +107,10 @@ export default function EditProductReview() {
 
   return (
     <div className="p-3">
-      <h1 className="mb-3">Sửa đánh giá</h1>
+      <h1 className="mb-3">Chi tiết đánh giá</h1>
       {message && <div className="alert alert-danger" role="alert">{message}</div>}
       <form onSubmit={handleSubmit}>
+        <fieldset disabled className="border-0 p-0 m-0">
         <div className="pb-3">
           <label className="form-label">Loại liên kết mục</label>
           <div className="d-flex gap-3">
@@ -241,12 +238,15 @@ export default function EditProductReview() {
           <textarea id="reply" name="reply" className="form-control" rows="4" value={formData.reply} onChange={handleChange} />
           {formData.replydate && <div className="form-text">Ngày phản hồi: {new Date(formData.replydate).toLocaleString('vi-VN')}</div>}
         </div>
+        </fieldset>
         <div className="form-check pb-3">
           <input id="isactive" name="isactive" className="form-check-input" type="checkbox" checked={formData.isactive} onChange={handleChange} />
           <label htmlFor="isactive" className="form-check-label">Hiển thị đánh giá</label>
         </div>
         <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Đang cập nhật...' : 'Cập nhật đánh giá'}</button>
+          <button type="submit" className="btn btn-primary" disabled={isSaving}>
+            {isSaving ? 'Đang lưu...' : 'Lưu trạng thái'}
+          </button>
           <button type="button" className="btn btn-secondary" onClick={() => navigate('/admin/product-review')}>Quay lại</button>
         </div>
       </form>

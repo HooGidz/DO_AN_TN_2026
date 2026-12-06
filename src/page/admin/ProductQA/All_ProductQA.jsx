@@ -160,9 +160,9 @@ export default function AllProductQA() {
               setFilters((current) => ({ ...current, page: 1 }));
             }}
           />
-          <Link to="/admin/create-product-qa" className="btn btn-primary">
+          {/* <Link to="/admin/create-product-qa" className="btn btn-primary">
             Thêm câu hỏi
-          </Link>
+          </Link> */}
         </div>
       </div>
       {message && <div className="alert alert-danger">{message}</div>}

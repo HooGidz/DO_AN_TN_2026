@@ -369,13 +369,13 @@ export default function AllInventory() {
                       >
                         Chi tiết
                       </Link>
-                      <button
+                      {/* <button
                         type="button"
                         className="btn btn-sm btn-outline-danger"
                         onClick={() => handleDelete(transaction)}
                       >
                         Xóa
-                      </button>
+                      </button> */}
                     </div>
                   </td>
                 </tr>
