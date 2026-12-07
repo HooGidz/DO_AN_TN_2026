@@ -1,0 +1,84 @@
+{
+  "GREETING": [
+    "hello",
+    "hi",
+    "hey",
+    "greetings",
+    "good morning",
+    "good afternoon",
+    "start"
+  ],
+  "PRODUCT.SEARCH": [
+    "find",
+    "search",
+    "have",
+    "buy",
+    "price",
+    "product",
+    "item",
+    "looking for",
+    "stock",
+    "available"
+  ],
+  "PRODUCT.DETAIL": [
+    "detail",
+    "specification",
+    "info",
+    "description",
+    "feature",
+    "material",
+    "size",
+    "color"
+  ],
+  "PRODUCT.RECOMMEND": [
+    "recommend",
+    "best",
+    "top",
+    "popular",
+    "trending",
+    "suggestion",
+    "best seller"
+  ],
+  "SKINCARE.ADVICE": [
+    "skincare advice",
+    "skin care routine",
+    "how to care for my skin",
+    "skin care advice"
+  ],
+  "ORDER.TRACK": [
+    "track",
+    "order",
+    "shipping",
+    "delivery",
+    "where",
+    "status",
+    "package"
+  ],
+  "ORDER.CANCEL": [
+    "cancel",
+    "stop order",
+    "don't want"
+  ],
+  "ORDER.RETURN": [
+    "return",
+    "refund",
+    "warranty",
+    "exchange",
+    "damaged",
+    "broken"
+  ],
+  "FAQ.SHIPPING": [
+    "shipping fee",
+    "delivery time",
+    "free shipping",
+    "shipping policy",
+    "how long to ship"
+  ],
+  "FAQ.POLICY": [
+    "store policy",
+    "shop policy",
+    "return policy",
+    "refund policy",
+    "warranty policy"
+  ]
+}
