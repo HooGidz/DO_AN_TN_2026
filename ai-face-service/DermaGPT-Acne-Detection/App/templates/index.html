@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Derma-GPT</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <span class="logo-icon"><i class="fas fa-disease"></i> </span>
+                <span>DermaGPT</span>
+            </div>
+            <a href="#" class="nav-item active">
+                <i class="fas fa-camera"></i>
+                <span>Image Analysis</span>
+            </a>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 class="page-title">Dermatology Image Processing</h1>
+                <button class="btn btn-outline help-btn">
+                    <i class="fas fa-question-circle"></i> Help
+                </button>
+            </div>
+            
+            <div class="upload-tips">
+                <h3><i class="fas fa-lightbulb"></i> Upload Tips</h3>
+                <ul>
+                    <li>For best results, take images in good lighting</li>
+                    <li>Take a well-lit, front-facing photograph that clearly displays all regions of the face for accurate analysis.</li>
+                    <li>Capture the image in a steady, still position to avoid blur and ensure sharp detail.</li>
+                </ul>
+            </div>
+            
+            <!-- Processing Options -->
+            <div class="processing-options">
+                <div class="option-card">
+                    <div class="option-icon text-processing">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    <h3 class="option-title">Text Analysis</h3>
+                    <p class="option-description">Upload a skin image to receive detailed textual analysis</p>
+
+                    <div class="upload-area" id="text-upload-area">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Drag & drop skin image here</p>
+                        <small>Supports: JPG, PNG (max 5MB)</small>
+                        <button class="btn btn-outline" id="browse-text-btn">Browse Files</button>
+                        <input type="file" id="text-file-input" accept="image/*" style="display: none;">
+                    </div>
+
+                    <div class="preview-container" id="text-preview-container">
+                        <div class="preview-instructions">
+                            <i class="fas fa-check-circle"></i>
+                            <p>Image ready for text analysis</p>
+                        </div>
+                        <img id="image-preview" src="#" alt="Dermatology image preview">
+                        <div class="preview-actions">
+                            <button class="btn btn-outline retake-btn" id="retake-text-btn">
+                                <i class="fas fa-redo"></i> Retake
+                            </button>
+                            <button class="btn btn-primary process-btn" id="process-text-btn">
+                                <i class="fas fa-file-alt"></i> Get Text Analysis
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="option-card">
+                    <div class="option-icon image-processing">
+                        <i class="fas fa-search-plus"></i>
+                    </div>
+                    <h3 class="option-title">Acne Detection</h3>
+                    <p class="option-description">Upload a skin image to detect and mark acne lesions</p>
+
+                    <div class="upload-area" id="image-upload-area">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Drag & drop skin image here</p>
+                        <small>Supports: JPG, PNG (max 5MB)</small>
+                        <button class="btn btn-outline" id="browse-image-btn">Browse Files</button>
+                        <input type="file" id="image-file-input" accept="image/*" style="display: none;">
+                    </div>
+
+                    <div class="preview-container" id="image-preview-container">
+                        <div class="preview-instructions">
+                            <i class="fas fa-check-circle"></i>
+                            <p>Image ready for acne detection</p>
+                        </div>
+                        <img id="image-preview-2" src="#" alt="Dermatology image preview">
+                        <div class="preview-actions">
+                            <button class="btn btn-outline retake-btn" id="retake-image-btn">
+                                <i class="fas fa-redo"></i> Retake
+                            </button>
+                            <button class="btn btn-primary process-btn" id="process-image-btn">
+                                <i class="fas fa-search-plus"></i> Detect Acne
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div class="loading" id="loading-indicator">
+                <div class="spinner"></div>
+                <p>Processing your image...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="text-results">
+                <div class="results-card">
+                    <h3><i class="fas fa-file-alt"></i> Text Analysis Results</h3>
+                    <div id="text-output">Results will appear here...</div>
+                </div>
+            </div>
+
+            <div class="results-section" id="image-results">
+                <div class="results-card">
+                    <h3><i class="fas fa-search-plus"></i> Acne Detection Results</h3>
+                    <div class="marked-image-container" id="marked-images-container"></div>
+                </div>
+            </div>
+
+            <!-- Live Capture Card -->
+            <div class="option-card">
+                <div class="option-icon">
+                    <i class="fas fa-video"></i>
+                </div>
+                <h3 class="option-title">Live Capture</h3>
+                <p class="option-description">
+                    Use your webcam to segment and analyze 9 facial regions in real-time
+                </p>
+
+                <!-- Camera Access Button -->
+                <button class="btn btn-outline" id="start-live-btn">
+                    <i class="fas fa-video"></i> Start Live Capture
+                </button>
+
+                <!-- Camera Preview Section -->
+                <div class="live-container" id="live-container" style="display:none;">
+                    <div style="text-align: center;">
+                        <video id="video" width="640" height="480" autoplay playsinline></video>
+                    </div>
+                    <div class="preview-actions" style="margin-top:1rem; text-align: center;">
+                        <button class="btn btn-outline" id="cancel-live-btn">
+                            <i class="fas fa-times"></i> Close Camera
+                        </button>
+                    </div>
+                    <div style="text-align: center; margin-top: 10px;">
+                        <small><i class="fas fa-sync-alt"></i> Real-time detection active - results update automatically</small>
+                    </div>
+                </div>
+
+                <div id="live-results-container" style="display:none;">
+                    <div class="preview-actions" style="margin-bottom: 1rem;">
+                        <button class="btn btn-outline" id="retake-live-btn">
+                            <i class="fas fa-redo"></i> Restart Camera
+                        </button>
+                    </div>
+                    <div class="results-section" id="live-full-frame" style="margin-top:1rem;">
+                        <h4>Full Analysis</h4>
+                        <img id="main-live-image" src="" alt="Full annotated frame"
+    style="width:100%; max-width:600px; border-radius:8px; border: 1px solid #ddd;">
+                        <div id="severity-summary" style="margin-top:1rem;"></div>
+                    </div>
+
+                    <div class="results-section" id="live-results" style="margin-top:2rem;">
+                        <h4>Region Analysis</h4>
+                        <div class="grid-3x3" id="live-grid"></div>
+                    </div>
+                    
+                    <div class="results-section" id="live-phi-analysis" style="margin-top:2rem; display: none;">
+                        <h4><i class="fas fa-file-alt"></i> Text Analysis</h4>
+                        <div id="phi-analysis-output" class="text-output-box">
+                            <em>Analyzing...</em>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scripts -->
+        <script type="module" src="../static/js/dom-elements.js"></script>
+        <script type="module" src="../static/js/live-capture-service.js"></script>
+        <script type="module" src="../static/js/phi3-service.js"></script>
+        <script type="module" src="../static/js/acne-detection-service.js"></script>
+        <script type="module" src="../static/js/event-handlers.js"></script>
+        <script type="module" src="../static/js/app.js"></script>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                console.log('DOM fully loaded');
+            });
+        </script>
+    </div>
+</body>
+
+</html>
