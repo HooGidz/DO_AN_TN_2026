@@ -1,136 +1,295 @@
 import asyncio
 import json
+import logging
+import math
 import os
 import re
+import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from dotenv import load_dotenv
 from groq import Groq
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 GROQ_MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
+LOGGER = logging.getLogger("ai_service.intent_classifier")
+LLM_TIMEOUT_SECONDS = 8.0
+FAST_PATH_CONFIDENCE = 0.75
+MIN_LLM_CONFIDENCE = 0.5
 
-VI_KEYWORDS: Dict[str, List[str]] = {
-    "GREETING": [
-        "xin chào", "chào", "alo", "chào bạn", "hello", "hi", "hey", "chào buổi", "chào admin"
-    ],
-    "PRODUCT.SEARCH": [
-        "tìm", "tìm kiếm", "có không", "còn không", "có bán", "muốn mua", "giá", "sản phẩm",
-        "mua", "đặt", "kiếm", "tương tự", "giống", "cần", "shop có", "bên này có", "có hàng",
-        "còn hàng", "hết hàng chưa", "còn size", "có màu", "loại", "dòng", "model",
-        "srm", "chống nắng", "tẩy trang", "dưỡng ẩm", "micellar", "cleanser",
-        "moisturizer", "sunscreen", "serum", "toner", "mặt nạ", "dầu gội"
-    ],
-    "PRODUCT.DETAIL": [
-        "chi tiết", "thông số", "xem kỹ", "thông tin", "cụ thể", "mô tả", "spec",
-        "đặc điểm", "tính năng", "chất liệu", "kích thước", "size", "màu sắc", "xuất xứ",
-        "thành phần", "dung tích", "ml",
-        "công dụng", "chất kem", "thương hiệu", "hãng", "hạn sử dụng", "hsd", "dùng cho da gì"
-    ],
-    "PRODUCT.RECOMMEND": [
-        "gợi ý", "nên mua gì", "hot trend", "phổ biến", "recommend",
-        "trending", "mới nhất", "best seller", "top", "tốt nhất", "hay nhất", "đáng mua",
-        "nên dùng gì", "tư vấn da", "da dầu", "da khô", "da mụn", "da nhạy cảm", "da hỗn hợp", "mụn ẩn",
-        "mụn viêm", "mụn sưng", "mụn đỏ", "mụn đầu đen", "thâm nám", "thâm mụn",
-        "tàn nhang", "nám da", "đốm nâu", "lão hóa", "chống nhăn", "lỗ chân lông",
-        "da nhờn", "da hỗn hợp", "sáng da", "trắng da", "đều màu da", "phục hồi",
-        "hàng rào bảo vệ da", "bán chạy", "đề xuất"
-    ],
-    "CLINIC.SERVICE": [
-        "dịch vụ", "đặt lịch", "lịch hẹn", "khám da", "soi da", "clinic",
-        "bác sĩ", "điều trị", "liệu trình", "chăm sóc da"
-    ],
-    "ORDER.TRACK": [
-        "tra cứu", "kiểm tra", "đơn hàng", "ở đâu", "tình trạng", "tracking", "giao hàng",
-        "ship", "vận chuyển", "đã giao chưa", "khi nào nhận", "bao giờ về", "đến chưa",
-        "bao giờ tới", "mã đơn"
-    ],
-    "ORDER.CANCEL": [
-        "hủy đơn", "không mua nữa", "huỷ đơn", "cancel", "không muốn", "đổi ý", "không lấy"
-    ],
-    "ORDER.RETURN": [
-        "đổi trả", "hoàn tiền", "bảo hành", "trả hàng", "return", "refund", "warranty",
-        "đổi hàng", "lỗi", "hư", "sai", "không đúng","kích ứng", "dị ứng", "hàng lỗi", "bể vỡ", "hư hỏng", "giao sai"
-    ]
-}
+SUPPORTED_INTENTS = frozenset(
+    {
+        "GREETING",
+        "PRODUCT.SEARCH",
+        "PRODUCT.DETAIL",
+        "PRODUCT.RECOMMEND",
+        "SKINCARE.ADVICE",
+        "SKINCARE.ROUTINE",
+        "SKINCARE.CONCERN",
+        "CLINIC.SERVICE",
+        "ORDER.TRACK",
+        "ORDER.CANCEL",
+        "ORDER.RETURN",
+        "FAQ.SHIPPING",
+        "FAQ.POLICY",
+        "FAQ.PAYMENT",
+        "FAQ.GENERAL",
+        "UNKNOWN",
+    }
+)
+ENTITY_FIELDS = (
+    "skin_type",
+    "skin_concern",
+    "product_category",
+    "ingredient",
+    "brand",
+)
 
-EN_KEYWORDS: Dict[str, List[str]] = {
-    "GREETING": ["hello", "hi", "hey", "greetings", "good morning", "good afternoon", "start"],
-    "PRODUCT.SEARCH": ["find", "search", "have", "buy", "price", "product", "item", "looking for", "stock", "available"],
-    "PRODUCT.DETAIL": ["detail", "specification", "info", "description", "feature", "material", "size", "color"],
-    "PRODUCT.RECOMMEND": ["recommend", "best", "top", "popular", "trending", "suggestion", "best seller"],
-    "ORDER.TRACK": ["track", "order", "shipping", "delivery", "where", "status", "package"],
-    "ORDER.CANCEL": ["cancel", "stop order", "don't want"],
-    "ORDER.RETURN": ["return", "refund", "warranty", "exchange", "damaged", "broken"]
-}
 
-class IntentResult:
-    def __init__(self, intent: str, confidence: int, entities: Optional[Dict[str, Any]] = None):
-        self.intent = intent
-        self.confidence = confidence
-        self.entities = entities or {}
+def _strip_diacritics(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(char for char in decomposed if unicodedata.category(char) != "Mn")
 
-    def to_dict(self):
-        return {
-            "intent": self.intent,
-            "confidence": self.confidence,
-            "entities": self.entities,
-        }
 
-def _match_score(text: str, phrases: List[str]) -> int:
-    score = 0
-    text_lower = text.lower()
-    for phrase in phrases:
-        if phrase in text_lower:
-            score += text_lower.count(phrase)
-    return score
+def _normalize_text(text: str) -> str:
+    normalized = _strip_diacritics(str(text or "")).lower().replace("đ", "d")
+    return re.sub(r"[^\w\s]", " ", normalized, flags=re.UNICODE).strip()
 
-def extract_entities(text: str) -> Dict[str, Any]:
-    entities = {}
-    order_id_match = re.search(
-        r"\b(?:"
-        r"mã\s*(?:(?:đơn(?:\s*hàng)?|order)\s*)?"
-        r"|(?:đơn(?:\s*hàng)?|order)\s*mã\s*"
-        r"|order\s*(?:id|no|number)\s*"
-        r")"
-        r"\s*(?:(?:là|số|[:#-])\s*)*([A-Za-z0-9-]+)",
-        text,
-        flags=re.IGNORECASE,
-    )
-    contextual_id = order_id_match.group(1).lstrip("#") if order_id_match else ""
-    if _is_order_id(contextual_id, allow_short_numeric=True):
-        entities["order_id"] = contextual_id
-    else:
-        for token in re.findall(r"(?<!\w)#?[A-Za-z0-9-]+", text):
-            candidate = token.lstrip("#")
-            if _is_order_id(candidate):
-                entities["order_id"] = candidate
+
+def _one_edit_apart(left: str, right: str) -> bool:
+    if left == right:
+        return False
+    if abs(len(left) - len(right)) > 1:
+        return False
+    if len(left) > len(right):
+        left, right = right, left
+
+    left_index = right_index = differences = 0
+    while left_index < len(left) and right_index < len(right):
+        if left[left_index] == right[right_index]:
+            left_index += 1
+            right_index += 1
+            continue
+        differences += 1
+        if differences > 1:
+            return False
+        if len(left) == len(right):
+            left_index += 1
+            right_index += 1
+        else:
+            right_index += 1
+    if left_index < len(left) or right_index < len(right):
+        differences += 1
+    return differences == 1
+
+
+def _phrase_matches(
+    normalized_text: str,
+    text_tokens: List[str],
+    phrase: str,
+    phrase_tokens: List[str],
+) -> bool:
+    if f" {phrase} " in f" {normalized_text} ":
+        return True
+    if not phrase_tokens or len(text_tokens) < len(phrase_tokens):
+        return False
+
+    for start in range(len(text_tokens) - len(phrase_tokens) + 1):
+        window = text_tokens[start : start + len(phrase_tokens)]
+        differences = 0
+        for expected, actual in zip(phrase_tokens, window):
+            if expected == actual:
+                continue
+            if (
+                len(expected) < 5
+                or len(actual) < 5
+                or not _one_edit_apart(expected, actual)
+                or SequenceMatcher(None, expected, actual).ratio() < 0.78
+            ):
+                differences = 2
                 break
+            differences += 1
+            if differences > 1:
+                break
+        if differences == 1:
+            return True
+    return False
 
-    skin_types = [
-        "da dầu", "da khô", "da nhạy cảm", "da hỗn hợp", "mụn ẩn",
-        "mụn viêm", "thâm mụn", "nám", "lão hóa", "oily skin",
-        "dry skin", "sensitive skin", "combination skin",
-    ]
-    found_skin = [st for st in skin_types if st in text.lower()]
-    if found_skin:
-        entities["skin_type"] = found_skin[0]
 
-    product_terms = [
-        "kem chống nắng", "sữa rửa mặt", "tẩy trang", "toner", "serum",
-        "mặt nạ", "kem dưỡng", "sunscreen", "cleanser", "moisturizer",
-    ]
-    found_prod = [pt for pt in product_terms if pt in text.lower()]
-    if found_prod:
-        entities["product_name"] = found_prod[0]
+def _empty_config() -> Dict[str, Any]:
+    return {"intents": {}, "entities": {}}
 
-    return entities
+
+def _load_language_config(language: str, config_dir: Path) -> Dict[str, Any]:
+    path = config_dir / f"{language}_intents.json"
+    try:
+        with path.open(encoding="utf-8") as intent_file:
+            data = json.load(intent_file)
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("unsupported intent config version")
+
+        raw_intents = data.get("intents")
+        raw_entities = data.get("entities")
+        if not isinstance(raw_intents, dict) or not isinstance(raw_entities, dict):
+            raise ValueError("intent and entity sections must be objects")
+        if "UNKNOWN" not in raw_intents:
+            raise ValueError("UNKNOWN intent is required")
+
+        intents: Dict[str, Dict[str, Any]] = {}
+        for intent, config in raw_intents.items():
+            if intent not in SUPPORTED_INTENTS or not isinstance(config, dict):
+                raise ValueError(f"invalid intent entry: {intent}")
+            keywords = config.get("keywords")
+            weights = config.get("keyword_weights", {})
+            if (
+                not isinstance(keywords, list)
+                or not all(isinstance(item, str) and item.strip() for item in keywords)
+                or not isinstance(weights, dict)
+            ):
+                raise ValueError(f"invalid keywords for {intent}")
+
+            normalized_keywords = []
+            normalized_weights = {}
+            for keyword in keywords:
+                normalized = _normalize_text(keyword)
+                if not normalized:
+                    raise ValueError(f"empty normalized keyword for {intent}")
+                normalized_keywords.append(
+                    (normalized, normalized.split(), 1.0 + 0.22 * (len(normalized.split()) - 1))
+                )
+            for keyword, weight in weights.items():
+                normalized = _normalize_text(keyword)
+                if (
+                    not normalized
+                    or not isinstance(weight, (int, float))
+                    or isinstance(weight, bool)
+                    or not math.isfinite(float(weight))
+                    or weight <= 0
+                ):
+                    raise ValueError(f"invalid keyword weight for {intent}")
+                normalized_weights[normalized] = float(weight)
+            intents[intent] = {
+                "keywords": normalized_keywords,
+                "weights": normalized_weights,
+            }
+
+        entities: Dict[str, List[Tuple[str, List[str]]]] = {}
+        for field in ENTITY_FIELDS:
+            raw_values = raw_entities.get(field)
+            if not isinstance(raw_values, dict):
+                raise ValueError(f"invalid entity section: {field}")
+            values = []
+            for canonical, aliases in raw_values.items():
+                if (
+                    not isinstance(canonical, str)
+                    or not canonical.strip()
+                    or not isinstance(aliases, list)
+                    or not all(isinstance(alias, str) and alias.strip() for alias in aliases)
+                ):
+                    raise ValueError(f"invalid aliases for {field}")
+                normalized_aliases = list(
+                    dict.fromkeys(
+                        _normalize_text(alias)
+                        for alias in [canonical, *aliases]
+                        if _normalize_text(alias)
+                    )
+                )
+                values.append((canonical.strip(), normalized_aliases))
+            entities[field] = values
+
+        return {"intents": intents, "entities": entities}
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        LOGGER.warning(
+            "Intent configuration unavailable for %s (%s); using empty keyword rules",
+            language,
+            type(exc).__name__,
+        )
+        return _empty_config()
+
+
+def _configured_entity_matches(
+    normalized_text: str,
+    configured_values: List[Tuple[str, List[str]]],
+) -> List[str]:
+    padded_text = f" {normalized_text} "
+    found = []
+    for canonical, aliases in configured_values:
+        if any(f" {alias} " in padded_text for alias in aliases):
+            found.append(canonical)
+    return found
+
+
+def _one_or_many(values: List[str]) -> Any:
+    unique_values = list(dict.fromkeys(values))
+    if len(unique_values) == 1:
+        return unique_values[0]
+    return unique_values or None
+
+
+def _parse_amount(amount_text: str, unit: str = "") -> Optional[float]:
+    normalized = amount_text.replace(",", ".")
+    if "." in normalized:
+        left, right = normalized.split(".", 1)
+        if len(right) == 3:
+            normalized = left + right
+    try:
+        amount = float(normalized)
+    except ValueError:
+        return None
+
+    unit = unit.lower()
+    if unit in {"k", "nghin", "ngan"}:
+        amount *= 1000
+    elif unit in {"trieu", "m"}:
+        amount *= 1000000
+    return int(amount) if amount.is_integer() else amount
+
+
+def _extract_budget_entities(text: str) -> Dict[str, Any]:
+    normalized = _strip_diacritics(str(text or "")).lower().replace("đ", "d")
+    amount = r"\d+(?:[.,]\d+)?"
+    unit = r"(?:k|nghin|ngan|trieu|m|dong|d)?"
+    range_match = re.search(
+        rf"(?P<low>{amount})\s*(?P<low_unit>{unit})\s*(?:-|den|toi)\s*"
+        rf"(?P<high>{amount})\s*(?P<high_unit>{unit})",
+        normalized,
+    )
+    if range_match:
+        low_unit = range_match.group("low_unit") or range_match.group("high_unit")
+        high_unit = range_match.group("high_unit") or range_match.group("low_unit")
+        low = _parse_amount(range_match.group("low"), low_unit)
+        high = _parse_amount(range_match.group("high"), high_unit)
+        if low is not None and high is not None:
+            return {
+                "budget_min": min(low, high),
+                "budget_max": max(low, high),
+                "price_condition": "between",
+            }
+
+    amount_match = re.search(rf"(?P<amount>{amount})\s*(?P<unit>{unit})", normalized)
+    if not amount_match:
+        return {}
+    value = _parse_amount(amount_match.group("amount"), amount_match.group("unit"))
+    if value is None:
+        return {}
+
+    before_amount = normalized[: amount_match.start()]
+    if re.search(r"(?:duoi|toi da|nho hon|at most|under|below|<=|<)\s*$", before_amount):
+        return {"budget_max": value, "price_condition": "at_most"}
+    if re.search(r"(?:tren|tu|it nhat|at least|over|above|>=|>)\s*$", before_amount):
+        return {"budget_min": value, "price_condition": "at_least"}
+    if re.search(r"(?:khoang|tam|around|about)\s*$", before_amount):
+        return {"price_condition": "around"}
+    if re.search(r"(?:ngan sach|budget|max|toi da)\s*$", before_amount):
+        return {"budget_max": value, "price_condition": "at_most"}
+    return {}
 
 
 def _is_order_id(candidate: str, allow_short_numeric: bool = False) -> bool:
     candidate = candidate.strip()
-    if candidate.lower() in {"shop", "HOOGI", "admin", "http", "https", "là", "số", "của"}:
+    if candidate.lower() in {"shop", "hoogi", "admin", "http", "https", "là", "số", "của"}:
         return False
     minimum_length = 1 if allow_short_numeric else 4
     if candidate.isdigit():
@@ -142,122 +301,287 @@ def _is_order_id(candidate: str, allow_short_numeric: bool = False) -> bool:
     )
 
 
-async def _llm_fallback_intent(text: str) -> Dict[str, Any]:
+def extract_entities(
+    text: str,
+    entity_config: Optional[Dict[str, List[Tuple[str, List[str]]]]] = None,
+) -> Dict[str, Any]:
+    raw_text = str(text or "")
+    normalized = _normalize_text(raw_text)
+    if entity_config is None:
+        entity_config = _load_language_config(
+            "vi", Path(__file__).resolve().parent
+        )["entities"]
+
+    entities: Dict[str, Any] = {}
+    order_id_match = re.search(
+        r"\b(?:"
+        r"mã\s*(?:(?:đơn(?:\s*hàng)?|order)\s*)?"
+        r"|(?:đơn(?:\s*hàng)?|order)\s*(?:(?:mã|id|no|number)\s*)?"
+        r"|order\s*(?:id|no|number)\s*"
+        r")\s*(?:(?:là|số|[:#-])\s*)*([A-Za-z0-9-]+)",
+        raw_text,
+        flags=re.IGNORECASE,
+    )
+    contextual_id = order_id_match.group(1).lstrip("#") if order_id_match else ""
+    if _is_order_id(contextual_id, allow_short_numeric=True):
+        entities["order_id"] = contextual_id
+    else:
+        for token in re.findall(r"(?<!\w)#?[A-Za-z0-9-]+", raw_text):
+            candidate = token.lstrip("#")
+            if token.startswith("#") and _is_order_id(candidate):
+                entities["order_id"] = candidate
+                break
+
+    for field in ENTITY_FIELDS:
+        matches = _configured_entity_matches(normalized, entity_config.get(field, []))
+        value = _one_or_many(matches)
+        if value is not None:
+            entities[field] = value
+
+    categories = entities.get("product_category")
+    if categories:
+        # Preserve the legacy field while exposing the more precise category field.
+        entities["product_name"] = categories[0] if isinstance(categories, list) else categories
+    entities.update(_extract_budget_entities(raw_text))
+    return entities
+
+
+def _redact_classifier_text(text: str) -> str:
+    redacted = re.sub(
+        r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
+        "[redacted]",
+        str(text or ""),
+        flags=re.IGNORECASE,
+    )
+    redacted = re.sub(
+        r"(?i)((?:mã\s*(?:(?:đơn(?:\s*hàng)?|order)\s*)?"
+        r"|(?:đơn(?:\s*hàng)?|order)\s*(?:(?:mã|id|no|number)\s*)?)"
+        r"(?:là|số|[:#-])?\s*)[A-Z0-9-]*\d[A-Z0-9-]*",
+        r"\1[redacted]",
+        redacted,
+    )
+    redacted = re.sub(
+        r"(?<!\w)(?=[A-Z0-9-]{8,}(?!\w))(?=[A-Z0-9-]*\d)[A-Z0-9-]+(?!\w)",
+        "[redacted]",
+        redacted,
+        flags=re.I,
+    )
+    redacted = re.sub(
+        r"(?<!\w)(?:\+?84|0)[\d .()-]{7,}\d(?!\w)",
+        "[redacted]",
+        redacted,
+    )
+    return redacted
+
+
+def _safe_history(history: Any) -> List[Dict[str, str]]:
+    if not isinstance(history, list):
+        return []
+    safe_messages = []
+    for entry in history[-4:]:
+        if not isinstance(entry, dict):
+            continue
+        role = entry.get("role")
+        content = entry.get("content")
+        if role in {"user", "assistant"} and isinstance(content, str) and content.strip():
+            safe_messages.append(
+                {"role": role, "content": _redact_classifier_text(content.strip())[:300]}
+            )
+    return safe_messages
+
+
+async def _llm_fallback_intent(
+    text: str,
+    history: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, Any]:
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not groq_key:
+        LOGGER.info("Groq intent fallback skipped because GROQ_API_KEY is not configured")
+        return {"intent": "UNKNOWN", "confidence": 0.0}
+
     try:
-        groq_key = os.getenv("GROQ_API_KEY", "").strip()
-        if not groq_key:
-            print("[IntentClassifier] GROQ_API_KEY is not configured; returning UNKNOWN.")
-            return {"intent": "UNKNOWN", "confidence": 0, "entities": {}}
-        client = Groq(api_key=groq_key)
-        system_prompt = """
-Bạn là bộ phân loại ý định (Intent Classifier) cho trợ lý AI thương mại điện tử và da liễu HOOGI.
-Phân tích câu thoại của người dùng. Chỉ trả về một JSON hợp lệ, không markdown,
-theo cấu trúc này. intent phải là một trong các giá trị:
-GREETING, PRODUCT.SEARCH, PRODUCT.DETAIL, PRODUCT.RECOMMEND, CLINIC.SERVICE,
-ORDER.TRACK, ORDER.CANCEL, ORDER.RETURN, UNKNOWN.
-{
-  "intent": "UNKNOWN",
-  "confidence": 0,
-  "entities": {
-    "order_id": null,
-    "product_name": null,
-    "skin_type": null
-  }
-}
-"""
+        client = Groq(
+            api_key=groq_key,
+            timeout=LLM_TIMEOUT_SECONDS,
+            max_retries=0,
+        )
+        allowed_intents = ", ".join(sorted(SUPPORTED_INTENTS))
+        system_prompt = (
+            "Phân loại ý định cho trợ lý HOOGI. Chỉ trả JSON hợp lệ với hai trường "
+            '"intent" và "confidence". intent bắt buộc thuộc danh sách: '
+            f"{allowed_intents}. confidence là điểm heuristic từ 0 đến 1, không phải "
+            "xác suất. Chỉ phân loại nội dung đã nêu; không suy diễn thông tin da. "
+            'Ví dụ: {"intent":"UNKNOWN","confidence":0.0}'
+        )
+        user_content = json.dumps(
+            {
+                "recent_history": _safe_history(history),
+                "message": _redact_classifier_text(text),
+            },
+            ensure_ascii=False,
+        )
         completion = await asyncio.to_thread(
             client.chat.completions.create,
             model=GROQ_MODEL_NAME,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": text},
+                {"role": "user", "content": user_content},
             ],
             temperature=0.1,
-            max_tokens=300,
+            max_tokens=120,
         )
         content = completion.choices[0].message.content if completion.choices else ""
-        content = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", content, flags=re.IGNORECASE)
+        content = re.sub(
+            r"^\s*```(?:json)?\s*|\s*```\s*$",
+            "",
+            content or "",
+            flags=re.IGNORECASE,
+        )
         data = json.loads(content)
-        allowed_intents = {
-            "GREETING", "PRODUCT.SEARCH", "PRODUCT.DETAIL", "PRODUCT.RECOMMEND",
-            "CLINIC.SERVICE", "ORDER.TRACK", "ORDER.CANCEL", "ORDER.RETURN", "UNKNOWN",
-        }
+        if not isinstance(data, dict):
+            raise ValueError("LLM response must be a JSON object")
+
         intent = str(data.get("intent", "UNKNOWN")).strip().upper()
-        if intent not in allowed_intents:
-            intent = "UNKNOWN"
-        entities = data.get("entities", {})
-        if not isinstance(entities, dict):
-            entities = {}
-        try:
-            confidence = max(0, min(10, int(data.get("confidence", 0))))
-        except (TypeError, ValueError):
-            confidence = 0
+        confidence = data.get("confidence")
+        if (
+            intent not in SUPPORTED_INTENTS
+            or isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not math.isfinite(float(confidence))
+            or not 0 <= float(confidence) <= 1
+        ):
+            return {"intent": "UNKNOWN", "confidence": 0.0}
+        confidence = min(float(confidence), 0.9)
+        if intent != "UNKNOWN" and confidence < MIN_LLM_CONFIDENCE:
+            return {"intent": "UNKNOWN", "confidence": confidence}
+        return {"intent": intent, "confidence": confidence}
+    except Exception as exc:
+        LOGGER.warning("Groq intent fallback failed (%s)", type(exc).__name__)
+        return {"intent": "UNKNOWN", "confidence": 0.0}
+
+
+class IntentResult:
+    def __init__(
+        self,
+        intent: str,
+        confidence: float,
+        entities: Optional[Dict[str, Any]] = None,
+        secondary_intents: Optional[List[str]] = None,
+    ):
+        self.intent = intent
+        self.confidence = float(confidence)
+        self.entities = entities or {}
+        self.secondary_intents = secondary_intents or []
+
+    def to_dict(self):
         return {
-            "intent": intent,
-            "confidence": confidence,
-            "entities": entities,
+            "intent": self.intent,
+            "confidence": self.confidence,
+            "entities": self.entities,
+            "secondary_intents": self.secondary_intents,
         }
-    except Exception as e:
-        print(f"[IntentClassifier LLM Fallback Error]: {e}")
-        return {"intent": "UNKNOWN", "confidence": 0, "entities": {}}
+
 
 class IntentClassifier:
+    def __init__(self, config_dir: Optional[Path] = None):
+        self.config_dir = Path(config_dir or Path(__file__).resolve().parent)
+        self.configs = {
+            language: _load_language_config(language, self.config_dir)
+            for language in ("vi", "en")
+        }
+
+    @staticmethod
+    def _score_intents(
+        text: str,
+        intent_config: Dict[str, Dict[str, Any]],
+    ) -> Dict[str, float]:
+        normalized = _normalize_text(text)
+        text_tokens = normalized.split()
+        scores: Dict[str, float] = {}
+        for intent, config in intent_config.items():
+            score = 0.0
+            for phrase, phrase_tokens, default_weight in config["keywords"]:
+                if _phrase_matches(normalized, text_tokens, phrase, phrase_tokens):
+                    score += config["weights"].get(phrase, default_weight)
+            if score:
+                scores[intent] = score
+        return scores
+
+    @staticmethod
+    def _heuristic_confidence(top_score: float, margin: float) -> float:
+        """Return a normalized heuristic score, not a calibrated probability."""
+        score_component = min(top_score, 3.0)
+        margin_component = min(max(margin, 0.0), 1.0)
+        return round(min(0.99, 0.5 + 0.12 * score_component + 0.2 * margin_component), 4)
+
     async def run(self, processed: Any) -> IntentResult:
         if isinstance(processed, dict):
-            text = processed.get("message") or processed.get("cleaned_text") or processed.get("raw_message", "")
-            lang = processed.get("language", "vi")
+            text = (
+                processed.get("message")
+                or processed.get("cleaned_text")
+                or processed.get("raw_message", "")
+            )
+            raw_text = processed.get("raw_message") or text
+            language = processed.get("language", "vi")
+            history = processed.get("history", [])
         elif hasattr(processed, "message"):
             text = processed.message
-            lang = getattr(processed, "language", "vi")
+            raw_text = getattr(processed, "raw_message", text)
+            language = getattr(processed, "language", "vi")
+            history = getattr(processed, "history", [])
         else:
             text = str(processed)
-            lang = "vi"
+            raw_text = text
+            language = "vi"
+            history = []
 
-        print(f"[IntentClassifier] Classifying: '{text}'")
-        table = VI_KEYWORDS if lang == "vi" else EN_KEYWORDS
+        language = "en" if str(language).lower().startswith("en") else "vi"
+        config = self.configs[language]
+        entities = extract_entities(raw_text, config["entities"])
+        scores = self._score_intents(text, config["intents"])
+        ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+        primary_intent = ranked[0][0] if ranked else "UNKNOWN"
+        top_score = ranked[0][1] if ranked else 0.0
+        second_score = ranked[1][1] if len(ranked) > 1 else 0.0
+        margin = top_score - second_score
+        confidence = self._heuristic_confidence(top_score, margin)
 
-        scores: Dict[str, int] = {}
-        for key, phrases in table.items():
-            scores[key] = _match_score(text, phrases)
+        competing = second_score > 0 and (
+            margin < 0.45 or second_score / max(top_score, 0.001) >= 0.72
+        )
+        needs_llm = (
+            primary_intent == "UNKNOWN"
+            or confidence < FAST_PATH_CONFIDENCE
+            or competing
+        )
 
-        sorted_scores = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
-        top_key = sorted_scores[0][0] if sorted_scores and sorted_scores[0][1] > 0 else "UNKNOWN"
-        top_score = sorted_scores[0][1] if sorted_scores else 0
-
-        entities = extract_entities(text)
-
-        # A zero keyword score means the utterance needs semantic classification.
-        if top_score == 0 or top_key == "UNKNOWN":
-            print("[IntentClassifier] Keyword confidence = 0 (UNKNOWN), activating LLM Fallback...")
-            llm_result = await _llm_fallback_intent(text)
-            top_key = llm_result.get("intent", "UNKNOWN")
-            top_score = llm_result.get("confidence", 0)
-            llm_entities = llm_result.get("entities", {})
-            entities.update(
-                {
-                    key: value
-                    for key, value in llm_entities.items()
-                    if value is not None and str(value).strip()
-                }
-            )
-            if top_key == "UNKNOWN":
-                top_score = 0
-        else:
-            top_score = min(10, top_score)
-
-        print(f"[IntentClassifier] Final Intent: {top_key} ({top_score}), Entities: {entities}")
+        if needs_llm:
+            llm_result = await _llm_fallback_intent(text, history)
+            primary_intent = llm_result["intent"]
+            confidence = llm_result["confidence"]
+        secondary_intents = []
+        if primary_intent != "UNKNOWN":
+            secondary_intents = [
+                intent
+                for intent, score in ranked
+                if intent != primary_intent
+                and score >= 0.9
+                and score >= top_score * 0.2
+                and not (
+                    intent == "PRODUCT.SEARCH"
+                    and primary_intent
+                    in {"SKINCARE.ADVICE", "SKINCARE.ROUTINE", "SKINCARE.CONCERN"}
+                    and not entities.get("product_category")
+                )
+            ]
 
         return IntentResult(
-            intent=top_key,
-            confidence=top_score,
+            intent=primary_intent,
+            confidence=confidence,
             entities=entities,
+            secondary_intents=secondary_intents,
         )
 
     def classify(self, message: str) -> str:
-        # Synchronous wrapper for legacy calls
-        table = VI_KEYWORDS
-        scores: Dict[str, int] = {}
-        for key, phrases in table.items():
-            scores[key] = _match_score(message, phrases)
-        sorted_scores = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
-        return sorted_scores[0][0] if sorted_scores and sorted_scores[0][1] > 0 else "UNKNOWN"
+        scores = self._score_intents(message, self.configs["vi"]["intents"])
+        return max(scores, key=scores.get) if scores else "UNKNOWN"

@@ -1,84 +1,130 @@
 {
-  "GREETING": [
-    "hello",
-    "hi",
-    "hey",
-    "greetings",
-    "good morning",
-    "good afternoon",
-    "start"
-  ],
-  "PRODUCT.SEARCH": [
-    "find",
-    "search",
-    "have",
-    "buy",
-    "price",
-    "product",
-    "item",
-    "looking for",
-    "stock",
-    "available"
-  ],
-  "PRODUCT.DETAIL": [
-    "detail",
-    "specification",
-    "info",
-    "description",
-    "feature",
-    "material",
-    "size",
-    "color"
-  ],
-  "PRODUCT.RECOMMEND": [
-    "recommend",
-    "best",
-    "top",
-    "popular",
-    "trending",
-    "suggestion",
-    "best seller"
-  ],
-  "SKINCARE.ADVICE": [
-    "skincare advice",
-    "skin care routine",
-    "how to care for my skin",
-    "skin care advice"
-  ],
-  "ORDER.TRACK": [
-    "track",
-    "order",
-    "shipping",
-    "delivery",
-    "where",
-    "status",
-    "package"
-  ],
-  "ORDER.CANCEL": [
-    "cancel",
-    "stop order",
-    "don't want"
-  ],
-  "ORDER.RETURN": [
-    "return",
-    "refund",
-    "warranty",
-    "exchange",
-    "damaged",
-    "broken"
-  ],
-  "FAQ.SHIPPING": [
-    "shipping fee",
-    "delivery time",
-    "free shipping",
-    "shipping policy",
-    "how long to ship"
-  ],
-  "FAQ.POLICY": [
-    "store policy",
-    "shop policy",
-    "return policy",
-    "refund policy",
-    "warranty policy"
-  ]
+  "version": 1,
+  "intents": {
+    "GREETING": {
+      "keywords": ["hello", "hi", "hey", "greetings", "good morning", "good afternoon"],
+      "keyword_weights": {}
+    },
+    "PRODUCT.SEARCH": {
+      "keywords": ["find", "search", "find a product", "looking for", "do you have", "available", "buy", "price", "cheaper", "something cheaper", "similar product", "serum", "sunscreen", "sun screen", "cleanser", "face wash", "moisturizer", "toner", "mask"],
+      "keyword_weights": {
+        "find a product": 2.4,
+        "something cheaper": 2.0
+      }
+    },
+    "PRODUCT.DETAIL": {
+      "keywords": ["product details", "product information", "ingredients", "contains", "volume", "expiry date", "origin", "how does it work", "is it suitable", "is this suitable", "this product", "this one", "product detail"],
+      "keyword_weights": {
+        "is it suitable": 2.0,
+        "this product": 1.8,
+        "this one": 1.8
+      }
+    },
+    "PRODUCT.RECOMMEND": {
+      "keywords": ["recommend", "recommend a product", "suggest", "what should i use", "best for", "best product", "which product is good", "what do you recommend"],
+      "keyword_weights": {}
+    },
+    "SKINCARE.ADVICE": {
+      "keywords": ["skin care advice", "skincare advice", "how to care for my skin", "what skin type", "which skin type", "what type of skin", "my cheeks are dry but my t zone is oily"],
+      "keyword_weights": {
+        "what skin type": 4.0,
+        "which skin type": 4.0,
+        "what type of skin": 3.5,
+        "my cheeks are dry but my t zone is oily": 4.0
+      }
+    },
+    "SKINCARE.ROUTINE": {
+      "keywords": ["routine", "skincare routine", "skin care routine", "routine for acne", "daily skincare routine", "morning routine", "night routine"],
+      "keyword_weights": {}
+    },
+    "SKINCARE.CONCERN": {
+      "keywords": ["acne", "breakout", "acne scars", "dark spots", "hyperpigmentation", "melasma", "large pores", "dehydrated skin", "redness", "irritated skin", "wrinkles", "aging skin"],
+      "keyword_weights": {}
+    },
+    "CLINIC.SERVICE": {
+      "keywords": ["clinic service", "book an appointment", "appointment", "skin consultation", "skin analysis", "treatment", "dermatologist", "clinic"],
+      "keyword_weights": {}
+    },
+    "ORDER.TRACK": {
+      "keywords": ["track my order", "order status", "where is my order", "check my order", "tracking number", "order tracking"],
+      "keyword_weights": {}
+    },
+    "ORDER.CANCEL": {
+      "keywords": ["cancel my order", "cancel order", "do not want this order", "stop my order"],
+      "keyword_weights": {}
+    },
+    "ORDER.RETURN": {
+      "keywords": ["return an order", "return item", "refund", "exchange", "damaged item", "broken item"],
+      "keyword_weights": {}
+    },
+    "FAQ.SHIPPING": {
+      "keywords": ["shipping policy", "delivery policy", "shipping fee", "free shipping", "delivery time", "how long does delivery take", "do you ship nationwide"],
+      "keyword_weights": {}
+    },
+    "FAQ.POLICY": {
+      "keywords": ["store policy", "shop policy", "return policy", "refund policy", "warranty policy"],
+      "keyword_weights": {}
+    },
+    "FAQ.PAYMENT": {
+      "keywords": ["payment method", "payment options", "cash on delivery", "pay on delivery", "cod"],
+      "keyword_weights": {}
+    },
+    "FAQ.GENERAL": {
+      "keywords": ["opening hours", "store address", "where is your store", "contact information", "customer service hotline"],
+      "keyword_weights": {}
+    },
+    "UNKNOWN": {
+      "keywords": [],
+      "keyword_weights": {}
+    }
+  },
+  "entities": {
+    "skin_type": {
+      "oily skin": ["oily skin", "oily", "da dầu", "da nhờn"],
+      "dry skin": ["dry skin", "dry", "da khô"],
+      "combination skin": ["combination skin", "combination", "da hỗn hợp"],
+      "sensitive skin": ["sensitive skin", "sensitive", "da nhạy cảm"],
+      "normal skin": ["normal skin", "da thường"]
+    },
+    "skin_concern": {
+      "acne": ["acne", "breakout", "blackheads", "mụn"],
+      "acne scars": ["acne scars", "dark spots", "post acne marks", "thâm mụn"],
+      "melasma": ["melasma", "hyperpigmentation", "freckles", "nám"],
+      "large pores": ["large pores", "pores", "lỗ chân lông"],
+      "dehydrated skin": ["dehydrated skin", "dehydration", "mất nước"],
+      "redness": ["redness", "irritation", "đỏ rát"],
+      "aging": ["aging", "wrinkles", "lão hóa"]
+    },
+    "product_category": {
+      "serum": ["serum", "essence"],
+      "sunscreen": ["sunscreen", "sun screen", "sunblock", "kem chống nắng"],
+      "cleanser": ["cleanser", "face wash", "sữa rửa mặt", "srm"],
+      "moisturizer": ["moisturizer", "moisturiser", "kem dưỡng"],
+      "toner": ["toner"],
+      "makeup remover": ["makeup remover", "micellar water", "tẩy trang"],
+      "mask": ["mask", "face mask", "mặt nạ"],
+      "exfoliant": ["exfoliant", "exfoliator", "tẩy tế bào chết"]
+    },
+    "ingredient": {
+      "niacinamide": ["niacinamide", "nicotinamide"],
+      "salicylic acid": ["salicylic acid", "bha"],
+      "retinol": ["retinol", "retinal"],
+      "aha": ["aha", "glycolic acid", "lactic acid"],
+      "vitamin c": ["vitamin c", "ascorbic acid"],
+      "panthenol": ["panthenol", "vitamin b5", "b5"],
+      "ceramide": ["ceramide", "ceramides"],
+      "hyaluronic acid": ["hyaluronic acid", "hyaluronate"]
+    },
+    "brand": {
+      "cerave": ["cerave"],
+      "la roche-posay": ["la roche posay", "larocheposay", "lrp"],
+      "bioderma": ["bioderma"],
+      "anessa": ["anessa"],
+      "l'oreal": ["loreal", "l oreal"],
+      "garnier": ["garnier"],
+      "hada labo": ["hada labo", "hadalabo"],
+      "the ordinary": ["the ordinary"],
+      "obagi": ["obagi"]
+    }
+  }
 }

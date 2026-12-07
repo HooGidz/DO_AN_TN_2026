@@ -101,6 +101,7 @@ async def chat_endpoint(
             intent_result.to_dict(),
             processed_input.message,
             customer_id=authenticated_customer_id,
+            context=processed_input.context,
         )
 
         execution_result = await run_in_threadpool(executor.execute, plan, authorization)

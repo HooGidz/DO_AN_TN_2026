@@ -38,14 +38,23 @@ class AgentLogicTests(unittest.TestCase):
         )
         self.assertEqual(
             set(processed.to_dict()),
-            {"session_id", "raw_message", "message", "language", "customer_id", "history"},
+            {
+                "session_id",
+                "original_message",
+                "normalized_message",
+                "raw_message",
+                "message",
+                "language",
+                "customer_id",
+                "history",
+                "context",
+            },
         )
 
     def test_intent_fallback_returns_intent_confidence_and_entities(self):
         payload = {
             "intent": "PRODUCT.RECOMMEND",
-            "confidence": 8,
-            "entities": {"skin_type": "sensitive skin"},
+            "confidence": 0.8,
         }
         completion = SimpleNamespace(
             choices=[
@@ -68,7 +77,15 @@ class AgentLogicTests(unittest.TestCase):
                 )
             )
 
-        self.assertEqual(result.to_dict(), payload)
+        self.assertEqual(
+            result.to_dict(),
+            {
+                "intent": "PRODUCT.RECOMMEND",
+                "confidence": 0.8,
+                "entities": {},
+                "secondary_intents": [],
+            },
+        )
 
     def test_orchestrator_enforces_auth_and_clarifies_missing_order_id(self):
         orchestrator = Orchestrator()
@@ -359,6 +376,10 @@ class AgentLogicTests(unittest.TestCase):
             "process",
             side_effect=process_and_capture,
         ), patch.object(
+            main_module.orchestrator,
+            "orchestrate",
+            wraps=main_module.orchestrator.orchestrate,
+        ) as orchestrate, patch.object(
             main_module.executor,
             "execute",
             return_value={"status": "success", "data": None},
@@ -379,8 +400,16 @@ class AgentLogicTests(unittest.TestCase):
             )
 
         self.assertEqual(response["success"], True)
+        self.assertEqual(
+            set(response),
+            {"success", "reply", "intent", "quick_replies"},
+        )
         self.assertEqual(processed_inputs[0].raw_message, raw_message)
         self.assertEqual(processed_inputs[0].message, "xin chào shop")
+        self.assertEqual(
+            orchestrate.call_args.kwargs["context"],
+            processed_inputs[0].context,
+        )
         self.assertEqual(execute.call_args.args[1], "Bearer test-token")
         generate.assert_awaited_once()
 

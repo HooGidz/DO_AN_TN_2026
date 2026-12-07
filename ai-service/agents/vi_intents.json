@@ -1,208 +1,135 @@
 {
-  "GREETING": [
-    "xin chào",
-    "chào",
-    "alo",
-    "chào bạn",
-    "hello",
-    "hi",
-    "hey",
-    "chào buổi",
-    "chào admin"
-  ],
-  "PRODUCT.SEARCH": [
-    "tìm",
-    "tìm kiếm",
-    "có không",
-    "còn không",
-    "có bán",
-    "muốn mua",
-    "giá",
-    "sản phẩm",
-    "mua",
-    "đặt",
-    "kiếm",
-    "tương tự",
-    "giống",
-    "cần",
-    "shop có",
-    "bên này có",
-    "có hàng",
-    "còn hàng",
-    "hết hàng chưa",
-    "còn size",
-    "có màu",
-    "loại",
-    "dòng",
-    "model",
-    "srm",
-    "chống nắng",
-    "tẩy trang",
-    "dưỡng ẩm",
-    "micellar",
-    "cleanser",
-    "moisturizer",
-    "sunscreen",
-    "serum",
-    "toner",
-    "mặt nạ",
-    "dầu gội"
-  ],
-  "PRODUCT.DETAIL": [
-    "chi tiết",
-    "thông số",
-    "xem kỹ",
-    "thông tin",
-    "cụ thể",
-    "mô tả",
-    "spec",
-    "đặc điểm",
-    "tính năng",
-    "chất liệu",
-    "kích thước",
-    "size",
-    "màu sắc",
-    "xuất xứ",
-    "thành phần",
-    "dung tích",
-    "ml",
-    "công dụng",
-    "chất kem",
-    "thương hiệu",
-    "hãng",
-    "hạn sử dụng",
-    "hsd",
-    "dùng cho da gì"
-  ],
-  "PRODUCT.RECOMMEND": [
-    "gợi ý",
-    "nên mua gì",
-    "nên dùng gì",
-    "gợi ý sản phẩm",
-    "gợi ý da",
-    "tư vấn da",
-    "hot trend",
-    "phổ biến",
-    "recommend",
-    "trending",
-    "mới nhất",
-    "best seller",
-    "top",
-    "tốt nhất",
-    "hay nhất",
-    "đáng mua",
-    "nên dùng gì",
-    "tư vấn da",
-    "da dầu",
-    "da khô",
-    "da mụn",
-    "da nhạy cảm",
-    "da hỗn hợp",
-    "mụn ẩn",
-    "mụn viêm",
-    "mụn sưng",
-    "mụn đỏ",
-    "mụn đầu đen",
-    "thâm nám",
-    "thâm mụn",
-    "tàn nhang",
-    "nám da",
-    "đốm nâu",
-    "lão hóa",
-    "chống nhăn",
-    "lỗ chân lông",
-    "da nhờn",
-    "da hỗn hợp",
-    "sáng da",
-    "trắng da",
-    "đều màu da",
-    "phục hồi",
-    "hàng rào bảo vệ da",
-    "bán chạy",
-    "đề xuất"
-  ],
-  "SKINCARE.ADVICE": [
-    "tư vấn cách chăm sóc da",
-    "quy trình skincare",
-    "routine chăm sóc da",
-    "làm sao chăm sóc da",
-    "cách chăm sóc da",
-    "skin care routine",
-    "skincare advice",
-    "how to care for my skin"
-  ],
-  "CLINIC.SERVICE": [
-    "dịch vụ",
-    "đặt lịch",
-    "lịch hẹn",
-    "khám da",
-    "soi da",
-    "clinic",
-    "bác sĩ",
-    "điều trị",
-    "liệu trình",
-    "chăm sóc da"
-  ],
-  "ORDER.TRACK": [
-    "tra cứu",
-    "kiểm tra",
-    "đơn hàng",
-    "ở đâu",
-    "tình trạng",
-    "tracking",
-    "giao hàng",
-    "ship",
-    "vận chuyển",
-    "đã giao chưa",
-    "khi nào nhận",
-    "bao giờ về",
-    "đến chưa",
-    "bao giờ tới",
-    "mã đơn"
-  ],
-  "ORDER.CANCEL": [
-    "hủy đơn",
-    "không mua nữa",
-    "huỷ đơn",
-    "cancel",
-    "không muốn",
-    "đổi ý",
-    "không lấy"
-  ],
-  "ORDER.RETURN": [
-    "đổi trả",
-    "hoàn tiền",
-    "bảo hành",
-    "trả hàng",
-    "return",
-    "refund",
-    "warranty",
-    "đổi hàng",
-    "lỗi",
-    "hư",
-    "sai",
-    "không đúng",
-    "kích ứng",
-    "dị ứng",
-    "hàng lỗi",
-    "bể vỡ",
-    "hư hỏng",
-    "giao sai"
-  ],
-  "FAQ.SHIPPING": [
-    "phí ship",
-    "phí vận chuyển",
-    "miễn phí vận chuyển",
-    "giao hàng mất bao lâu",
-    "thời gian giao hàng",
-    "ship bao lâu",
-    "giao hàng toàn quốc"
-  ],
-  "FAQ.POLICY": [
-    "chính sách cửa hàng",
-    "chính sách của shop",
-    "chính sách bảo hành",
-    "chính sách đổi trả",
-    "chính sách hoàn tiền"
-  ]
+  "version": 1,
+  "intents": {
+    "GREETING": {
+      "keywords": ["xin chào", "chào bạn", "chào shop", "alo shop", "hello", "hi", "hey", "chào buổi sáng"],
+      "keyword_weights": {}
+    },
+    "PRODUCT.SEARCH": {
+      "keywords": ["tìm", "tìm kiếm", "tìm sản phẩm", "tìm sp", "có serum nào", "shop có", "có bán", "có hàng", "còn hàng", "mua", "giá", "sản phẩm nào", "còn loại nào", "loại nào rẻ hơn", "rẻ hơn", "tương tự", "giống sản phẩm", "srm", "sữa rửa mặt", "kem chống nắng", "sun screen", "sunscreen", "tẩy trang", "micellar", "serum", "toner", "mặt nạ", "kem dưỡng", "dầu gội"],
+      "keyword_weights": {
+        "tìm": 2.0,
+        "tìm sản phẩm": 2.4,
+        "tìm sp": 2.4,
+        "có serum nào": 2.2,
+        "rẻ hơn": 2.0
+      }
+    },
+    "PRODUCT.DETAIL": {
+      "keywords": ["chi tiết sản phẩm", "thông tin sản phẩm", "thành phần", "có chứa", "dung tích", "hạn sử dụng", "xuất xứ", "công dụng", "chất kem", "dùng cho da gì", "có hợp", "phù hợp với da", "sản phẩm này", "loại này", "cái này", "cái đó", "ingredients", "product details", "is this suitable"],
+      "keyword_weights": {
+        "có hợp": 2.0,
+        "sản phẩm này": 1.8,
+        "loại này": 1.8
+      }
+    },
+    "PRODUCT.RECOMMEND": {
+      "keywords": ["gợi ý sản phẩm", "gợi ý", "nên mua", "nên dùng", "tư vấn sản phẩm", "đề xuất", "tốt nhất", "đáng mua", "có loại nào cho da", "recommend", "best for", "what should i use", "da dầu nên dùng gì", "da mụn nên dùng gì"],
+      "keyword_weights": {}
+    },
+    "SKINCARE.ADVICE": {
+      "keywords": ["cách chăm sóc da", "tư vấn chăm sóc da", "làm sao chăm sóc da", "da thuộc loại gì", "thuộc loại da gì", "loại da gì", "da dầu nhưng hai má khô", "what skin type", "which skin type", "skin care advice", "skincare advice"],
+      "keyword_weights": {
+        "thuộc loại da gì": 4.0,
+        "loại da gì": 3.5,
+        "da dầu nhưng hai má khô": 4.0
+      }
+    },
+    "SKINCARE.ROUTINE": {
+      "keywords": ["routine", "routine skincare", "routine cho da", "routine cho da mụn", "quy trình skincare", "chu trình dưỡng da", "skincare routine", "skin care routine"],
+      "keyword_weights": {}
+    },
+    "SKINCARE.CONCERN": {
+      "keywords": ["mụn", "nổi mụn", "hay nổi mụn", "mụn và thâm", "để lại thâm", "thâm mụn", "mụn ẩn", "mụn viêm", "mụn đầu đen", "nám da", "tàn nhang", "lỗ chân lông", "mất nước", "da khô căng", "đỏ rát", "kích ứng da", "acne", "acne scars", "hyperpigmentation", "dehydrated skin"],
+      "keyword_weights": {}
+    },
+    "CLINIC.SERVICE": {
+      "keywords": ["dịch vụ", "đặt lịch", "lịch hẹn", "khám da", "soi da", "clinic", "bác sĩ", "điều trị", "liệu trình", "chăm sóc tại clinic"],
+      "keyword_weights": {}
+    },
+    "ORDER.TRACK": {
+      "keywords": ["tra cứu đơn", "tra cứu đơn hàng", "kiểm tra đơn", "kiểm tra đơn hàng", "đơn hàng", "trạng thái đơn", "đơn của tôi", "đến đâu rồi", "mã vận đơn", "tracking", "track my order", "order status", "where is my order"],
+      "keyword_weights": {}
+    },
+    "ORDER.CANCEL": {
+      "keywords": ["hủy đơn", "huỷ đơn", "hủy đơn hàng", "hủy đơn giúp", "không mua đơn này nữa", "cancel my order", "cancel order"],
+      "keyword_weights": {}
+    },
+    "ORDER.RETURN": {
+      "keywords": ["đổi trả", "hoàn tiền", "trả hàng", "đổi hàng", "hàng bị lỗi", "hàng bị hư", "giao sai", "bể vỡ", "refund", "return an order", "exchange", "damaged item"],
+      "keyword_weights": {}
+    },
+    "FAQ.SHIPPING": {
+      "keywords": ["chính sách giao hàng", "chính sách vận chuyển", "phí ship", "phí vận chuyển", "miễn phí vận chuyển", "giao hàng mất bao lâu", "thời gian giao hàng", "ship bao lâu", "giao hàng toàn quốc", "shipping policy", "delivery time", "shipping fee"],
+      "keyword_weights": {}
+    },
+    "FAQ.POLICY": {
+      "keywords": ["chính sách cửa hàng", "chính sách của shop", "chính sách đổi trả", "chính sách hoàn tiền", "chính sách bảo hành", "store policy", "return policy", "refund policy"],
+      "keyword_weights": {
+        "chính sách đổi trả": 2.4,
+        "chính sách hoàn tiền": 2.4
+      }
+    },
+    "FAQ.PAYMENT": {
+      "keywords": ["thanh toán khi nhận hàng", "cod", "thanh toán cod", "phương thức thanh toán", "cách thanh toán", "payment method", "cash on delivery"],
+      "keyword_weights": {}
+    },
+    "FAQ.GENERAL": {
+      "keywords": ["giờ mở cửa", "địa chỉ cửa hàng", "liên hệ shop", "hotline", "cửa hàng ở đâu", "shop ở đâu", "store address", "opening hours", "contact information"],
+      "keyword_weights": {}
+    },
+    "UNKNOWN": {
+      "keywords": [],
+      "keyword_weights": {}
+    }
+  },
+  "entities": {
+    "skin_type": {
+      "da dầu": ["da dầu", "da nhờn", "da mình dầu", "da mih dầu", "oily skin"],
+      "da khô": ["da khô", "da mình khô", "da mih khô", "dry skin"],
+      "da hỗn hợp": ["da hỗn hợp", "combination skin"],
+      "da nhạy cảm": ["da nhạy cảm", "da dễ kích ứng", "sensitive skin"],
+      "da thường": ["da thường", "normal skin"]
+    },
+    "skin_concern": {
+      "mụn": ["mụn", "mụn ẩn", "mụn viêm", "mụn đầu đen", "acne", "breakout"],
+      "thâm": ["thâm", "thâm mụn", "vết thâm", "acne scars", "dark spots"],
+      "nám": ["nám", "nám da", "tàn nhang", "melasma", "hyperpigmentation"],
+      "lỗ chân lông": ["lỗ chân lông", "pores"],
+      "mất nước": ["mất nước", "thiếu nước", "dehydrated"],
+      "đỏ rát": ["đỏ rát", "đỏ da", "redness", "irritation"],
+      "lão hóa": ["lão hóa", "nếp nhăn", "aging", "wrinkles"]
+    },
+    "product_category": {
+      "serum": ["serum", "tinh chất", "essence"],
+      "kem chống nắng": ["kem chống nắng", "sữa chống nắng", "sunscreen", "sun screen"],
+      "sữa rửa mặt": ["sữa rửa mặt", "srm", "cleanser", "face wash"],
+      "kem dưỡng": ["kem dưỡng", "kem dưỡng ẩm", "moisturizer"],
+      "toner": ["toner", "nước hoa hồng"],
+      "tẩy trang": ["tẩy trang", "nước tẩy trang", "micellar", "makeup remover"],
+      "mặt nạ": ["mặt nạ", "mask"],
+      "tẩy tế bào chết": ["tẩy tế bào chết", "tẩy da chết", "exfoliant"]
+    },
+    "ingredient": {
+      "niacinamide": ["niacinamide", "nicotinamide"],
+      "salicylic acid": ["salicylic acid", "bha"],
+      "retinol": ["retinol", "retinal"],
+      "aha": ["aha", "glycolic acid", "lactic acid"],
+      "vitamin c": ["vitamin c", "ascorbic acid"],
+      "panthenol": ["panthenol", "vitamin b5", "b5"],
+      "ceramide": ["ceramide", "ceramides"],
+      "hyaluronic acid": ["hyaluronic acid", "hyaluronate"]
+    },
+    "brand": {
+      "cerave": ["cerave", "cerave"],
+      "la roche-posay": ["la roche posay", "la roche-posay", "larocheposay", "lrp"],
+      "bioderma": ["bioderma"],
+      "anessa": ["anessa"],
+      "l'oreal": ["loreal", "l'oreal", "l oreal"],
+      "garnier": ["garnier"],
+      "hada labo": ["hada labo", "hadalabo"],
+      "the ordinary": ["the ordinary"],
+      "obagi": ["obagi"]
+    }
+  }
 }

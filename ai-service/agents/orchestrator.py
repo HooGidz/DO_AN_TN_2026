@@ -1,30 +1,49 @@
 import re
 from typing import Dict, Any, Optional
 
-CONVERSATIONAL_INTENTS = {"GREETING", "UNKNOWN", "GENERAL_QUERY"}
+CONVERSATIONAL_INTENTS = {"GREETING", "GENERAL_QUERY"}
 AUTH_REQUIRED_ORDER_INTENTS = {"ORDER.CANCEL", "ORDER.TRACK", "ORDER_CANCEL", "ORDER_TRACK"}
 ORDER_INTENTS = AUTH_REQUIRED_ORDER_INTENTS | {"ORDER.RETURN", "ORDER_RETURN"}
 PRODUCT_INTENTS = {"PRODUCT.SEARCH", "PRODUCT.RECOMMEND", "PRODUCT.DETAIL", "PRODUCT_SEARCH", "PRODUCT_RECOMMEND", "PRODUCT_DETAIL"}
 SERVICE_INTENTS = {"CLINIC.SERVICE", "CLINIC_SERVICE"}
+SKINCARE_INTENTS = {"SKINCARE.ADVICE", "SKINCARE.ROUTINE", "SKINCARE.CONCERN"}
+FAQ_INTENTS = {"FAQ.SHIPPING", "FAQ.POLICY", "FAQ.PAYMENT", "FAQ.GENERAL"}
 
 
 class Orchestrator:
-    def orchestrate(self, intent_result: Any, message: str = "", customer_id: Optional[str] = None) -> dict:
+    def orchestrate(
+        self,
+        intent_result: Any,
+        message: str = "",
+        customer_id: Optional[str] = None,
+        context: Optional[Dict[str, Any]] = None,
+    ) -> dict:
         if hasattr(intent_result, "intent"):
             normalized_intent = str(intent_result.intent or "UNKNOWN").strip().upper()
             entities = getattr(intent_result, "entities", {})
         elif isinstance(intent_result, dict):
             normalized_intent = str(intent_result.get("intent") or "UNKNOWN").strip().upper()
             entities = intent_result.get("entities", {})
+            secondary_intents = intent_result.get("secondary_intents", [])
         else:
             normalized_intent = str(intent_result or "UNKNOWN").strip().upper()
             entities = {}
+            secondary_intents = []
         if not isinstance(entities, dict):
             entities = {}
+        if hasattr(intent_result, "intent"):
+            secondary_intents = getattr(intent_result, "secondary_intents", [])
+        if not isinstance(secondary_intents, list):
+            secondary_intents = []
 
         plan = {
             "intent": normalized_intent,
             "entities": entities,
+            "secondary_intents": [
+                str(intent).strip().upper()
+                for intent in secondary_intents
+                if isinstance(intent, str) and intent.strip()
+            ],
             "requires_clarification": False,
             "clarification_message": "",
             "action": "llm_fallback",
@@ -32,7 +51,30 @@ class Orchestrator:
             "response_mode": "conversation",
         }
 
+        if (
+            isinstance(context, dict)
+            and context.get("follow_up_candidate") is True
+            and context.get("has_assistant_context") is not True
+            and normalized_intent not in ORDER_INTENTS
+        ):
+            plan["requires_clarification"] = True
+            plan["response_mode"] = "clarification"
+            plan["clarification_message"] = (
+                "Mình chưa thấy lựa chọn hoặc sản phẩm được nhắc tới trong ngữ cảnh "
+                "hiện tại. Bạn gửi tên sản phẩm hoặc nhắc lại lựa chọn giúp mình nhé."
+            )
+            return plan
+
         if normalized_intent in CONVERSATIONAL_INTENTS:
+            return plan
+
+        if normalized_intent == "UNKNOWN":
+            plan["requires_clarification"] = True
+            plan["response_mode"] = "clarification"
+            plan["clarification_message"] = (
+                "Mình chưa rõ nhu cầu của bạn. Bạn muốn tìm sản phẩm, hỏi cách chăm sóc "
+                "da, thông tin đơn hàng hay chính sách của HOOGI ạ?"
+            )
             return plan
 
         if normalized_intent in ORDER_INTENTS:
@@ -76,6 +118,29 @@ class Orchestrator:
                         "Bạn vui lòng cung cấp Mã đơn hàng để shop kiểm tra nhé."
                     )
                     plan["response_mode"] = "order_tracking"
+            return plan
+
+        if normalized_intent in {"PRODUCT.DETAIL", "PRODUCT_DETAIL"}:
+            plan["requires_clarification"] = True
+            plan["response_mode"] = "clarification"
+            plan["clarification_message"] = (
+                "Bạn cho mình xin tên sản phẩm cụ thể nhé. Hiện mình chưa xác định được "
+                "sản phẩm đang được nhắc tới để kiểm tra chi tiết chính xác."
+            )
+            return plan
+
+        if normalized_intent in SKINCARE_INTENTS:
+            plan["response_mode"] = "conversation"
+            plan["fallback_reason"] = "skincare_knowledge_not_connected"
+            return plan
+
+        if normalized_intent in FAQ_INTENTS:
+            plan["requires_clarification"] = True
+            plan["response_mode"] = "clarification"
+            plan["clarification_message"] = (
+                "Mình chưa có dữ liệu HOOGI đã xác minh cho thông tin này nên không muốn "
+                "trả lời sai. Bạn vui lòng liên hệ CSKH hoặc cho biết thêm nội dung cần kiểm tra nhé."
+            )
             return plan
 
         if normalized_intent in PRODUCT_INTENTS:
