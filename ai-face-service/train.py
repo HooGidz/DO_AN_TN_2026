@@ -64,7 +64,7 @@ def main():
         copy_paste=0.05,
         erasing=0.15,
         project=str(script_dir / "runs" / "detect"),
-        name="acne_yolov8s_v2_22_11_2026",
+        name="acne_yolov8s_optimized",
         exist_ok=True,
         seed=42,
         deterministic=True,

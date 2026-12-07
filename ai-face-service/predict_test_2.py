@@ -13,7 +13,7 @@ def find_model(script_dir, model_argument):
         return model_path
 
     candidates = [
-        script_dir / "runs" / "detect" / "acne_yolov8s_v2_22_11_2026" / "weights" / "best.pt",
+        script_dir / "runs" / "detect" / "acne_yolov8s_optimized" / "weights" / "best.pt",
         script_dir / "yolov8s.pt",
         script_dir / "yolov8n.pt",
     ]

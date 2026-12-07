@@ -90,17 +90,11 @@ def find_acne_model() -> Path:
         base_path
         / "runs"
         / "detect"
-        / "acne_yolov8s_v2_22_11_2026"
+        / "acne_yolov8s_optimized"
         / "weights"
         / "best.pt",
         base_path / "yolov8s.pt",
         base_path / "yolov8n.pt",
-        base_path
-        / "runs"
-        / "detect"
-        / "acne_yolov8s_optimized"
-        / "weights"
-        / "best.pt",
     ]
     model_path = next((path for path in candidates if path.is_file()), None)
     if model_path is None:

@@ -25,7 +25,7 @@ DEFAULT_ACNE_MODEL_PATH = os.path.abspath(
         os.pardir,
         "runs",
         "detect",
-        "acne_yolov8s_v2_22_11_2026",
+        "acne_yolov8s_optimized",
         "weights",
         "best.pt",
     )
