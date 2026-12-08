@@ -102,6 +102,21 @@ class ChatAuthenticationTests(unittest.TestCase):
         self.assertEqual(self.response_body(response)["intent"], "AUTH.REQUIRED")
         process.assert_not_called()
 
+    def test_empty_internal_secret_header_is_rejected(self):
+        response = asyncio.run(
+            main_module.chat_endpoint(
+                main_module.ChatRequest(
+                    session_id="session",
+                    message="Xin chào",
+                ),
+                internal_secret="",
+                verified_user_id="42",
+            )
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(self.response_body(response)["intent"], "AUTH.REQUIRED")
+
     def test_missing_secret_configuration_is_rejected(self):
         with patch.dict(os.environ, {"CHATBOT_INTERNAL_SECRET": ""}), patch.object(
             main_module.input_processor, "process"
@@ -242,10 +257,14 @@ class ChatAuthenticationTests(unittest.TestCase):
             main_module,
             "close_db_pool",
             new_callable=AsyncMock,
-        ) as close_pool:
+        ) as close_pool, patch.object(
+            main_module,
+            "close_qdrant_client",
+        ) as close_qdrant:
             asyncio.run(run_lifespan())
 
         close_pool.assert_awaited_once()
+        close_qdrant.assert_called_once()
 
     def test_default_session_is_rejected_before_database_access(self):
         with patch.object(
@@ -267,6 +286,35 @@ class ChatAuthenticationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.response_body(response)["intent"], "INPUT.INVALID")
         get_context.assert_not_awaited()
+
+    def test_malformed_session_ids_are_rejected_before_database_access(self):
+        invalid_session_ids = [
+            "x" * (main_module.MAX_CLIENT_SESSION_ID_LENGTH + 1),
+            "session\u0000suffix",
+        ]
+        for session_id in invalid_session_ids:
+            with self.subTest(session_id_length=len(session_id)), patch.object(
+                main_module,
+                "get_or_create_context",
+                new_callable=AsyncMock,
+            ) as get_context:
+                response = asyncio.run(
+                    main_module.chat_endpoint(
+                        main_module.ChatRequest(
+                            session_id=session_id,
+                            message="Xin chào",
+                        ),
+                        internal_secret=self.internal_secret,
+                        verified_user_id="42",
+                    )
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    self.response_body(response)["intent"],
+                    "INPUT.INVALID",
+                )
+                get_context.assert_not_awaited()
 
     def test_database_failure_returns_503_without_running_agents(self):
         with patch.object(
@@ -372,6 +420,53 @@ class ChatAuthenticationTests(unittest.TestCase):
         body = self.response_body(response)
         self.assertFalse(body["success"])
         self.assertEqual(body["intent"], "SERVICE.UNAVAILABLE")
+
+    def test_invalid_stored_history_returns_safe_error(self):
+        private_detail = "PRIVATE_DATABASE_DETAIL"
+        with patch.object(
+            main_module,
+            "get_or_create_context",
+            new_callable=AsyncMock,
+            side_effect=main_module.InvalidConversationHistoryError(private_detail),
+        ):
+            response = asyncio.run(
+                main_module.chat_endpoint(
+                    main_module.ChatRequest(
+                        session_id="session-invalid-history",
+                        message="Xin chào",
+                    ),
+                    internal_secret=self.internal_secret,
+                    verified_user_id="42",
+                )
+            )
+
+        self.assertEqual(response.status_code, 500)
+        body = self.response_body(response)
+        self.assertEqual(body["intent"], "HISTORY.INVALID")
+        self.assertNotIn(private_detail, body["reply"])
+
+    def test_lifespan_closes_pool_when_startup_fails(self):
+        async def run_lifespan():
+            async with main_module.lifespan(main_module.app):
+                pass
+
+        with patch.object(
+            main_module,
+            "_log_startup_configuration",
+            side_effect=RuntimeError("startup failure"),
+        ), patch.object(
+            main_module,
+            "close_db_pool",
+            new_callable=AsyncMock,
+        ) as close_pool, patch.object(
+            main_module,
+            "close_qdrant_client",
+        ) as close_qdrant:
+            with self.assertRaisesRegex(RuntimeError, "startup failure"):
+                asyncio.run(run_lifespan())
+
+        close_pool.assert_awaited_once()
+        close_qdrant.assert_called_once()
 
 
 if __name__ == "__main__":

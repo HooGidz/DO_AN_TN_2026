@@ -6,10 +6,18 @@
       "keyword_weights": {}
     },
     "PRODUCT.SEARCH": {
-      "keywords": ["find", "search", "find a product", "looking for", "do you have", "available", "buy", "price", "cheaper", "something cheaper", "similar product", "serum", "sunscreen", "sun screen", "cleanser", "face wash", "moisturizer", "toner", "mask"],
+      "keywords": ["find", "search", "find a product", "looking for", "do you have", "available", "buy", "price", "cheaper", "something cheaper", "lower price", "less expensive", "similar product", "serum", "sunscreen", "sun screen", "cleanser", "face wash", "moisturizer", "toner", "mask"],
       "keyword_weights": {
         "find a product": 2.4,
-        "something cheaper": 2.0
+        "something cheaper": 2.0,
+        "serum": 1.4,
+        "sunscreen": 1.4,
+        "sun screen": 1.4,
+        "cleanser": 1.4,
+        "face wash": 1.4,
+        "moisturizer": 1.4,
+        "toner": 1.4,
+        "mask": 1.4
       }
     },
     "PRODUCT.DETAIL": {
@@ -117,14 +125,17 @@
       "vitamin c": ["vitamin c", "ascorbic acid"],
       "panthenol": ["panthenol", "vitamin b5", "b5"],
       "ceramide": ["ceramide", "ceramides"],
-      "hyaluronic acid": ["hyaluronic acid", "hyaluronate"]
+      "hyaluronic acid": ["hyaluronic acid", "hyaluronate"],
+      "alcohol": ["alcohol", "ethanol", "alcohol denat", "cồn"],
+      "fragrance": ["fragrance", "perfume", "scent", "hương liệu"]
     },
     "product_function": {
       "hydration": ["hydration", "moisturizing", "moisturising", "hydrating"],
       "brightening": ["brightening", "even tone"],
       "repair": ["repair", "barrier repair"],
       "oil control": ["oil control", "reduce oil"],
-      "anti-aging": ["anti-aging", "anti aging", "anti-wrinkle"]
+      "anti-aging": ["anti-aging", "anti aging", "anti-wrinkle"],
+      "tone-up": ["tone-up", "tone up", "nâng tone"]
     },
     "brand": {
       "cerave": ["cerave"],

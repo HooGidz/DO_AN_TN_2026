@@ -1,8 +1,10 @@
+import html
 import os
 import re
 import time
 import unicodedata
 from decimal import Decimal, InvalidOperation
+from difflib import SequenceMatcher
 from pathlib import Path
 from urllib.parse import quote
 import requests
@@ -25,6 +27,10 @@ class RecommendationSearchTooBroadError(ValueError):
 
 
 class UnsupportedRecommendationFilterError(ValueError):
+    pass
+
+
+class UnsupportedCatalogFilterError(ValueError):
     pass
 
 
@@ -55,18 +61,56 @@ ATTRIBUTE_ALIASES = {
     "mụn ẩn": ("mụn ẩn", "mụn dưới da"),
     "mụn đầu đen": ("mụn đầu đen", "đầu đen"),
     "mụn viêm": ("mụn viêm", "mụn sưng", "mụn đỏ"),
+    "acne": ("acne", "breakout", "mụn"),
+    "acne scars": ("acne scars", "dark spots", "post acne marks", "thâm mụn"),
     "da dầu": ("da dầu", "da nhờn", "dầu nhờn", "kiềm dầu", "oil control", "oily skin"),
-    "da khô": ("da khô", "khô căng", "thiếu ẩm"),
-    "da nhạy cảm": ("da nhạy cảm", "da dễ kích ứng"),
-    "da hỗn hợp": ("da hỗn hợp", "hỗn hợp thiên dầu", "hỗn hợp thiên khô"),
+    "da khô": ("da khô", "khô căng", "thiếu ẩm", "dry skin", "dry"),
+    "da nhạy cảm": ("da nhạy cảm", "da dễ kích ứng", "sensitive skin", "sensitive"),
+    "da hỗn hợp": (
+        "da hỗn hợp",
+        "hỗn hợp thiên dầu",
+        "hỗn hợp thiên khô",
+        "combination skin",
+        "combination",
+    ),
+    "da thường": ("da thường", "normal skin", "normal"),
     "thâm mụn": ("thâm mụn", "thâm sau mụn", "vết thâm"),
-    "tàn nhang": ("tàn nhang",),
-    "nám da": ("nám da", "nám", "đốm nâu"),
-    "lão hóa": ("lão hóa", "chống nhăn", "nếp nhăn"),
-    "lỗ chân lông": ("lỗ chân lông", "se khít lỗ chân lông"),
+    "thâm": ("thâm", "thâm mụn", "thâm sau mụn", "vết thâm", "acne scars", "dark spots"),
+    "tàn nhang": ("tàn nhang", "freckles"),
+    "nám": ("nám", "nám da", "đốm nâu", "melasma", "hyperpigmentation"),
+    "nám da": ("nám da", "nám", "đốm nâu", "melasma", "hyperpigmentation"),
+    "melasma": ("melasma", "hyperpigmentation", "freckles", "nám", "tàn nhang"),
+    "lão hóa": ("lão hóa", "chống nhăn", "nếp nhăn", "aging", "wrinkles"),
+    "aging": ("aging", "wrinkles", "aging skin", "lão hóa"),
+    "lỗ chân lông": ("lỗ chân lông", "se khít lỗ chân lông", "large pores", "pores"),
+    "large pores": ("large pores", "pores", "lỗ chân lông"),
+    "mất nước": ("mất nước", "thiếu nước", "dehydrated", "dehydrated skin", "dehydration"),
+    "dehydrated skin": ("dehydrated skin", "dehydration", "mất nước", "thiếu nước"),
     "phục hồi": ("phục hồi", "tổn thương", "hàng rào bảo vệ da"),
+    "redness": ("redness", "irritation", "đỏ rát", "đỏ da"),
+    "đỏ rát": ("đỏ rát", "đỏ da", "redness", "irritation"),
     "sáng da": ("sáng da", "trắng da", "đều màu da"),
-    "mụn": ("mụn",),
+    "niacinamide": ("niacinamide", "nicotinamide"),
+    "salicylic acid": ("salicylic acid", "bha"),
+    "retinol": ("retinol", "retinal"),
+    "aha": ("aha", "glycolic acid", "lactic acid"),
+    "vitamin c": ("vitamin c", "ascorbic acid"),
+    "panthenol": ("panthenol", "vitamin b5", "b5"),
+    "ceramide": ("ceramide", "ceramides"),
+    "hyaluronic acid": ("hyaluronic acid", "hyaluronate"),
+    "alcohol": ("cồn", "alcohol", "ethanol", "alcohol denat"),
+    "fragrance": ("hương liệu", "fragrance", "perfume"),
+    "cấp ẩm": ("cấp ẩm", "dưỡng ẩm", "giữ ẩm", "hydration"),
+    "hydration": ("hydration", "moisturizing", "moisturising", "hydrating", "cấp ẩm", "dưỡng ẩm"),
+    "làm sáng": ("làm sáng", "sáng da", "đều màu", "brightening"),
+    "brightening": ("brightening", "even tone", "làm sáng", "sáng da", "đều màu"),
+    "kiềm dầu": ("kiềm dầu", "giảm dầu", "oil control"),
+    "oil control": ("oil control", "reduce oil", "kiềm dầu", "giảm dầu"),
+    "repair": ("repair", "barrier repair", "phục hồi"),
+    "chống lão hóa": ("chống lão hóa", "chống nhăn", "anti-aging", "anti aging"),
+    "anti-aging": ("anti-aging", "anti aging", "anti-wrinkle", "chống lão hóa", "chống nhăn"),
+    "nâng tone": ("nâng tone", "tone-up", "tone up"),
+    "mụn": ("mụn", "acne", "breakout"),
 }
 ATTRIBUTE_PHRASES = tuple(ATTRIBUTE_ALIASES)
 SEARCH_PHRASES = tuple(
@@ -174,10 +218,13 @@ def _request_with_retry(
             current_attempt = attempt + 1
             print(
                 f"[BackendClient Warning] Attempt {current_attempt}/{max_attempts} "
-                f"failed for {url}: {exc}"
+                f"failed ({type(exc).__name__})"
             )
             if current_attempt == max_attempts:
-                print(f"[BackendClient Error] All {max_attempts} attempts failed for {url}")
+                print(
+                    f"[BackendClient Error] All {max_attempts} attempts failed "
+                    f"({type(exc).__name__})"
+                )
                 raise
             time.sleep(backoff_seconds)
             backoff_seconds *= 2
@@ -193,7 +240,7 @@ def _search_resource(resource: str, keyword: str) -> list:
     response.raise_for_status()
     return []
 
-def search_catalog(message: str) -> dict:
+def _legacy_search_catalog(message: str) -> dict:
     product_type, attributes = parse_product_query(message)
 
     # A product type is a hard constraint. Never broaden this search to
@@ -235,6 +282,13 @@ def search_catalog(message: str) -> dict:
                 if item not in results:
                     results.append(item)
     return {"items": results[:10], "product_type": None, "attributes": []}
+
+
+def search_catalog(message: str, criteria: dict | None = None) -> dict:
+    if criteria is None:
+        return _legacy_search_catalog(message)
+    return _search_catalog_with_criteria(message, criteria)
+
 
 def search_items_from_backend(message: str):
     return search_catalog(message)["items"]
@@ -492,6 +546,626 @@ def _fetch_recommendation_products(params: dict):
             "Product recommendation pagination returned duplicate products"
         )
     return products, total
+
+
+_CATALOG_CRITERIA_FIELDS = {
+    "product_category",
+    "brand",
+    "skin_type",
+    "min_price",
+    "max_price",
+    "ingredients",
+    "product_functions",
+    "skin_concerns",
+    "excluded_ingredients",
+    "excluded_product_functions",
+    "search_text",
+}
+_CATALOG_LIST_FIELDS = {
+    "ingredients",
+    "product_functions",
+    "skin_concerns",
+    "excluded_ingredients",
+    "excluded_product_functions",
+}
+_CATALOG_SEARCH_STOP_WORDS = {
+    "a", "anh", "ban", "bao", "co", "cua", "de", "duoi", "em",
+    "gi", "giup", "hang", "hoi", "la", "loai", "minh", "mua", "muon",
+    "nao", "nhe", "pham", "san", "shop", "tim", "toi", "tren", "tu",
+    "va", "ve", "voi", "xin", "y", "gia", "khoang", "ngan", "sach",
+    "vnd", "dong", "k", "nghin", "ngan", "duoc", "khong", "cho",
+    "my", "please", "find", "search", "product", "products", "have",
+    "any", "do", "you", "the", "a", "an", "for", "with", "of", "and",
+    "cheaper", "under", "below", "above", "from", "to", "at", "least",
+    "most", "price", "budget",
+}
+
+
+def _validate_catalog_criteria(criteria: dict) -> dict:
+    if not isinstance(criteria, dict) or set(criteria) - _CATALOG_CRITERIA_FIELDS:
+        raise ValueError("Invalid product search criteria")
+
+    validated = {}
+    for field in ("product_category", "brand", "skin_type", "search_text"):
+        value = criteria.get(field)
+        if value is None:
+            continue
+        max_length = 160 if field == "search_text" else 100
+        if (
+            not isinstance(value, str)
+            or not value.strip()
+            or len(value.strip()) > max_length
+            or any(ord(char) < 32 for char in value)
+        ):
+            raise ValueError(f"Invalid product search {field}")
+        validated[field] = value.strip()
+
+    for field in ("min_price", "max_price"):
+        value = criteria.get(field)
+        if value is None:
+            continue
+        try:
+            amount = Decimal(str(value))
+        except (InvalidOperation, ValueError):
+            raise ValueError("Invalid product search price") from None
+        if isinstance(value, bool) or not amount.is_finite() or amount < 0:
+            raise ValueError("Invalid product search price")
+        validated[field] = amount
+    if (
+        validated.get("min_price") is not None
+        and validated.get("max_price") is not None
+        and validated["min_price"] > validated["max_price"]
+    ):
+        raise ValueError("Invalid product search price range")
+
+    for field in _CATALOG_LIST_FIELDS:
+        values = criteria.get(field)
+        if values is None:
+            continue
+        if (
+            not isinstance(values, list)
+            or not values
+            or len(values) > 8
+            or any(
+                not isinstance(value, str)
+                or not value.strip()
+                or len(value.strip()) > 100
+                for value in values
+            )
+        ):
+            raise ValueError(f"Invalid product search {field}")
+        validated[field] = list(dict.fromkeys(value.strip() for value in values))
+    return validated
+
+
+def _catalog_search_text(message: str, criteria: dict) -> str:
+    if criteria.get("search_text"):
+        return criteria["search_text"]
+
+    aliases = []
+    for values in PRODUCT_TYPE_ALIASES.values():
+        aliases.extend(values)
+    for values in ATTRIBUTE_ALIASES.values():
+        aliases.extend(values)
+    for field in (
+        "product_category",
+        "brand",
+        "skin_type",
+        *_CATALOG_LIST_FIELDS,
+    ):
+        value = criteria.get(field)
+        if isinstance(value, str):
+            aliases.append(value)
+        elif isinstance(value, list):
+            aliases.extend(value)
+
+    known_terms = set()
+    for alias in aliases:
+        known_terms.update(
+            _normalize_recommendation_label(alias).split()
+        )
+
+    tokens = re.findall(
+        r"[^\W\d_]+(?:[-'][^\W\d_]+)*|\d+(?:[.,]\d+)*",
+        str(message or ""),
+        flags=re.UNICODE,
+    )
+    remaining = []
+    for token in tokens:
+        normalized = _normalize_recommendation_label(token)
+        normalized_parts = normalized.split()
+        if (
+            not normalized
+            or normalized in known_terms
+            or (normalized_parts and all(part in known_terms for part in normalized_parts))
+            or normalized in _CATALOG_SEARCH_STOP_WORDS
+            or any(char.isdigit() for char in token)
+        ):
+            continue
+        remaining.append(token)
+    return " ".join(remaining)[:160]
+
+
+def _resolve_catalog_category(requested: str, categories: list[dict]):
+    english_category_map = {
+        "sunscreen": "kem chống nắng",
+        "cleanser": "sữa rửa mặt",
+        "moisturizer": "kem dưỡng",
+        "tẩy trang": "nước tẩy trang",
+        "makeup remover": "nước tẩy trang",
+        "mask": "mặt nạ",
+        "exfoliant": "tẩy tế bào chết",
+    }
+    mapped_category = english_category_map.get(requested.casefold(), requested)
+    aliases = PRODUCT_TYPE_ALIASES.get(mapped_category.casefold(), (mapped_category,))
+    requested_labels = {
+        _normalize_recommendation_label(value)
+        for value in (requested, mapped_category, *aliases)
+        if isinstance(value, str) and value.strip()
+    }
+
+    matches = []
+    for option in categories:
+        option_labels = {
+            _normalize_recommendation_label(value)
+            for value in (
+                option.get("categoryname") or option.get("CategoryName"),
+                option.get("alias"),
+            )
+            if isinstance(value, str) and value.strip()
+        }
+        if requested_labels.intersection(option_labels):
+            matches.append(option)
+    unique_matches = {}
+    for option in matches:
+        identifier = option.get("category_id", option.get("Category_ID"))
+        key = str(identifier) if identifier is not None else repr(sorted(option.items()))
+        unique_matches[key] = option
+    matches = list(unique_matches.values())
+    if len(matches) != 1:
+        return None
+
+    option = matches[0]
+    category_name = option.get("categoryname") or option.get("CategoryName")
+    for value in (
+        option.get("alias"),
+        category_name,
+        option.get("category_id", option.get("Category_ID")),
+    ):
+        if isinstance(value, (str, int)) and not isinstance(value, bool):
+            if str(value).strip():
+                return {
+                    "value": str(value).strip(),
+                    "name": str(category_name or value).strip(),
+                }
+    return None
+
+
+def _resolve_catalog_brand(requested: str, brands: list[dict]):
+    requested_label = _normalize_recommendation_label(requested)
+    matches = [
+        option
+        for option in brands
+        if requested_label
+        in {
+            _normalize_recommendation_label(value)
+            for value in (
+                option.get("brandname") or option.get("BrandName"),
+                option.get("alias"),
+            )
+            if isinstance(value, str) and value.strip()
+        }
+    ]
+    unique_matches = {}
+    for option in matches:
+        identifier = option.get("brand_id", option.get("Brand_ID"))
+        key = str(identifier) if identifier is not None else repr(sorted(option.items()))
+        unique_matches[key] = option
+    matches = list(unique_matches.values())
+    if len(matches) != 1:
+        return None
+
+    option = matches[0]
+    brand_name = option.get("brandname") or option.get("BrandName")
+    alias = option.get("alias")
+    value = alias or brand_name
+    name = brand_name or alias
+    if isinstance(value, str) and value.strip() and isinstance(name, str) and name.strip():
+        return {"value": value.strip(), "name": name.strip()}
+    return None
+
+
+def _resolve_catalog_skin_type(requested: str, options: list[dict]):
+    aliases = {
+        "da dầu": ("da dầu", "da nhờn", "oily skin", "oily"),
+        "da khô": ("da khô", "dry skin", "dry"),
+        "da hỗn hợp": ("da hỗn hợp", "combination skin", "combination"),
+        "da nhạy cảm": ("da nhạy cảm", "sensitive skin", "sensitive"),
+        "da thường": ("da thường", "normal skin"),
+    }
+    requested_labels = {
+        _normalize_recommendation_label(value)
+        for value in (requested, *aliases.get(requested.casefold(), ()))
+    }
+    for canonical, values in aliases.items():
+        if _normalize_recommendation_label(requested) in {
+            _normalize_recommendation_label(value)
+            for value in values
+        }:
+            requested_labels.update(
+                _normalize_recommendation_label(value)
+                for value in (canonical, *values)
+            )
+    matches = [
+        item["skintype"].strip()
+        for item in options
+        if isinstance(item.get("skintype"), str)
+        and _normalize_recommendation_label(item["skintype"]) in requested_labels
+    ]
+    unique_matches = list(dict.fromkeys(matches))
+    return unique_matches[0] if len(unique_matches) == 1 else None
+
+
+def _fetch_catalog_page(params: dict, page: int):
+    request_params = dict(params)
+    request_params.update(
+        {
+            "page": page,
+            "limit": PRODUCT_DETAIL_SEARCH_PAGE_SIZE,
+        }
+    )
+    endpoint = f"{BACKEND_URL}/api/products"
+    payload = _recommendation_json_response(
+        _request_with_retry(endpoint, params=request_params),
+        "/api/products",
+    )
+    if (
+        not isinstance(payload, dict)
+        or payload.get("success") is not True
+        or not isinstance(payload.get("data"), list)
+        or isinstance(payload.get("total"), bool)
+        or not isinstance(payload.get("total"), int)
+        or payload["total"] < 0
+        or any(not isinstance(item, dict) for item in payload["data"])
+    ):
+        raise InvalidBackendResponseError(
+            "Product search returned an invalid response"
+        )
+    return payload["data"], payload["total"]
+
+
+def _fetch_catalog_products(params: dict):
+    products, total = _fetch_catalog_page(params, 1)
+    if total > PRODUCT_DETAIL_SEARCH_MAX_ITEMS:
+        raise ProductSearchTooBroadError(
+            "Product search exceeded the safe pagination limit"
+        )
+    if len(products) > total:
+        raise InvalidBackendResponseError(
+            "Product search page contains more items than its total"
+        )
+    page_count = (total + PRODUCT_DETAIL_SEARCH_PAGE_SIZE - 1) // PRODUCT_DETAIL_SEARCH_PAGE_SIZE
+    for page in range(2, page_count + 1):
+        page_products, page_total = _fetch_catalog_page(params, page)
+        if page_total != total:
+            raise InvalidBackendResponseError(
+                "Product search total changed during pagination"
+            )
+        products.extend(page_products)
+    if len(products) != total:
+        raise InvalidBackendResponseError(
+            "Product search returned incomplete pagination"
+        )
+
+    identifiers = []
+    for product in products:
+        identifier = product.get("product_id")
+        if isinstance(identifier, bool) or not isinstance(identifier, (str, int)):
+            identifier = product.get("alias")
+        if (
+            isinstance(identifier, bool)
+            or not isinstance(identifier, (str, int))
+            or not str(identifier).strip()
+        ):
+            raise InvalidBackendResponseError(
+                "Product search item is missing its identifier"
+            )
+        if not isinstance(product.get("name"), str) or not product["name"].strip():
+            raise InvalidBackendResponseError(
+                "Product search item is missing its name"
+            )
+        identifiers.append(str(identifier))
+    if len(set(identifiers)) != total:
+        raise InvalidBackendResponseError(
+            "Product search returned duplicate products"
+        )
+    return products, total
+
+
+def _catalog_field_text(product: dict, field: str) -> str | None:
+    value = product.get(field)
+    if isinstance(value, list):
+        value = " ".join(str(item) for item in value if isinstance(item, str))
+    if not isinstance(value, str) or not value.strip():
+        return None
+    value = html.unescape(value)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", value)).strip()
+
+
+def _catalog_term_aliases(term: str) -> tuple[str, ...]:
+    return ATTRIBUTE_ALIASES.get(term.casefold(), (term,))
+
+
+def _catalog_contains_term(text: str, term: str) -> bool:
+    normalized_text = _normalize_recommendation_label(text)
+    return any(
+        f" {_normalize_recommendation_label(alias)} " in f" {normalized_text} "
+        for alias in _catalog_term_aliases(term)
+        if _normalize_recommendation_label(alias)
+    )
+
+
+def _catalog_filter_products(
+    products: list[dict],
+    criteria: dict,
+    resolved_filters: dict | None = None,
+):
+    resolved_filters = resolved_filters or {}
+    filtered = []
+    unverified = 0
+    for product in products:
+        valid = True
+        resolved_brand = resolved_filters.get("brand")
+        if resolved_brand:
+            brand = _catalog_field_text(
+                {"brand": product.get("Brands") or product.get("brandname")},
+                "brand",
+            )
+            if brand is None:
+                unverified += 1
+                valid = False
+            elif _normalize_recommendation_label(brand) != _normalize_recommendation_label(
+                resolved_brand
+            ):
+                valid = False
+        resolved_skin_type = resolved_filters.get("skin_type")
+        if valid and resolved_skin_type:
+            skin_type = _catalog_field_text(product, "skintype")
+            if skin_type is None:
+                unverified += 1
+                valid = False
+            elif _normalize_recommendation_label(skin_type) != _normalize_recommendation_label(
+                resolved_skin_type
+            ):
+                valid = False
+        if not valid:
+            continue
+
+        price = _recommendation_price(product)
+        if criteria.get("min_price") is not None and (
+            price is None or price < criteria["min_price"]
+        ):
+            continue
+        if criteria.get("max_price") is not None and (
+            price is None or price > criteria["max_price"]
+        ):
+            continue
+
+        for criteria_field, field, excluded in (
+            ("ingredients", "ingredients", False),
+            ("excluded_ingredients", "ingredients", True),
+            ("product_functions", "productfunction", False),
+            ("excluded_product_functions", "productfunction", True),
+        ):
+            terms = criteria.get(criteria_field, [])
+            if not terms:
+                continue
+            text = _catalog_field_text(product, field)
+            if text is None:
+                unverified += 1
+                valid = False
+                break
+            if excluded:
+                valid = not any(
+                    _catalog_contains_term(text, term) for term in terms
+                )
+            else:
+                valid = all(_catalog_contains_term(text, term) for term in terms)
+            if not valid:
+                break
+
+        if valid and criteria.get("skin_concerns"):
+            concern_text = " ".join(
+                _catalog_field_text(product, field) or ""
+                for field in ("productfunction", "description", "usageguide")
+            )
+            if not concern_text.strip():
+                unverified += 1
+                valid = False
+            else:
+                valid = all(
+                    _catalog_contains_term(concern_text, term)
+                    for term in criteria["skin_concerns"]
+                )
+        if valid:
+            filtered.append(product)
+    return filtered, unverified
+
+
+def _catalog_name_score(product: dict, search_text: str) -> float:
+    query = _normalize_recommendation_label(search_text)
+    if not query:
+        return 0.0
+    searchable = " ".join(
+        _catalog_field_text(product, field) or ""
+        for field in ("name", "alias", "sku", "barcode", "Brands", "brandname")
+    )
+    normalized = _normalize_recommendation_label(searchable)
+    if query in normalized:
+        return 1.0
+    query_words = query.split()
+    searchable_words = normalized.split()
+    if all(word in searchable_words for word in query_words):
+        return 0.92
+    word_scores = [
+        max(
+            (SequenceMatcher(None, word, candidate).ratio() for candidate in searchable_words),
+            default=0.0,
+        )
+        for word in query_words
+    ]
+    return min(word_scores, default=0.0)
+
+
+def _safe_catalog_product(product: dict) -> dict:
+    fields = (
+        "product_id",
+        "name",
+        "Brands",
+        "brandname",
+        "price",
+        "pricesale",
+        "size",
+        "unit",
+        "skintype",
+        "ingredients",
+        "productfunction",
+        "description",
+        "usageguide",
+        "origin",
+        "sku",
+        "barcode",
+    )
+    return {field: product[field] for field in fields if field in product}
+
+
+def _search_catalog_with_criteria(message: str, criteria: dict) -> dict:
+    if not isinstance(message, str) or not message.strip() or len(message) > 1000:
+        raise ValueError("Invalid product search query")
+    criteria = _validate_catalog_criteria(criteria)
+    if criteria.get("excluded_ingredients") or criteria.get("excluded_product_functions"):
+        raise UnsupportedCatalogFilterError(
+            "Product data does not establish complete exclusion criteria"
+        )
+    search_text = _catalog_search_text(message, criteria)
+    if search_text:
+        criteria["search_text"] = search_text
+
+    params = {}
+    resolved_filters = {}
+    if criteria.get("product_category") or criteria.get("brand"):
+        categories, brands = _recommendation_filter_options()
+        if criteria.get("product_category"):
+            category = _resolve_catalog_category(
+                criteria["product_category"],
+                categories,
+            )
+            if category is None:
+                raise UnsupportedCatalogFilterError(
+                    "Requested product category is not an unambiguous backend option"
+                )
+            params["category"] = category["value"]
+            resolved_filters["product_category"] = category["name"]
+        if criteria.get("brand"):
+            brand = _resolve_catalog_brand(criteria["brand"], brands)
+            if brand is None:
+                raise UnsupportedCatalogFilterError(
+                    "Requested brand is not an unambiguous backend option"
+                )
+            params["brand"] = brand["value"]
+            resolved_filters["brand"] = brand["name"]
+
+    if criteria.get("skin_type"):
+        skin_options = _recommendation_skin_type_options()
+        skin_type = _resolve_catalog_skin_type(
+            criteria["skin_type"],
+            skin_options,
+        )
+        if skin_type is None:
+            raise UnsupportedCatalogFilterError(
+                "Requested skin type is not an exact backend option"
+            )
+        params["skintype"] = skin_type
+        resolved_filters["skin_type"] = skin_type
+
+    for criterion_field, backend_field in (
+        ("min_price", "minPrice"),
+        ("max_price", "maxPrice"),
+    ):
+        if criteria.get(criterion_field) is not None:
+            params[backend_field] = str(criteria[criterion_field])
+            resolved_filters[criterion_field] = str(criteria[criterion_field])
+    if search_text:
+        params["search"] = search_text
+
+    local_filter_keys = _CATALOG_LIST_FIELDS | {"min_price", "max_price"}
+    local_filters_requested = any(
+        criteria.get(field)
+        for field in local_filter_keys
+    )
+    if not params and not local_filters_requested:
+        raise ValueError("Product search has no useful criteria")
+
+    products, total = _fetch_catalog_products(params)
+    match_type = "backend"
+    unverified = 0
+    if not products and search_text:
+        fallback_params = {
+            key: value for key, value in params.items() if key != "search"
+        }
+        products, total = _fetch_catalog_products(fallback_params)
+        products, unverified = _catalog_filter_products(
+            products,
+            criteria,
+            resolved_filters,
+        )
+        scored = [
+            (product, _catalog_name_score(product, search_text))
+            for product in products
+        ]
+        exact = [item for item in scored if item[1] >= 0.9]
+        if exact:
+            products = [item[0] for item in exact]
+            match_type = "accent_or_identifier"
+        else:
+            fuzzy = [item for item in scored if item[1] >= 0.72]
+            fuzzy.sort(key=lambda item: item[1], reverse=True)
+            products = [item[0] for item in fuzzy[:10]]
+            match_type = "fuzzy" if products else "none"
+    else:
+        products, unverified = _catalog_filter_products(
+            products,
+            criteria,
+            resolved_filters,
+        )
+        if search_text:
+            match_type = "backend_search"
+
+    shown_products = products[:10]
+    return {
+        "items": [_safe_catalog_product(product) for product in shown_products],
+        "product_type": criteria.get("product_category"),
+        "attributes": list(
+            dict.fromkeys(
+                criteria.get("skin_concerns", [])
+                + criteria.get("ingredients", [])
+                + criteria.get("product_functions", [])
+            )
+        ),
+        "search_text": search_text,
+        "match_type": match_type,
+        "clarification_required": bool(search_text and len(products) > 1)
+        or match_type == "fuzzy",
+        "total_candidates": total,
+        "matched_count": len(products),
+        "unverified_filter_count": unverified,
+        "applied_filters": resolved_filters,
+        "criteria": {
+            key: value
+            for key, value in criteria.items()
+            if key != "search_text"
+        },
+    }
 
 
 def recommend_products(

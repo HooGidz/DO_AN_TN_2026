@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
 const { test } = require('node:test');
 const { forwardChat } = require('../controllers/users/Chatbot_Controller');
 
@@ -38,13 +39,18 @@ const makeRequest = () => ({
   },
 });
 
-async function invokeController({ secret = PRIVATE_VALUES[0], fetchImpl } = {}) {
+async function invokeController({
+  secret = PRIVATE_VALUES[0],
+  fetchImpl,
+  request = makeRequest(),
+  response: suppliedResponse,
+} = {}) {
   const previousSecret = process.env.CHATBOT_INTERNAL_SECRET;
   const previousUrl = process.env.AI_SERVICE_URL;
   const previousFetch = global.fetch;
   const previousConsoleError = console.error;
   const logs = [];
-  const response = {
+  const response = suppliedResponse || {
     statusCode: null,
     headers: {},
     body: null,
@@ -73,7 +79,7 @@ async function invokeController({ secret = PRIVATE_VALUES[0], fetchImpl } = {}) 
   console.error = (message) => logs.push(message);
 
   try {
-    await forwardChat(makeRequest(), response);
+    await forwardChat(request, response);
   } finally {
     if (previousSecret === undefined) delete process.env.CHATBOT_INTERNAL_SECRET;
     else process.env.CHATBOT_INTERNAL_SECRET = previousSecret;
@@ -104,6 +110,67 @@ function diagnosticRecord(logs, expectedCode) {
   assert.ok(record.duration_ms >= 0);
   return record;
 }
+
+test('message length is rejected before the upstream request', async () => {
+  const request = makeRequest();
+  request.body.message = 'x'.repeat(10001);
+  let fetchCalled = false;
+  const { response } = await invokeController({
+    request,
+    fetchImpl: async () => {
+      fetchCalled = true;
+      throw new Error('must not fetch');
+    },
+  });
+
+  assert.equal(response.statusCode, 413);
+  assert.equal(response.body.intent, 'INPUT.INVALID');
+  assert.equal(fetchCalled, false);
+});
+
+test('client disconnect aborts the upstream request without writing a response', async () => {
+  const request = makeRequest();
+  const response = new EventEmitter();
+  response.statusCode = null;
+  response.headers = {};
+  response.body = null;
+  response.writableEnded = false;
+  response.destroyed = false;
+  response.setHeader = function setHeader(name, value) {
+    this.headers[name.toLowerCase()] = value;
+  };
+  response.status = function status(code) {
+    this.statusCode = code;
+    return this;
+  };
+  response.json = function json(body) {
+    this.body = body;
+    this.writableEnded = true;
+    return this;
+  };
+
+  let signal;
+  const { logs } = await invokeController({
+    request,
+    response,
+    fetchImpl: async (_url, options) => {
+      signal = options.signal;
+      setImmediate(() => response.emit('close'));
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          const error = new Error('PRIVATE_RESPONSE_BODY');
+          error.name = 'AbortError';
+          reject(error);
+        });
+      });
+    },
+  });
+
+  assert.equal(signal.aborted, true);
+  assert.equal(response.statusCode, null);
+  assert.equal(response.body, null);
+  assert.equal(diagnosticRecord(logs, 'CHAT_CLIENT_DISCONNECTED').error_name, null);
+});
 
 test('missing internal secret logs config code and preserves 503 fallback', async () => {
   let fetchCalled = false;

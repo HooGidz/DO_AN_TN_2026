@@ -149,6 +149,23 @@ test('empty Authorization is rejected', async () => {
   assert.equal(nextCalled, false);
 });
 
+test('Bearer authorization with extra token fields is rejected', async () => {
+  const token = createToken(jwtSecret, {
+    sub: 731,
+    exp: Math.floor(Date.now() / 1000) + 60,
+  });
+  const req = createRequest(`Bearer ${token} unexpected`);
+  const res = createResponse();
+  let nextCalled = false;
+
+  await requireChatUser(req, res, () => {
+    nextCalled = true;
+  });
+
+  assert.equal(res.statusCode, 401);
+  assert.equal(nextCalled, false);
+});
+
 test('token with an invalid signature is rejected', async () => {
   const token = createToken(crypto.randomBytes(32).toString('hex'), {
     sub: 731,

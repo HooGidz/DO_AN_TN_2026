@@ -46,6 +46,27 @@ _client_lock = threading.Lock()
 _validated_collections = set()
 
 
+def _close_client(client) -> None:
+    try:
+        client.close()
+    except Exception as exc:
+        logger.warning("Qdrant client close failed (%s)", type(exc).__name__)
+        raise QdrantUnavailableError(
+            "Qdrant client could not be closed."
+        ) from exc
+
+
+def close_qdrant_client() -> None:
+    global _client, _embedder, _resource_settings
+    with _client_lock:
+        if _client is not None:
+            _close_client(_client)
+        _client = None
+        _embedder = None
+        _resource_settings = None
+        _validated_collections.clear()
+
+
 def get_embedding_model_info(model_name: str) -> dict:
     try:
         from fastembed import TextEmbedding
@@ -115,6 +136,12 @@ def _get_qdrant_resources(settings: QdrantSettings | None = None):
             and _resource_settings == signature
         ):
             return _client, _embedder, settings
+        if _client is not None:
+            _close_client(_client)
+            _client = None
+            _embedder = None
+            _resource_settings = None
+            _validated_collections.clear()
         try:
             from qdrant_client import QdrantClient
         except ImportError as exc:
@@ -131,7 +158,14 @@ def _get_qdrant_resources(settings: QdrantSettings | None = None):
             raise QdrantUnavailableError(
                 "Qdrant client could not be initialized."
             ) from exc
-        embedder = create_embedder(settings.embedding_model)
+        try:
+            embedder = create_embedder(settings.embedding_model)
+        except Exception:
+            try:
+                _close_client(client)
+            except QdrantUnavailableError:
+                logger.warning("Qdrant client cleanup failed after embedder error")
+            raise
         _client, _embedder, _resource_settings = client, embedder, signature
         _validated_collections.clear()
         return _client, _embedder, settings

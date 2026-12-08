@@ -15,7 +15,9 @@ const INVALID_CHAT_REQUEST_RESPONSE = {
   quick_replies: [],
 };
 
-const FORWARDED_ERROR_STATUSES = new Set([400, 404, 409, 422, 500, 503]);
+const FORWARDED_ERROR_STATUSES = new Set([400, 404, 409, 413, 422, 500, 503]);
+const MAX_CHAT_MESSAGE_LENGTH = 10000;
+const MAX_CHAT_SESSION_ID_LENGTH = 200;
 const NETWORK_ERROR_CODES = new Set([
   'ECONNABORTED',
   'ECONNREFUSED',
@@ -63,8 +65,8 @@ const safeErrorCode = (error) => {
   return SAFE_ERROR_CODES.has(code) ? code : null;
 };
 
-const isTimeoutError = (error, timeoutSignal) =>
-  Boolean(timeoutSignal && timeoutSignal.aborted) ||
+const isTimeoutError = (error, timeoutExpired) =>
+  Boolean(timeoutExpired) ||
   safeErrorName(error) === 'TimeoutError' ||
   TIMEOUT_ERROR_CODES.has(safeErrorCode(error));
 
@@ -99,7 +101,7 @@ const logDiagnostic = ({
 
 const forwardChat = async (req, res) => {
   const startedAt = performance.now();
-  const correlationId = randomUUID();
+  const correlationId = req.chatCorrelationId || randomUUID();
   res.setHeader('X-Correlation-ID', correlationId);
 
   const internalSecret = (process.env.CHATBOT_INTERNAL_SECRET || '').trim();
@@ -129,13 +131,19 @@ const forwardChat = async (req, res) => {
       ? body.message
       : body.text;
   const sessionId = body.session_id || body.sessionId;
+  const cleanSessionId =
+    typeof sessionId === 'string' ? sessionId.trim() : '';
   if (
     typeof message !== 'string' ||
     !message.trim() ||
-    typeof sessionId !== 'string' ||
-    !sessionId.trim()
+    !cleanSessionId ||
+    Array.from(cleanSessionId).length > MAX_CHAT_SESSION_ID_LENGTH ||
+    /[\u0000-\u001f\u007f]/.test(cleanSessionId)
   ) {
     return res.status(400).json(INVALID_CHAT_REQUEST_RESPONSE);
+  }
+  if (Array.from(message).length > MAX_CHAT_MESSAGE_LENGTH) {
+    return res.status(413).json(INVALID_CHAT_REQUEST_RESPONSE);
   }
 
   const aiServiceUrl = (
@@ -153,18 +161,37 @@ const forwardChat = async (req, res) => {
   let phase = 'upstream_fetch';
   let upstreamStatus = null;
   let contentType = null;
-  let timeoutSignal = null;
+  let timeoutHandle = null;
+  let timeoutExpired = false;
+  let clientDisconnected = Boolean(req.aborted || res.destroyed);
+  const abortController = new AbortController();
+  const abortForClientDisconnect = () => {
+    if (!res.writableEnded) {
+      clientDisconnected = true;
+      abortController.abort();
+    }
+  };
 
   try {
-    timeoutSignal = AbortSignal.timeout(15000);
+    if (typeof res.once === 'function') {
+      res.once('close', abortForClientDisconnect);
+    }
+    if (clientDisconnected) {
+      abortForClientDisconnect();
+      return;
+    }
+    timeoutHandle = setTimeout(() => {
+      timeoutExpired = true;
+      abortController.abort();
+    }, 15000);
     const response = await fetch(`${aiServiceUrl}/api/v1/chat`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         message,
-        session_id: sessionId.trim(),
+        session_id: cleanSessionId,
       }),
-      signal: timeoutSignal,
+      signal: abortController.signal,
     });
     upstreamStatus = response.status;
     phase = 'upstream_response';
@@ -172,6 +199,7 @@ const forwardChat = async (req, res) => {
 
     phase = 'upstream_json';
     const data = await response.json();
+    if (clientDisconnected || res.destroyed) return;
 
     phase = 'upstream_contract';
     if (!isChatResponse(data)) {
@@ -212,8 +240,19 @@ const forwardChat = async (req, res) => {
 
     return res.status(response.status).json(data);
   } catch (error) {
+    if (clientDisconnected || res.destroyed) {
+      logDiagnostic({
+        diagnosticCode: 'CHAT_CLIENT_DISCONNECTED',
+        correlationId,
+        phase,
+        upstreamStatus,
+        contentType,
+        startedAt,
+      });
+      return;
+    }
     let diagnosticCode = 'CHAT_CONTROLLER_UNEXPECTED_ERROR';
-    if (isTimeoutError(error, timeoutSignal)) {
+    if (isTimeoutError(error, timeoutExpired)) {
       diagnosticCode = 'CHAT_UPSTREAM_TIMEOUT';
     } else if (phase === 'upstream_json') {
       diagnosticCode = 'CHAT_UPSTREAM_INVALID_JSON';
@@ -231,6 +270,13 @@ const forwardChat = async (req, res) => {
       startedAt,
     });
     return res.status(502).json(CHAT_SERVICE_ERROR_RESPONSE);
+  } finally {
+    if (timeoutHandle !== null) clearTimeout(timeoutHandle);
+    if (typeof res.off === 'function') {
+      res.off('close', abortForClientDisconnect);
+    } else if (typeof res.removeListener === 'function') {
+      res.removeListener('close', abortForClientDisconnect);
+    }
   }
 };
 

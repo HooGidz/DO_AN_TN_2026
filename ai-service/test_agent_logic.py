@@ -4,7 +4,7 @@ import os
 import secrets
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import requests
 
@@ -64,10 +64,12 @@ class AgentLogicTests(unittest.TestCase):
                 )
             ]
         )
+        close_client = Mock()
         client = SimpleNamespace(
             chat=SimpleNamespace(
                 completions=SimpleNamespace(create=lambda **kwargs: completion)
-            )
+            ),
+            close=close_client,
         )
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), patch(
             "agents.intent_classifier.Groq", return_value=client
@@ -87,6 +89,7 @@ class AgentLogicTests(unittest.TestCase):
                 "secondary_intents": [],
             },
         )
+        close_client.assert_called_once()
 
     def test_orchestrator_enforces_auth_and_clarifies_missing_order_id(self):
         orchestrator = Orchestrator()

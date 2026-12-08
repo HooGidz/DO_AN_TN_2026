@@ -1,6 +1,14 @@
 const pool = require('../db');
 const { verifyToken } = require('../utils/auth');
 
+const AUTH_QUERY_TIMEOUT_MS = 8000;
+
+const safeErrorName = (error) =>
+  error && typeof error.name === 'string'
+    && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(error.name)
+    ? error.name
+    : 'Error';
+
 const CHAT_LOGIN_RESPONSE = {
   success: false,
   reply: 'Chào bạn! 😊\n\nRất vui vì bạn quan tâm đến HoGi Cosmetic. Để sử dụng trợ lý AI và nhận tư vấn về sản phẩm, chăm sóc da cũng như các dịch vụ của chúng mình, bạn vui lòng đăng nhập hoặc đăng ký tài khoản nhé!\n\nSau khi đăng nhập, mình sẽ sẵn sàng hỗ trợ bạn. 💚',
@@ -17,8 +25,14 @@ const CHAT_AUTH_UNAVAILABLE_RESPONSE = {
 
 const authenticateRequest = async (req) => {
   const authorization = req.get('authorization') || '';
-  const [scheme, token] = authorization.trim().split(/\s+/);
-  if (scheme !== 'Bearer' || !token || token === 'undefined' || token === 'null') {
+  const [scheme, token, ...extraParts] = authorization.trim().split(/\s+/);
+  if (
+    scheme !== 'Bearer'
+    || !token
+    || extraParts.length > 0
+    || token === 'undefined'
+    || token === 'null'
+  ) {
     return { error: 'unauthorized' };
   }
 
@@ -27,8 +41,11 @@ const authenticateRequest = async (req) => {
 
   try {
     const result = await pool.query(
-      'SELECT account_id, username, fullname, email, phone FROM tbl_account WHERE account_id = $1 AND isactive = true',
-      [claims.sub],
+      {
+        text: 'SELECT account_id, username, fullname, email, phone FROM tbl_account WHERE account_id = $1 AND isactive = true',
+        values: [claims.sub],
+        query_timeout: AUTH_QUERY_TIMEOUT_MS,
+      },
     );
     if (!result.rows[0]) return { error: 'inactive' };
     return { user: result.rows[0] };
@@ -51,7 +68,10 @@ const requireUser = async (req, res, next) => {
     });
   }
   if (result.error) {
-    console.error(result.cause.message);
+    console.error(JSON.stringify({
+      diagnostic_code: 'ACCOUNT_AUTH_UNAVAILABLE',
+      error_name: safeErrorName(result.cause),
+    }));
     return res.status(500).json({ message: 'Không thể xác minh tài khoản' });
   }
   req.user = result.user;
@@ -61,13 +81,25 @@ const requireUser = async (req, res, next) => {
 const requireChatUser = async (req, res, next) => {
   const result = await authenticateRequest(req);
   if (result.error === 'unauthorized' || result.error === 'inactive') {
+    console.warn(JSON.stringify({
+      diagnostic_code: 'CHAT_AUTH_REJECTED',
+      correlation_id: req.chatCorrelationId || null,
+    }));
     return res.status(401).json(CHAT_LOGIN_RESPONSE);
   }
   if (result.error) {
-    console.error('Chatbot account verification failed:', result.cause.name);
+    console.error(JSON.stringify({
+      diagnostic_code: 'CHAT_AUTH_UNAVAILABLE',
+      correlation_id: req.chatCorrelationId || null,
+      error_name: safeErrorName(result.cause),
+    }));
     return res.status(503).json(CHAT_AUTH_UNAVAILABLE_RESPONSE);
   }
   req.user = result.user;
+  console.info(JSON.stringify({
+    diagnostic_code: 'CHAT_AUTH_ACCEPTED',
+    correlation_id: req.chatCorrelationId || null,
+  }));
   return next();
 };
 

@@ -13,10 +13,10 @@ _FOLLOW_UP_PATTERN = re.compile(
     r"loai thu (?:nhat|nhi|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi|[0-9]+)|"
     r"cai thu (?:nhat|nhi|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi|[0-9]+)|"
     r"thu (?:nhat|nhi|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi|[0-9]+)|"
-    r"re hon|con loai nao|"
+    r"re hon|gia thap hon|thap hon|con loai nao|"
     r"the (?:first|second|third|fourth|fifth) one|"
     r"(?:first|second|third|fourth|fifth) one|"
-    r"the other one|that one|this one|cheaper"
+    r"the other one|that one|this one|cheaper|lower price|less expensive"
     r")\b"
 )
 

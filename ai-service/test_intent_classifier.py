@@ -24,7 +24,8 @@ def _groq_client(content=None, error=None):
     return SimpleNamespace(
         chat=SimpleNamespace(
             completions=SimpleNamespace(create=create)
-        )
+        ),
+        close=Mock(),
     )
 
 
@@ -151,6 +152,7 @@ class IntentClassifierTests(unittest.TestCase):
         self.assertEqual(result.intent, "PRODUCT.RECOMMEND")
         self.assertEqual(result.confidence, 0.8)
         self.assertEqual(result.entities, {})
+        client.close.assert_called_once()
 
         invalid_client = _groq_client(
             json.dumps({"intent": "INVENTED.INTENT", "confidence": 0.8})

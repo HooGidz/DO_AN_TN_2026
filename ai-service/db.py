@@ -25,6 +25,9 @@ _pool: Optional[asyncpg.Pool] = None
 _pool_lock = asyncio.Lock()
 MAX_HISTORY_MESSAGES = 20
 MAX_SESSION_ID_LENGTH = 256
+DB_CONNECT_TIMEOUT_SECONDS = 5.0
+DB_ACQUIRE_TIMEOUT_SECONDS = 5.0
+DB_CLOSE_TIMEOUT_SECONDS = 5.0
 
 
 class DatabaseUnavailableError(RuntimeError):
@@ -73,6 +76,7 @@ async def get_db_pool() -> asyncpg.Pool:
                     min_size=1,
                     max_size=10,
                     command_timeout=15.0,
+                    timeout=DB_CONNECT_TIMEOUT_SECONDS,
                 )
             else:
                 _pool = await asyncpg.create_pool(
@@ -84,6 +88,7 @@ async def get_db_pool() -> asyncpg.Pool:
                     min_size=1,
                     max_size=10,
                     command_timeout=15.0,
+                    timeout=DB_CONNECT_TIMEOUT_SECONDS,
                 )
             return _pool
         except _DATABASE_OPERATION_ERRORS as exc:
@@ -96,7 +101,13 @@ async def close_db_pool() -> None:
     global _pool
     if _pool is not None and not _pool._closed:
         try:
-            await _pool.close()
+            await asyncio.wait_for(
+                _pool.close(),
+                timeout=DB_CLOSE_TIMEOUT_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            _pool.terminate()
+            logger.warning("PostgreSQL pool close timed out")
         except _DATABASE_OPERATION_ERRORS as exc:
             logger.warning("Error closing PostgreSQL pool (%s)", type(exc).__name__)
         finally:
@@ -150,7 +161,7 @@ async def get_or_create_context(
 
     pool = await get_db_pool()
     try:
-        async with pool.acquire() as conn:
+        async with pool.acquire(timeout=DB_ACQUIRE_TIMEOUT_SECONDS) as conn:
             async with conn.transaction():
                 row = await conn.fetchrow(
                     """
@@ -211,7 +222,7 @@ async def append_conversation_history(
 
     pool = await get_db_pool()
     try:
-        async with pool.acquire() as conn:
+        async with pool.acquire(timeout=DB_ACQUIRE_TIMEOUT_SECONDS) as conn:
             async with conn.transaction():
                 row = await conn.fetchrow(
                     """
@@ -266,7 +277,7 @@ async def get_template_response(
     clean_language = str(language_code or "vi").strip().lower()
     try:
         pool = await get_db_pool()
-        async with pool.acquire() as conn:
+        async with pool.acquire(timeout=DB_ACQUIRE_TIMEOUT_SECONDS) as conn:
             row = await conn.fetchrow(
                 """
                 SELECT template_text
@@ -295,7 +306,7 @@ async def log_analytics(
     event_id = uuid.uuid4()
     try:
         pool = await get_db_pool()
-        async with pool.acquire() as conn:
+        async with pool.acquire(timeout=DB_ACQUIRE_TIMEOUT_SECONDS) as conn:
             await conn.execute(
                 """
                 INSERT INTO public.tbl_chatbotanalytics

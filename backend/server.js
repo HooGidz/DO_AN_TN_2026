@@ -11,7 +11,9 @@ logExpressStartupDiagnostic({
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+const chatbotRoutes = require('./routes/users/Chatbot_Route');
+app.use('/api/chatbot', chatbotRoutes);
+app.use(express.json({ limit: '100kb' }));
 app.use('/media', express.static(path.join(__dirname, 'public', 'media')));
 app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media')));
 
@@ -19,9 +21,6 @@ app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media
 const userAuthRoutes = require('./routes/users/Auth_Route');
 app.use('/api/user-auth', userAuthRoutes);
 app.use('/api/user', userAuthRoutes);
-
-const chatbotRoutes = require('./routes/users/Chatbot_Route');
-app.use('/api/chatbot', chatbotRoutes);
 
 const userInformationRoutes = require('./routes/users/UserInformation_Route');
 app.use('/api/user', userInformationRoutes);

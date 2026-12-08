@@ -16,6 +16,7 @@ from tools.backend_client import (
     InvalidBackendResponseError,
     ProductSearchTooBroadError,
     RecommendationSearchTooBroadError,
+    UnsupportedCatalogFilterError,
     UnsupportedRecommendationFilterError,
     get_order,
     get_product_detail,
@@ -245,7 +246,10 @@ class Executor:
             return "INVALID_ARGUMENTS", "Arguments phải là object."
 
         if action_type in {"search_products", "search_services"}:
-            if set(arguments) - {"query", "entities"}:
+            allowed_arguments = {"query", "entities"}
+            if action_type == "search_products":
+                allowed_arguments.add("criteria")
+            if set(arguments) - allowed_arguments:
                 return "INVALID_ARGUMENTS", "Arguments tìm kiếm chứa trường không hỗ trợ."
             query = arguments.get("query")
             entities = arguments.get("entities", {})
@@ -253,6 +257,12 @@ class Executor:
                 return "INVALID_ARGUMENTS", "Thiếu nội dung tìm kiếm."
             if not isinstance(entities, dict):
                 return "INVALID_ARGUMENTS", "Entities không hợp lệ."
+            if action_type == "search_products" and "criteria" in arguments:
+                error = Executor._validate_product_search_criteria(
+                    arguments["criteria"]
+                )
+                if error:
+                    return "INVALID_ARGUMENTS", error
         elif action_type == "get_order":
             if set(arguments) != {"order_id"}:
                 return "INVALID_ARGUMENTS", "Tra cứu đơn chỉ nhận order_id."
@@ -382,6 +392,75 @@ class Executor:
         parts = authorization.strip().split()
         return len(parts) == 2 and parts[0].lower() == "bearer" and bool(parts[1])
 
+    @staticmethod
+    def _validate_product_search_criteria(criteria):
+        allowed = {
+            "product_category",
+            "brand",
+            "skin_type",
+            "min_price",
+            "max_price",
+            "ingredients",
+            "product_functions",
+            "skin_concerns",
+            "excluded_ingredients",
+            "excluded_product_functions",
+            "search_text",
+        }
+        if not isinstance(criteria, dict) or set(criteria) - allowed:
+            return "Bộ lọc sản phẩm chứa trường không hỗ trợ."
+        for field in ("product_category", "brand", "skin_type", "search_text"):
+            value = criteria.get(field)
+            if value is not None and (
+                not isinstance(value, str)
+                or not value.strip()
+                or len(value) > (160 if field == "search_text" else 100)
+            ):
+                return "Tiêu chí tìm kiếm sản phẩm không hợp lệ."
+        prices = []
+        for field in ("min_price", "max_price"):
+            value = criteria.get(field)
+            if value is not None and (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))
+                or value < 0
+            ):
+                return "Mức giá tìm kiếm không hợp lệ."
+            prices.append(value)
+        if (
+            prices[0] is not None
+            and prices[1] is not None
+            and prices[0] > prices[1]
+        ):
+            return "Khoảng giá tìm kiếm không hợp lệ."
+        for field in (
+            "ingredients",
+            "product_functions",
+            "skin_concerns",
+            "excluded_ingredients",
+            "excluded_product_functions",
+        ):
+            values = criteria.get(field)
+            if values is not None and (
+                not isinstance(values, list)
+                or not values
+                or len(values) > 8
+                or any(
+                    not isinstance(value, str)
+                    or not value.strip()
+                    or len(value) > 100
+                    for value in values
+                )
+            ):
+                return "Tiêu chí thành phần hoặc công dụng không hợp lệ."
+        if not any(
+            value is not None and value != []
+            for value in criteria.values()
+        ):
+            return "Thiếu tiêu chí tìm kiếm sản phẩm hữu ích."
+        return None
+
     def _execute_action(self, action, authorization):
         started = time.perf_counter()
         action_type = action["action_type"]
@@ -389,8 +468,18 @@ class Executor:
         detail_lookup_started = False
         try:
             if action_type == "search_products":
-                data = search_catalog(arguments["query"].strip())
-                if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+                if "criteria" in arguments:
+                    data = search_catalog(
+                        arguments["query"].strip(),
+                        arguments["criteria"],
+                    )
+                else:
+                    data = search_catalog(arguments["query"].strip())
+                if (
+                    not isinstance(data, dict)
+                    or not isinstance(data.get("items"), list)
+                    or any(not isinstance(item, dict) for item in data["items"])
+                ):
                     return self._action_result(
                         action,
                         False,
@@ -399,9 +488,21 @@ class Executor:
                         duration_ms=self._elapsed_ms(started),
                     )
                 data = {
-                    "items": data["items"],
-                    "product_type": data.get("product_type"),
-                    "attributes": data.get("attributes", []),
+                    key: data[key]
+                    for key in (
+                        "items",
+                        "product_type",
+                        "attributes",
+                        "search_text",
+                        "match_type",
+                        "clarification_required",
+                        "total_candidates",
+                        "matched_count",
+                        "unverified_filter_count",
+                        "applied_filters",
+                        "criteria",
+                    )
+                    if key in data
                 }
             elif action_type == "recommend_products":
                 data = recommend_products(**arguments)
@@ -673,6 +774,17 @@ class Executor:
                 ),
                 duration_ms=self._elapsed_ms(started),
             )
+        except UnsupportedCatalogFilterError:
+            return self._action_result(
+                action,
+                False,
+                error_code="UNSUPPORTED_FILTER",
+                error_message=(
+                    "Mình chưa xác minh được danh mục, thương hiệu hoặc loại da "
+                    "trong bộ lọc hiện có. Bạn chọn lại tiêu chí giúp mình nhé."
+                ),
+                duration_ms=self._elapsed_ms(started),
+            )
         except ProductSearchTooBroadError:
             return self._action_result(
                 action,
@@ -715,6 +827,15 @@ class Executor:
                 code, message = (
                     "NOT_FOUND",
                     "Không tìm thấy chi tiết sản phẩm vừa tra cứu. Bạn thử tìm lại nhé.",
+                )
+            elif (
+                status_code is not None
+                and status_code >= 500
+                and action_type == "search_products"
+            ):
+                code, message = (
+                    "BACKEND_UNAVAILABLE",
+                    "Hệ thống dữ liệu sản phẩm hiện chưa phản hồi được. Vui lòng thử lại sau.",
                 )
             elif status_code == 404:
                 code, message = "BACKEND_REJECTED", "Hệ thống từ chối yêu cầu."

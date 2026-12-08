@@ -6,6 +6,7 @@ import os
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -123,6 +124,7 @@ def _empty_config() -> Dict[str, Any]:
     return {"intents": {}, "entities": {}}
 
 
+@lru_cache(maxsize=8)
 def _load_language_config(language: str, config_dir: Path) -> Dict[str, Any]:
     path = config_dir / f"{language}_intents.json"
     try:
@@ -210,16 +212,53 @@ def _load_language_config(language: str, config_dir: Path) -> Dict[str, Any]:
         return _empty_config()
 
 
+def configured_entity_aliases(field: str, canonical_values: List[str]) -> List[str]:
+    if field not in ENTITY_FIELDS or not canonical_values:
+        return []
+    wanted = {value.casefold() for value in canonical_values if isinstance(value, str)}
+    aliases = []
+    config_dir = Path(__file__).resolve().parent
+    for language in ("vi", "en"):
+        configured = _load_language_config(language, config_dir)["entities"].get(field, [])
+        for canonical, values in configured:
+            if canonical.casefold() in wanted:
+                aliases.extend(values)
+    return list(dict.fromkeys(aliases))
+
+
 def _configured_entity_matches(
     normalized_text: str,
     configured_values: List[Tuple[str, List[str]]],
 ) -> List[str]:
-    padded_text = f" {normalized_text} "
+    text_tokens = normalized_text.split()
     found = []
     for canonical, aliases in configured_values:
-        if any(f" {alias} " in padded_text for alias in aliases):
+        if any(
+            _phrase_matches(normalized_text, text_tokens, alias, alias.split())
+            for alias in aliases
+        ):
             found.append(canonical)
     return found
+
+
+def _entity_is_negated(normalized_text: str, aliases: List[str]) -> bool:
+    for alias in aliases:
+        if not _phrase_matches(
+            normalized_text,
+            normalized_text.split(),
+            alias,
+            alias.split(),
+        ):
+            continue
+        pattern = (
+            r"\b(?:khong(?:\s+co)?(?:\s+chua)?|without|no"
+            r"(?:\s+(?:contains?|with))?)\s+"
+            + re.escape(alias)
+            + r"\b"
+        )
+        if re.search(pattern, normalized_text):
+            return True
+    return False
 
 
 def _one_or_many(values: List[str]) -> Any:
@@ -293,9 +332,14 @@ def _extract_budget_entities(text: str) -> Dict[str, Any]:
         low = _parse_amount(range_match.group("low"), low_unit)
         high = _parse_amount(range_match.group("high"), high_unit)
         if low is not None and high is not None:
+            if low > high:
+                return {
+                    "price_condition": "invalid_range",
+                    "budget_parse_error": "invalid_range",
+                }
             return {
-                "budget_min": min(low, high),
-                "budget_max": max(low, high),
+                "budget_min": low,
+                "budget_max": high,
                 "price_condition": "between",
             }
 
@@ -398,7 +442,27 @@ def extract_entities(
                 break
 
     for field in ENTITY_FIELDS:
-        matches = _configured_entity_matches(normalized, entity_config.get(field, []))
+        configured_values = entity_config.get(field, [])
+        matches = _configured_entity_matches(normalized, configured_values)
+        if field in {"ingredient", "product_function"}:
+            excluded = [
+                canonical
+                for canonical, aliases in configured_values
+                if _entity_is_negated(normalized, aliases)
+            ]
+            excluded_set = set(excluded)
+            positive_matches = [
+                value for value in matches if value not in excluded_set
+            ]
+            exclusion_field = (
+                "excluded_ingredient"
+                if field == "ingredient"
+                else "excluded_product_function"
+            )
+            exclusion_value = _one_or_many(excluded)
+            if exclusion_value is not None:
+                entities[exclusion_field] = exclusion_value
+            matches = positive_matches
         value = _one_or_many(matches)
         if value is not None:
             entities[field] = value
@@ -485,16 +549,19 @@ async def _llm_fallback_intent(
             },
             ensure_ascii=False,
         )
-        completion = await asyncio.to_thread(
-            client.chat.completions.create,
-            model=GROQ_MODEL_NAME,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_content},
-            ],
-            temperature=0.1,
-            max_tokens=120,
-        )
+        try:
+            completion = await asyncio.to_thread(
+                client.chat.completions.create,
+                model=GROQ_MODEL_NAME,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_content},
+                ],
+                temperature=0.1,
+                max_tokens=120,
+            )
+        finally:
+            client.close()
         content = completion.choices[0].message.content if completion.choices else ""
         content = re.sub(
             r"^\s*```(?:json)?\s*|\s*```\s*$",

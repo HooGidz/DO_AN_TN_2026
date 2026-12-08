@@ -11,6 +11,7 @@ from agents.action_plan import (
     confidence_allows_actions,
     normalize_confidence,
 )
+from agents.intent_classifier import configured_entity_aliases, extract_entities
 
 CONVERSATIONAL_INTENTS = {"GREETING", "GENERAL_QUERY"}
 AUTH_REQUIRED_ORDER_INTENTS = {"ORDER.CANCEL", "ORDER.TRACK", "ORDER_CANCEL", "ORDER_TRACK"}
@@ -52,6 +53,30 @@ def _entity_values(value) -> list[str]:
     return []
 
 
+def _one_edit_apart(left: str, right: str) -> bool:
+    if left == right or abs(len(left) - len(right)) > 1:
+        return left == right
+    if len(left) > len(right):
+        left, right = right, left
+    left_index = right_index = differences = 0
+    while left_index < len(left) and right_index < len(right):
+        if left[left_index] == right[right_index]:
+            left_index += 1
+            right_index += 1
+            continue
+        differences += 1
+        if differences > 1:
+            return False
+        if len(left) == len(right):
+            left_index += 1
+            right_index += 1
+        else:
+            right_index += 1
+    if left_index < len(left) or right_index < len(right):
+        differences += 1
+    return differences == 1
+
+
 def _remove_entity_phrases(tokens: list[str], values: list[str]) -> list[str]:
     folded_tokens = [_fold_product_text(token) for token in tokens]
     removed = set()
@@ -64,7 +89,22 @@ def _remove_entity_phrases(tokens: list[str], values: list[str]) -> list[str]:
             continue
         width = len(phrase_tokens)
         for start in range(len(folded_tokens) - width + 1):
-            if folded_tokens[start : start + width] == phrase_tokens:
+            window = folded_tokens[start : start + width]
+            differences = 0
+            for expected, actual in zip(phrase_tokens, window):
+                if expected == actual:
+                    continue
+                if (
+                    len(expected) < 5
+                    or len(actual) < 5
+                    or not _one_edit_apart(expected, actual)
+                ):
+                    differences = 2
+                    break
+                differences += 1
+                if differences > 1:
+                    break
+            if differences <= 1:
                 removed.update(range(start, start + width))
     return [token for index, token in enumerate(tokens) if index not in removed]
 
@@ -122,6 +162,7 @@ class Orchestrator:
         message: str = "",
         customer_id: Optional[str] = None,
         context: Optional[Dict[str, Any]] = None,
+        history: Optional[list] = None,
     ) -> dict:
         if hasattr(intent_result, "intent"):
             normalized_intent = str(intent_result.intent or "UNKNOWN").strip().upper()
@@ -178,6 +219,7 @@ class Orchestrator:
                 entities,
                 customer_id,
                 context,
+                history,
             )
             if plan["actions"] and plan["requires_clarification"]:
                 clarification = plan.get("clarification_message")
@@ -405,6 +447,17 @@ class Orchestrator:
                     plan["response_mode"] = "recommendation"
                     self._require_clarification(plan, clarification)
                     return finish()
+            elif primary_action_type == "search_products":
+                arguments, clarification = self._product_search_arguments(
+                    message,
+                    entities,
+                    context,
+                    history,
+                )
+                if clarification:
+                    plan["response_mode"] = "catalog"
+                    self._require_clarification(plan, clarification)
+                    return finish()
             else:
                 arguments = self._search_arguments(message, entities)
 
@@ -448,6 +501,7 @@ class Orchestrator:
         entities: dict,
         customer_id: Optional[str],
         context: Optional[Dict[str, Any]],
+        history: Optional[list],
     ) -> None:
         if (
             plan["confidence"] < 0.5
@@ -494,7 +548,18 @@ class Orchestrator:
                     plan["deferred_clarifications"].append(clarification)
                     continue
             elif action_type in {"search_products", "search_services"}:
-                arguments = self._search_arguments(message, entities)
+                if action_type == "search_products":
+                    arguments, clarification = self._product_search_arguments(
+                        message,
+                        entities,
+                        context,
+                        history,
+                    )
+                    if clarification:
+                        plan["deferred_clarifications"].append(clarification)
+                        continue
+                else:
+                    arguments = self._search_arguments(message, entities)
                 if not arguments["query"]:
                     plan["deferred_clarifications"].append(
                         "Bạn cho mình biết rõ hơn sản phẩm hoặc dịch vụ muốn tìm nhé."
@@ -569,6 +634,272 @@ class Orchestrator:
             "query": str(message or "").strip(),
             "entities": dict(entities),
         }
+
+    @staticmethod
+    def _product_search_arguments(
+        message: str,
+        entities: dict,
+        context: Optional[Dict[str, Any]] = None,
+        history: Optional[list] = None,
+    ) -> tuple[dict, str | None]:
+        query = str(message or "").strip()
+        if not query or len(query) > 1000:
+            return {}, "Bạn mô tả ngắn gọn sản phẩm hoặc tiêu chí muốn tìm nhé."
+
+        def values_for(field: str) -> list[str] | None:
+            value = entities.get(field)
+            if value is None:
+                return []
+            if isinstance(value, str) and value.strip():
+                return [value.strip()]
+            if (
+                isinstance(value, list)
+                and value
+                and all(isinstance(item, str) and item.strip() for item in value)
+            ):
+                return list(dict.fromkeys(item.strip() for item in value))
+            return None
+
+        field_mapping = {
+            "product_category": "product_category",
+            "brand": "brand",
+            "skin_type": "skin_type",
+            "ingredient": "ingredients",
+            "product_function": "product_functions",
+            "skin_concern": "skin_concerns",
+            "excluded_ingredient": "excluded_ingredients",
+            "excluded_product_function": "excluded_product_functions",
+        }
+        criteria = {}
+        values_by_field = {}
+        for entity_field, criteria_field in field_mapping.items():
+            values = values_for(entity_field)
+            if values is None:
+                return {}, "Mình chưa xác định được chính xác tiêu chí sản phẩm. Bạn nói rõ hơn giúp mình nhé."
+            values_by_field[entity_field] = values
+            if values:
+                criteria[criteria_field] = values
+
+        for field in ("product_category", "brand", "skin_type"):
+            if len(values_by_field[field]) > 1:
+                return {}, "Bạn chọn giúp mình một danh mục, thương hiệu và loại da để lọc chính xác nhé."
+            if values_by_field[field]:
+                criteria[field] = values_by_field[field][0]
+
+        if (
+            values_by_field["excluded_ingredient"]
+            or values_by_field["excluded_product_function"]
+        ):
+            return (
+                {},
+                "Dữ liệu sản phẩm hiện chưa đủ để xác nhận chắc chắn điều kiện loại trừ "
+                "như không chứa thành phần hoặc không nâng tone. Bạn muốn bỏ điều kiện "
+                "này hay chọn tiêu chí khác?",
+            )
+
+        if entities.get("budget_parse_error"):
+            return (
+                {},
+                "Bạn xác nhận giúp ngân sách bằng đồng hoặc nghìn đồng, và mức đó là tối đa, tối thiểu hay khoảng giá nhé.",
+            )
+
+        budget_mentioned = bool(
+            re.search(
+                r"\b(?:gia|price|budget|ngan sach|under|below|above|at most|at least|"
+                r"duoi|toi da|nho hon|tren|it nhat|tu|min|minimum|max)\b|[$€£]",
+                _fold_product_text(query),
+            )
+            and re.search(r"\d", query)
+        )
+        min_price = entities.get("budget_min")
+        max_price = entities.get("budget_max")
+        if budget_mentioned and min_price is None and max_price is None:
+            return (
+                {},
+                "Bạn xác nhận giúp ngân sách bằng đồng hoặc nghìn đồng và mức giá mong muốn nhé.",
+            )
+        for field, value in (("min_price", min_price), ("max_price", max_price)):
+            if value is None:
+                continue
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))
+                or value < 0
+            ):
+                return {}, "Mức giá chưa hợp lệ. Bạn nhập lại ngân sách bằng đồng hoặc nghìn đồng nhé."
+            criteria[field] = value
+        if (
+            min_price is not None
+            and max_price is not None
+            and min_price > max_price
+        ):
+            return {}, "Mức giá tối thiểu không thể lớn hơn mức giá tối đa. Bạn kiểm tra lại nhé."
+
+        folded_query = _fold_product_text(query)
+        ingredient_cues = re.search(
+            r"\b(?:chua|contains?|with|without|khong chua|khong co)\b",
+            folded_query,
+        )
+        if ingredient_cues and not (
+            values_by_field["ingredient"]
+            or values_by_field["excluded_ingredient"]
+        ):
+            return (
+                {},
+                "Bạn cho mình biết cụ thể thành phần cần có hoặc cần tránh để mình kiểm tra dữ liệu sản phẩm nhé.",
+            )
+        brand_cue = re.search(r"\b(?:thuong hieu|brand|hang|cua)\b", folded_query)
+        if brand_cue and not values_by_field["brand"]:
+            return (
+                {},
+                "Mình chưa xác minh được thương hiệu bạn nêu. Bạn chọn thương hiệu cụ thể từ danh sách hoặc gửi lại tên nhé.",
+            )
+
+        relative_price = bool(
+            re.search(
+                r"\b(?:re hon|thap hon|cheaper|less expensive|lower price)\b",
+                folded_query,
+            )
+            and min_price is None
+            and max_price is None
+        )
+        if relative_price:
+            if history is None and isinstance(context, dict):
+                history = context.get("conversation_history")
+            previous = Orchestrator._previous_product_search(history)
+            if previous is None:
+                return (
+                    {},
+                    "Bạn cho mình biết sản phẩm hoặc mức giá đang muốn so sánh để tìm lựa chọn rẻ hơn nhé.",
+                )
+            previous_entities, previous_price = previous
+            for entity_field, criteria_field in field_mapping.items():
+                if criteria_field in criteria:
+                    continue
+                values = values_for(entity_field) if entities.get(entity_field) is not None else []
+                prior_value = previous_entities.get(entity_field)
+                if not values and prior_value is not None:
+                    prior_values = (
+                        [prior_value]
+                        if isinstance(prior_value, str)
+                        else prior_value
+                        if isinstance(prior_value, list)
+                        else []
+                    )
+                    if prior_values:
+                        criteria[criteria_field] = (
+                            prior_values[0]
+                            if entity_field in {"product_category", "brand", "skin_type"}
+                            else prior_values
+                        )
+            if "min_price" not in criteria and previous_entities.get("budget_min") is not None:
+                criteria["min_price"] = previous_entities["budget_min"]
+            if previous_price <= 0:
+                return {}, "Mình chưa xác định được mức giá hợp lệ để tìm sản phẩm rẻ hơn."
+            criteria["max_price"] = previous_price - 1
+
+        query_tokens = _PRODUCT_QUERY_TOKEN.findall(query)
+        entity_phrases = [
+            value
+            for values in values_by_field.values()
+            for value in values
+        ]
+        for entity_field, values in values_by_field.items():
+            config_field = {
+                "excluded_ingredient": "ingredient",
+                "excluded_product_function": "product_function",
+            }.get(entity_field, entity_field)
+            entity_phrases.extend(
+                configured_entity_aliases(config_field, values)
+            )
+        identifier_context = bool(
+            re.search(r"\b(?:sku|barcode|ma\s*vach)\b", folded_query)
+        )
+        remaining_tokens = _remove_entity_phrases(query_tokens, entity_phrases)
+        name_terms = [
+            token
+            for token in remaining_tokens
+            if _fold_product_text(token) not in _PRODUCT_QUERY_STOP_WORDS
+            and (
+                (
+                    len(_fold_product_text(token)) >= 3
+                    and not re.fullmatch(
+                        r"\d+(?:[.,]\d+)?(?:k|nghin|ngan|dong|vnd)?",
+                        token,
+                        re.I,
+                    )
+                )
+                or bool(
+                    re.fullmatch(r"[a-z0-9._-]{6,}", token, re.I)
+                    and any(char.isdigit() for char in token)
+                    and (
+                        not token.isdigit()
+                        or len(token) >= 8
+                        or identifier_context
+                    )
+                )
+            )
+        ]
+        if relative_price:
+            name_terms = []
+        name_query = " ".join(name_terms).strip()
+        if name_query and name_query not in criteria.values():
+            criteria["search_text"] = name_query[:160]
+
+        if not criteria:
+            return {}, "Bạn cho mình biết tên sản phẩm, danh mục, thương hiệu hoặc tiêu chí muốn lọc nhé."
+        return (
+            {
+                "query": query,
+                "entities": dict(entities),
+                "criteria": criteria,
+            },
+            None,
+        )
+
+    @staticmethod
+    def _previous_product_search(history):
+        if not isinstance(history, list):
+            return None
+        latest_assistant = None
+        previous_user = None
+        for entry in reversed(history[-10:]):
+            if not isinstance(entry, dict):
+                continue
+            if latest_assistant is None and entry.get("role") == "assistant":
+                latest_assistant = entry.get("content")
+                continue
+            if latest_assistant is not None and entry.get("role") == "user":
+                previous_user = entry.get("content")
+                break
+        if not isinstance(latest_assistant, str) or not isinstance(previous_user, str):
+            return None
+        price_matches = re.findall(
+            r"(?<!\w)(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:vnđ|vnd|đồng|đ)\b",
+            latest_assistant,
+            flags=re.IGNORECASE,
+        )
+        if len(price_matches) != 1:
+            return None
+        amount_text = re.sub(r"[.,]", "", price_matches[0])
+        if not amount_text.isdigit():
+            return None
+        amount = int(amount_text)
+        previous_entities = extract_entities(previous_user)
+        if not any(
+            previous_entities.get(field)
+            for field in (
+                "product_category",
+                "brand",
+                "skin_type",
+                "ingredient",
+                "product_function",
+                "skin_concern",
+            )
+        ):
+            return None
+        return previous_entities, amount
 
     @staticmethod
     def _recommendation_arguments(message: str, entities: dict) -> tuple[dict, str | None]:

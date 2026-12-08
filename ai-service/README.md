@@ -6,16 +6,40 @@ The service reads PostgreSQL settings from the repository root `.env`, then
 overrides them with values in `ai-service/.env`. Configure `DATABASE_URL` or
 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`.
 
-Apply `sql/001_chatbot_responses_composite_key.sql` to migrate
-`public.tbl_chatbotresponses` to the `(intent_key, language_code)` primary key.
-Run the integration check from this directory after applying the schema:
+The confirmed schema keeps `public.tbl_chatbotresponses.intent_key` as its
+primary key. Do not run
+`sql/001_chatbot_responses_composite_key.sql` as part of this setup: it changes
+that key to `(intent_key, language_code)` and is outside the approved schema.
+Run the integration check only against a dedicated test database explicitly
+configured through `CHATBOT_TEST_DATABASE_URL`:
 
 ```powershell
 python scripts/test_postgres_integration.py
 ```
 
-The script creates temporary context, template, and analytics rows, verifies
-them, then removes those rows.
+The script validates its target before connecting, creates temporary context,
+template, and analytics rows, verifies them, then removes those rows. Without
+the explicit test URL, it makes no connection attempt.
+
+## Chat request security and limits
+
+`POST /api/chatbot/chat` requires a valid Bearer JWT for an active account.
+Express derives the user identity from that account record and forwards it to
+FastAPI with `X-Chatbot-Internal-Secret`; identity fields in the request body
+are not trusted. Keep the internal secret in runtime environment configuration
+only. Express authenticates before parsing the chatbot JSON body, and both
+services enforce a 100 KiB request-body limit and a 10,000-character message
+limit. Client session IDs are limited to 200 characters.
+
+The Express proxy times out after 15 seconds and aborts its upstream request
+when the client disconnects. PostgreSQL connection acquisition is bounded
+(8 seconds in Express; 5 seconds in the AI service); the AI-service query
+timeout remains 15 seconds. AI-service shutdown closes the PostgreSQL pool and
+Qdrant client, and per-request Groq clients are closed after use.
+
+Run PostgreSQL integration tests only with `CHATBOT_TEST_DATABASE_URL` pointed
+at a dedicated test database named `g32_test_<name>`. The harness does not fall
+back to `.env`; without that explicit URL, live integration is waived.
 
 ## Vietnamese skincare knowledge and Qdrant
 
@@ -86,6 +110,34 @@ Only skincare intents use `search_skincare_knowledge`. Product, price, stock,
 service and order data remain sourced from the existing business backend.
 When retrieval fails or yields no sufficiently relevant, sourced documents,
 the chatbot does not ask Groq to invent skincare advice.
+
+Product search keeps using the backend's `GET /api/products` contract. Category,
+brand and skin-type values are resolved against backend filter options before
+being sent; price bounds are also checked against returned product prices.
+Ingredient, concern and function criteria are matched only against product
+fields returned by the backend and complete pagination. Exclusion requests are
+clarified rather than treated as verified because the catalog does not declare
+those fields complete. Product search, product detail and recommendations
+remain separate actions.
+
+## Response generation
+
+Product, service, order, and FAQ responses use validated backend data or the
+existing verified FAQ templates; they do not ask Groq to create those facts.
+Product comparisons display only fields returned by the backend and mark
+missing fields rather than ranking product quality.
+
+Skincare synthesis uses only retrieved chunks that meet the configured
+relevance threshold, have an allowed review status, and carry a valid source
+from the trusted HTTPS domain allowlist. Citations are deduplicated and come
+only from that metadata. If evidence is invalid or unavailable, the response
+uses a deterministic fallback without calling Groq.
+
+Groq requests have an 8-second timeout and automatic retries disabled.
+Greeting replies are deterministic, and generic conversation prompts do not
+include stored chat history; known contact, address, and order identifiers are
+redacted from prompts. No backend, Qdrant, or Groq live integration is implied
+by unit-test results.
 
 Intent keyword maps are maintained separately in
 `agents/vi_intents.json` and `agents/en_intents.json`.

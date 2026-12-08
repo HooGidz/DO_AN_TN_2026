@@ -1,3 +1,4 @@
+import asyncio
 import hmac
 import json
 import logging
@@ -9,6 +10,7 @@ from pathlib import Path
 from typing import Optional, Any
 from uuid import UUID, uuid4
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -28,6 +30,7 @@ from db import (
     close_db_pool,
     get_or_create_context,
 )
+from tools.qdrant_search import close_qdrant_client
 
 load_dotenv(Path(__file__).resolve().with_name(".env"))
 logger = logging.getLogger("ai_service.main")
@@ -87,7 +90,10 @@ async def lifespan(_: FastAPI):
         _log_startup_configuration()
         yield
     finally:
-        await close_db_pool()
+        try:
+            await close_db_pool()
+        finally:
+            await run_in_threadpool(close_qdrant_client)
 
 app = FastAPI(
     title="AI Multi-Agent Chatbot Service",
@@ -96,6 +102,168 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+MAX_CHAT_REQUEST_BODY_BYTES = 100 * 1024
+
+
+class ChatRequestGuardMiddleware:
+    def __init__(self, app):
+        self.application = app
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope.get("type") != "http"
+            or scope.get("method") != "POST"
+            or scope.get("path") != "/api/v1/chat"
+        ):
+            await self.application(scope, receive, send)
+            return
+
+        request_state = scope.setdefault("state", {})
+        internal_secrets = [
+            value.decode("latin-1")
+            for name, value in scope.get("headers", [])
+            if name.lower() == b"x-chatbot-internal-secret"
+        ]
+        verified_user_ids = [
+            value.decode("latin-1")
+            for name, value in scope.get("headers", [])
+            if name.lower() == b"x-chatbot-user-id"
+        ]
+        authenticated = (
+            len(internal_secrets) == 1
+            and len(verified_user_ids) == 1
+            and _is_trusted_chat_request(
+                internal_secrets[0],
+                verified_user_ids[0],
+            )
+        )
+        if not authenticated:
+            request_state["diagnostic_code"] = "CHAT_INTERNAL_AUTH_ERROR"
+            request_state["diagnostic_phase"] = "authentication"
+            auth_record = {
+                "correlation_id": request_state.get("correlation_id"),
+                "phase": "internal_auth",
+                "diagnostic_code": "INTERNAL_AUTH_REJECTED",
+            }
+            runtime_logger.warning(
+                "internal_auth_diagnostic %s",
+                json.dumps(auth_record, sort_keys=True, separators=(",", ":")),
+            )
+            response = _error_response(
+                401,
+                AUTH_REQUIRED_REPLY,
+                "AUTH.REQUIRED",
+            )
+            await response(scope, receive, send)
+            return
+
+        request_state["diagnostic_phase"] = "validation"
+        content_lengths = [
+            value.decode("latin-1")
+            for name, value in scope.get("headers", [])
+            if name.lower() == b"content-length"
+        ]
+        if len(content_lengths) > 1 or (
+            content_lengths
+            and not re.fullmatch(r"[0-9]+", content_lengths[0])
+        ):
+            request_state["diagnostic_code"] = "CHAT_VALIDATION_ERROR"
+            response = _error_response(
+                400,
+                "Tin nhắn hoặc phiên trò chuyện không hợp lệ.",
+                "INPUT.INVALID",
+            )
+            await response(scope, receive, send)
+            return
+        if content_lengths and int(content_lengths[0]) > MAX_CHAT_REQUEST_BODY_BYTES:
+            request_state["diagnostic_code"] = "CHAT_REQUEST_TOO_LARGE"
+            response = _error_response(
+                413,
+                "Yêu cầu trò chuyện vượt quá giới hạn cho phép.",
+                "INPUT.INVALID",
+            )
+            await response(scope, receive, send)
+            return
+
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > MAX_CHAT_REQUEST_BODY_BYTES:
+                request_state["diagnostic_code"] = "CHAT_REQUEST_TOO_LARGE"
+                response = _error_response(
+                    413,
+                    "Yêu cầu trò chuyện vượt quá giới hạn cho phép.",
+                    "INPUT.INVALID",
+                )
+                await response(scope, receive, send)
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+
+        body_replayed = False
+
+        async def replay_receive():
+            nonlocal body_replayed
+            if not body_replayed:
+                body_replayed = True
+                return {
+                    "type": "http.request",
+                    "body": bytes(body),
+                    "more_body": False,
+                }
+            return await receive()
+
+        incoming_messages = asyncio.Queue()
+        disconnected = asyncio.Event()
+
+        async def watch_disconnect():
+            while True:
+                message = await receive()
+                await incoming_messages.put(message)
+                if message["type"] == "http.disconnect":
+                    disconnected.set()
+                    return
+
+        async def receive_with_disconnect():
+            if not body_replayed:
+                return await replay_receive()
+            return await incoming_messages.get()
+
+        application_task = asyncio.create_task(
+            self.application(scope, receive_with_disconnect, send)
+        )
+        disconnect_task = asyncio.create_task(disconnected.wait())
+        receive_task = asyncio.create_task(watch_disconnect())
+        try:
+            completed, _ = await asyncio.wait(
+                (application_task, disconnect_task),
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if disconnect_task in completed and not application_task.done():
+                application_task.cancel()
+                await asyncio.gather(application_task, return_exceptions=True)
+            else:
+                await application_task
+        finally:
+            for task in (disconnect_task, receive_task):
+                if not task.done():
+                    task.cancel()
+            if not application_task.done():
+                application_task.cancel()
+            await asyncio.gather(
+                application_task,
+                disconnect_task,
+                receive_task,
+                return_exceptions=True,
+            )
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -103,6 +271,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(ChatRequestGuardMiddleware)
 
 
 def _validated_correlation_id(value: Optional[str]) -> Optional[str]:
@@ -144,6 +313,7 @@ def _diagnostic_code_for_status(status_code: int) -> str:
         400: "CHAT_VALIDATION_ERROR",
         401: "CHAT_INTERNAL_AUTH_ERROR",
         404: "CHAT_SESSION_UNAVAILABLE",
+        413: "CHAT_REQUEST_TOO_LARGE",
         422: "CHAT_VALIDATION_ERROR",
         500: "CHAT_INTERNAL_ERROR",
         503: "CHAT_DATABASE_UNAVAILABLE",
@@ -248,6 +418,7 @@ AUTH_REQUIRED_REPLY = (
     "Sau khi đăng nhập, mình sẽ sẵn sàng hỗ trợ bạn. 💚"
 )
 MAX_CLIENT_SESSION_ID_LENGTH = 200
+MAX_CHAT_MESSAGE_LENGTH = 10000
 STORAGE_UNAVAILABLE_REPLY = (
     "Lịch sử trò chuyện hiện chưa thể truy cập. Bạn vui lòng thử lại sau nhé."
 )
@@ -268,6 +439,23 @@ def _error_response(status_code: int, reply: str, intent: str) -> JSONResponse:
             "intent": intent,
             "quick_replies": [],
         },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def chat_request_validation_error(
+    request: Request,
+    _: RequestValidationError,
+) -> JSONResponse:
+    _set_request_diagnostic(
+        request,
+        "CHAT_VALIDATION_ERROR",
+        "validation",
+    )
+    return _error_response(
+        422,
+        "Tin nhắn hoặc phiên trò chuyện không hợp lệ.",
+        "INPUT.INVALID",
     )
 
 
@@ -347,6 +535,10 @@ async def chat_endpoint(
             not client_session_id
             or client_session_id.casefold() == "default_session"
             or len(client_session_id) > MAX_CLIENT_SESSION_ID_LENGTH
+            or any(
+                ord(character) < 32 or ord(character) == 127
+                for character in client_session_id
+            )
         ):
             _set_request_diagnostic(
                 request,
@@ -370,6 +562,17 @@ async def chat_endpoint(
             return _error_response(
                 400,
                 "Tin nhắn hoặc phiên trò chuyện không hợp lệ.",
+                "INPUT.INVALID",
+            )
+        if len(raw_message) > MAX_CHAT_MESSAGE_LENGTH:
+            _set_request_diagnostic(
+                request,
+                "CHAT_VALIDATION_ERROR",
+                "validation",
+            )
+            return _error_response(
+                413,
+                "Tin nhắn vượt quá giới hạn độ dài cho phép.",
                 "INPUT.INVALID",
             )
 
@@ -397,6 +600,7 @@ async def chat_endpoint(
             processed_input.message,
             customer_id=authenticated_customer_id,
             context=processed_input.context,
+            history=processed_input.history[-10:],
         )
 
         execution_result = await run_in_threadpool(executor.execute, plan, authorization)
@@ -448,7 +652,7 @@ async def chat_endpoint(
             STORAGE_UNAVAILABLE_REPLY,
             "SERVICE.UNAVAILABLE",
         )
-    except InvalidConversationHistoryError:
+    except InvalidConversationHistoryError as exc:
         _set_request_diagnostic(
             request,
             "CHAT_HISTORY_INVALID",

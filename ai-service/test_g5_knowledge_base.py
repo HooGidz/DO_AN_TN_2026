@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from agents import executor as executor_module
+from agents import response_generator as response_generator_module
 from agents.action_plan import ACTION_TYPES
 from agents.executor import Executor
 from agents.orchestrator import Orchestrator
@@ -512,12 +513,15 @@ class RAGPipelineTests(unittest.TestCase):
         )
         retrieved = {
             "content": "Da dầu vẫn có thể cần dưỡng ẩm.",
-            "score": 0.8,
+            "score": 1.0,
             "document_id": "skin-types-observation",
             "title": "Quan sát loại da",
             "topic": "skin-types",
             "language": "vi",
-            "metadata": {"safety_notes": "Không chẩn đoán."},
+            "metadata": {
+                "review_status": "source_verified",
+                "safety_notes": "Không chẩn đoán.",
+            },
             "sources": [
                 {
                     "source_name": "AAD",
@@ -526,6 +530,10 @@ class RAGPipelineTests(unittest.TestCase):
                 }
             ],
         }
+        test_settings = SimpleNamespace(
+            min_relevance_score=0.45,
+            allowed_review_statuses=("source_verified", "clinically_reviewed"),
+        )
         with patch.object(executor_module, "search_skincare", return_value=[retrieved]):
             execution = Executor().execute(plan)
 
@@ -534,6 +542,10 @@ class RAGPipelineTests(unittest.TestCase):
             "_call_skincare_llm",
             new_callable=AsyncMock,
             return_value="Da dầu vẫn có thể cần dưỡng ẩm nhẹ.",
+        ), patch.object(
+            response_generator_module,
+            "load_qdrant_settings",
+            return_value=test_settings,
         ):
             reply, _ = asyncio.run(
                 ResponseGenerator().generate(
@@ -615,7 +627,14 @@ class RAGPipelineTests(unittest.TestCase):
             "_call_skincare_llm",
             new_callable=AsyncMock,
             return_value="",
-        ) as llm:
+        ) as llm, patch.object(
+            response_generator_module,
+            "load_qdrant_settings",
+            return_value=SimpleNamespace(
+                min_relevance_score=0.45,
+                allowed_review_statuses=("source_verified", "clinically_reviewed"),
+            ),
+        ):
             empty_reply = asyncio.run(generator._generate_skincare_response([], plan))
             llm.assert_not_awaited()
             cited_reply = asyncio.run(
@@ -623,7 +642,15 @@ class RAGPipelineTests(unittest.TestCase):
                     [
                         {
                             "content": "Da dầu vẫn có thể cần dưỡng ẩm.",
+                            "score": 1.0,
+                            "document_id": "skin-types-observation",
                             "title": "Quan sát loại da",
+                            "topic": "skin-types",
+                            "language": "vi",
+                            "metadata": {
+                                "review_status": "source_verified",
+                                "safety_notes": "Không chẩn đoán.",
+                            },
                             "sources": [
                                 {
                                     "source_name": "AAD",
@@ -631,7 +658,6 @@ class RAGPipelineTests(unittest.TestCase):
                                     "accessed_at": "2026-12-08",
                                 }
                             ],
-                            "metadata": {"safety_notes": "Không chẩn đoán."},
                         }
                     ],
                     plan,

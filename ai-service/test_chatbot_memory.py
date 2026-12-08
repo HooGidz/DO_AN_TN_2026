@@ -25,9 +25,12 @@ class _Transaction:
 
 class _ConnectionContext:
     def __init__(self, pool):
+        self.pool = pool
         self.connection = _FakeConnection(pool)
 
     async def __aenter__(self):
+        if self.pool.fail_acquire:
+            raise TimeoutError("simulated acquire timeout")
         return self.connection
 
     async def __aexit__(self, exc_type, exc_value, traceback):
@@ -112,8 +115,11 @@ class _FakePool:
         self.rows = {}
         self.lock = asyncio.Lock()
         self.fail_update = False
+        self.fail_acquire = False
+        self.acquire_timeouts = []
 
-    def acquire(self):
+    def acquire(self, timeout=None):
+        self.acquire_timeouts.append(timeout)
         return _ConnectionContext(self)
 
 
@@ -321,6 +327,53 @@ class PostgreSQLMemoryTests(unittest.TestCase):
             asyncio.run(
                 db.append_conversation_history(session_id, "25", "hello", "reply")
             )
+
+    def test_database_acquire_uses_a_bounded_timeout(self):
+        session_id = "account:25:session:acquire-timeout"
+        asyncio.run(db.get_or_create_context(session_id, "25"))
+        asyncio.run(
+            db.append_conversation_history(session_id, "25", "hello", "reply")
+        )
+
+        self.assertEqual(
+            self.pool.acquire_timeouts,
+            [
+                db.DB_ACQUIRE_TIMEOUT_SECONDS,
+                db.DB_ACQUIRE_TIMEOUT_SECONDS,
+            ],
+        )
+
+    def test_database_acquire_timeout_is_reported_as_unavailable(self):
+        self.pool.fail_acquire = True
+
+        with self.assertRaises(db.DatabaseUnavailableError):
+            asyncio.run(
+                db.get_or_create_context(
+                    "account:25:session:acquire-failure",
+                    "25",
+                )
+            )
+
+    def test_pool_close_terminates_after_graceful_close_timeout(self):
+        class HangingPool:
+            _closed = False
+            terminated = False
+
+            async def close(self):
+                await asyncio.Event().wait()
+
+            def terminate(self):
+                self.terminated = True
+
+        pool = HangingPool()
+        with patch.object(db, "_pool", pool), patch.object(
+            db,
+            "DB_CLOSE_TIMEOUT_SECONDS",
+            0.001,
+        ), self.assertLogs("ai_service.db", level="WARNING"):
+            asyncio.run(db.close_db_pool())
+            self.assertTrue(pool.terminated)
+            self.assertIsNone(db._pool)
 
 
 if __name__ == "__main__":

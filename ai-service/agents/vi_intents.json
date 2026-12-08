@@ -6,13 +6,22 @@
       "keyword_weights": {}
     },
     "PRODUCT.SEARCH": {
-      "keywords": ["tìm", "tìm kiếm", "tìm sản phẩm", "tìm sp", "có serum nào", "shop có", "có bán", "có hàng", "còn hàng", "mua", "giá", "sản phẩm nào", "còn loại nào", "loại nào rẻ hơn", "rẻ hơn", "tương tự", "giống sản phẩm", "srm", "sữa rửa mặt", "kem chống nắng", "sun screen", "sunscreen", "tẩy trang", "micellar", "serum", "toner", "mặt nạ", "kem dưỡng", "dầu gội"],
+      "keywords": ["tìm", "tìm kiếm", "tìm sản phẩm", "tìm sp", "có serum nào", "shop có", "có bán", "có hàng", "còn hàng", "mua", "giá", "sản phẩm nào", "còn loại nào", "loại nào rẻ hơn", "rẻ hơn", "giá thấp hơn", "thấp hơn", "tương tự", "giống sản phẩm", "srm", "sữa rửa mặt", "kem chống nắng", "sun screen", "sunscreen", "tẩy trang", "micellar", "serum", "toner", "mặt nạ", "kem dưỡng", "dầu gội"],
       "keyword_weights": {
         "tìm": 2.0,
         "tìm sản phẩm": 2.4,
         "tìm sp": 2.4,
         "có serum nào": 2.2,
-        "rẻ hơn": 2.0
+        "rẻ hơn": 2.0,
+        "serum": 1.4,
+        "sữa rửa mặt": 1.4,
+        "kem chống nắng": 1.4,
+        "sunscreen": 1.4,
+        "tẩy trang": 1.4,
+        "toner": 1.4,
+        "mặt nạ": 1.4,
+        "kem dưỡng": 1.4,
+        "dầu gội": 1.4
       }
     },
     "PRODUCT.DETAIL": {
@@ -116,7 +125,8 @@
       "toner": ["toner", "nước hoa hồng"],
       "tẩy trang": ["tẩy trang", "nước tẩy trang", "micellar", "makeup remover"],
       "mặt nạ": ["mặt nạ", "mask"],
-      "tẩy tế bào chết": ["tẩy tế bào chết", "tẩy da chết", "exfoliant"]
+      "tẩy tế bào chết": ["tẩy tế bào chết", "tẩy da chết", "exfoliant"],
+      "kem trị mụn": ["kem trị mụn", "gel trị mụn", "chấm mụn"]
     },
     "ingredient": {
       "niacinamide": ["niacinamide", "nicotinamide"],
@@ -126,14 +136,17 @@
       "vitamin c": ["vitamin c", "ascorbic acid"],
       "panthenol": ["panthenol", "vitamin b5", "b5"],
       "ceramide": ["ceramide", "ceramides"],
-      "hyaluronic acid": ["hyaluronic acid", "hyaluronate"]
+      "hyaluronic acid": ["hyaluronic acid", "hyaluronate"],
+      "alcohol": ["cồn", "alcohol", "ethanol", "alcohol denat"],
+      "fragrance": ["hương liệu", "fragrance", "perfume"]
     },
     "product_function": {
       "cấp ẩm": ["cấp ẩm", "dưỡng ẩm", "giữ ẩm", "hydration"],
       "làm sáng": ["làm sáng", "sáng da", "đều màu", "brightening"],
       "phục hồi": ["phục hồi", "repair", "barrier repair"],
       "kiềm dầu": ["kiềm dầu", "giảm dầu", "oil control"],
-      "chống lão hóa": ["chống lão hóa", "chống nhăn", "anti-aging"]
+      "chống lão hóa": ["chống lão hóa", "chống nhăn", "anti-aging"],
+      "nâng tone": ["nâng tone", "tone-up", "tone up"]
     },
     "brand": {
       "cerave": ["cerave", "cerave"],
