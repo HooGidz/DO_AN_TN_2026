@@ -1,9 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
-import Cookies from "js-cookie";
-import { getUserAuthHeaders } from "../utils/auth";
+import {
+  clearUserAuth,
+  getUserAuthHeaders,
+  getUserToken,
+} from "../utils/auth";
 
-const API = "http://localhost:8000/api/v1/chat";
+const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+const API = `${API_URL}/api/chatbot/chat`;
+const LOGIN_REQUIRED_MESSAGE =
+  "Chào bạn! 😊\n\n" +
+  "Rất vui vì bạn quan tâm đến HoGi Cosmetic. Để sử dụng trợ lý AI và nhận tư vấn " +
+  "về sản phẩm, chăm sóc da cũng như các dịch vụ của chúng mình, bạn vui lòng " +
+  "đăng nhập hoặc đăng ký tài khoản nhé!\n\n" +
+  "Sau khi đăng nhập, mình sẽ sẵn sàng hỗ trợ bạn. 💚";
 
 function cleanMarkdownResponse(text) {
   if (typeof text !== "string") return "";
@@ -31,7 +43,7 @@ function formatLegacyProductList(text) {
   return `${match[1]} các sản phẩm/dịch vụ phù hợp:\n\n${names.map((name) => `- ${name}`).join("\n")}\n\n${match[3].replace(/^\.\s*/, "")}`;
 }
 
-export default function ChatbotWidget() {
+export default function ChatbotWidget({ onOpenAuth }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
@@ -46,7 +58,6 @@ export default function ChatbotWidget() {
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState("");
-  const [customerId, setCustomerId] = useState(null);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -56,15 +67,6 @@ export default function ChatbotWidget() {
       localStorage.setItem("HOOGI_chat_session_id", sid);
     }
     setSessionId(sid);
-    try {
-      const u = Cookies.get("HOOGI_user") || localStorage.getItem("HOOGI_user");
-      if (u) {
-        const parsed = JSON.parse(u);
-        if (parsed?.account_id) setCustomerId(Number(parsed.account_id));
-      }
-    } catch (e) {
-      console.error(e);
-    }
   }, []);
 
   useEffect(() => {
@@ -96,6 +98,24 @@ export default function ChatbotWidget() {
       hour: "2-digit",
       minute: "2-digit",
     });
+    if (!getUserToken()) {
+      if (!textToSend) setInputValue("");
+      setMessages((p) => [
+        ...p,
+        { sender: "user", text: text.trim(), time },
+        {
+          sender: "bot",
+          text: LOGIN_REQUIRED_MESSAGE,
+          time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        },
+      ]);
+      onOpenAuth?.();
+      return;
+    }
+
     setMessages((p) => [...p, { sender: "user", text: text.trim(), time }]);
     if (!textToSend) setInputValue("");
     setIsLoading(true);
@@ -107,11 +127,42 @@ export default function ChatbotWidget() {
         body: JSON.stringify({
           message: text.trim(),
           session_id: sessionId,
-          customer_id: customerId,
         }),
       });
-      if (!res.ok) throw new Error(`API error status: ${res.status}`);
+      if (res.status === 401) {
+        clearUserAuth();
+        setMessages((p) => [
+          ...p,
+          {
+            sender: "bot",
+            text: LOGIN_REQUIRED_MESSAGE,
+            time: new Date().toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          },
+        ]);
+        onOpenAuth?.();
+        return;
+      }
       const data = await res.json();
+      if (!res.ok) {
+        if (data?.success === false && typeof data.reply === "string") {
+          setMessages((p) => [
+            ...p,
+            {
+              sender: "bot",
+              text: cleanMarkdownResponse(data.reply),
+              time: new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            },
+          ]);
+          return;
+        }
+        throw new Error(`API error status: ${res.status}`);
+      }
       const reply = cleanMarkdownResponse(
         formatLegacyProductList(
           data.reply || data.response || "Xin lỗi, hiện tại chưa thể phản hồi.",

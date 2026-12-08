@@ -23,18 +23,43 @@ DB_NAME = os.getenv("DB_NAME")
 
 _pool: Optional[asyncpg.Pool] = None
 _pool_lock = asyncio.Lock()
+MAX_HISTORY_MESSAGES = 20
+MAX_SESSION_ID_LENGTH = 256
+
+
+class DatabaseUnavailableError(RuntimeError):
+    pass
+
+
+class ContextOwnershipError(RuntimeError):
+    pass
+
+
+class InvalidConversationHistoryError(RuntimeError):
+    pass
+
+
+_DATABASE_OPERATION_ERRORS = (
+    DatabaseUnavailableError,
+    asyncpg.PostgresError,
+    asyncpg.InterfaceError,
+    OSError,
+    TimeoutError,
+    ValueError,
+)
 
 
 def _database_is_configured() -> bool:
-    return bool(DATABASE_URL) or all(
-        value is not None for value in (DB_USER, DB_PASSWORD, DB_HOST, DB_NAME)
+    return bool(DATABASE_URL and DATABASE_URL.strip()) or all(
+        bool(value and str(value).strip())
+        for value in (DB_USER, DB_PASSWORD, DB_HOST, DB_NAME)
     )
 
 
-async def get_db_pool() -> Optional[asyncpg.Pool]:
+async def get_db_pool() -> asyncpg.Pool:
     global _pool
     if not _database_is_configured():
-        return None
+        raise DatabaseUnavailableError("PostgreSQL is not configured")
     if _pool is not None and not _pool._closed:
         return _pool
 
@@ -61,10 +86,10 @@ async def get_db_pool() -> Optional[asyncpg.Pool]:
                     command_timeout=15.0,
                 )
             return _pool
-        except Exception as exc:
+        except _DATABASE_OPERATION_ERRORS as exc:
             _pool = None
             logger.warning("PostgreSQL pool unavailable (%s)", type(exc).__name__)
-            return None
+            raise DatabaseUnavailableError("PostgreSQL pool unavailable") from exc
 
 
 async def close_db_pool() -> None:
@@ -72,141 +97,175 @@ async def close_db_pool() -> None:
     if _pool is not None and not _pool._closed:
         try:
             await _pool.close()
-        except Exception as exc:
+        except _DATABASE_OPERATION_ERRORS as exc:
             logger.warning("Error closing PostgreSQL pool (%s)", type(exc).__name__)
         finally:
             _pool = None
 
 
 def _decode_history(raw: Any) -> List[Dict[str, Any]]:
+    if raw is None:
+        return []
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
-        except json.JSONDecodeError:
-            logger.warning("Stored conversation history is invalid JSON")
-            return []
+        except json.JSONDecodeError as exc:
+            raise InvalidConversationHistoryError(
+                "Stored conversation history is invalid JSON"
+            ) from exc
     if not isinstance(raw, list):
-        return []
-    return [entry for entry in raw if isinstance(entry, dict)]
+        raise InvalidConversationHistoryError(
+            "Stored conversation history must be a JSON array"
+        )
+
+    history = []
+    for entry in raw:
+        if (
+            not isinstance(entry, dict)
+            or entry.get("role") not in {"user", "assistant"}
+            or not isinstance(entry.get("content"), str)
+        ):
+            raise InvalidConversationHistoryError(
+                "Stored conversation history contains an invalid message"
+            )
+        history.append(
+            {"role": entry["role"], "content": entry["content"]}
+        )
+    return history
 
 
 async def get_or_create_context(
-    session_id: str, user_id: Optional[str] = None
+    session_id: str, user_id: str
 ) -> Dict[str, Any]:
-    clean_session = str(session_id or "default_session").strip() or "default_session"
-    clean_user = str(user_id).strip() if user_id is not None else None
-    clean_user = clean_user or None
-    pool = await get_db_pool()
-    if pool is None:
-        return {
-            "session_id": clean_session,
-            "user_id": clean_user,
-            "conversation_history": [],
-            "status": "active",
-        }
+    clean_session = str(session_id).strip() if isinstance(session_id, str) else ""
+    clean_user = str(user_id).strip() if isinstance(user_id, str) else ""
+    if (
+        not clean_session
+        or clean_session.casefold() == "default_session"
+        or len(clean_session) > MAX_SESSION_ID_LENGTH
+    ):
+        raise ValueError("Invalid chatbot session ID")
+    if not clean_user:
+        raise ValueError("Verified chatbot user ID is required")
 
+    pool = await get_db_pool()
     try:
         async with pool.acquire() as conn:
-            row = await conn.fetchrow(
-                """
-                INSERT INTO public.tbl_chatbotcontext AS existing_context
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    """
+                    INSERT INTO public.tbl_chatbotcontext
                     (session_id, user_id, conversation_history, status)
-                VALUES ($1, $2, '[]'::jsonb, 'active')
-                ON CONFLICT (session_id) DO UPDATE
-                    SET user_id = COALESCE(
-                        existing_context.user_id,
-                        EXCLUDED.user_id
-                    ),
-                    updated_at = NOW()
-                RETURNING session_id, user_id, conversation_history, status
-                """,
-                clean_session,
-                clean_user,
-            )
-            if row is None:
-                raise RuntimeError("Context upsert returned no row")
+                    VALUES ($1, $2, '[]'::jsonb, 'active')
+                    ON CONFLICT (session_id) DO NOTHING
+                    RETURNING session_id, user_id, conversation_history, status
+                    """,
+                    clean_session,
+                    clean_user,
+                )
+                if row is None:
+                    row = await conn.fetchrow(
+                        """
+                        SELECT session_id, user_id, conversation_history, status
+                        FROM public.tbl_chatbotcontext
+                        WHERE session_id = $1 AND user_id = $2
+                        """,
+                        clean_session,
+                        clean_user,
+                    )
+                if row is None:
+                    raise ContextOwnershipError(
+                        "Chatbot session is unavailable to this user"
+                    )
             return {
                 "session_id": row["session_id"],
                 "user_id": row["user_id"],
                 "conversation_history": _decode_history(row["conversation_history"]),
                 "status": row["status"] or "active",
             }
-    except Exception as exc:
+    except (ContextOwnershipError, InvalidConversationHistoryError):
+        raise
+    except _DATABASE_OPERATION_ERRORS as exc:
         logger.warning("Could not load chatbot context (%s)", type(exc).__name__)
-        return {
-            "session_id": clean_session,
-            "user_id": clean_user,
-            "conversation_history": [],
-            "status": "active",
-        }
+        raise DatabaseUnavailableError("Could not load chatbot context") from exc
 
 
 async def append_conversation_history(
     session_id: str,
+    user_id: str,
     user_message: str,
     assistant_reply: str,
-    max_history: int = 20,
 ) -> None:
-    clean_session = str(session_id or "default_session").strip() or "default_session"
+    clean_session = str(session_id).strip() if isinstance(session_id, str) else ""
+    clean_user = str(user_id).strip() if isinstance(user_id, str) else ""
+    if (
+        not clean_session
+        or clean_session.casefold() == "default_session"
+        or len(clean_session) > MAX_SESSION_ID_LENGTH
+    ):
+        raise ValueError("Invalid chatbot session ID")
+    if not clean_user:
+        raise ValueError("Verified chatbot user ID is required")
+    if not isinstance(user_message, str) or not isinstance(assistant_reply, str):
+        raise ValueError("Chatbot messages must be strings")
+
     pool = await get_db_pool()
-    if pool is None:
-        return
-    messages = json.dumps(
-        [
-            {"role": "user", "content": user_message},
-            {"role": "assistant", "content": assistant_reply},
-        ],
-        ensure_ascii=False,
-    )
-    limit = max(2, int(max_history))
     try:
         async with pool.acquire() as conn:
             async with conn.transaction():
-                await conn.execute(
+                row = await conn.fetchrow(
                     """
-                    INSERT INTO public.tbl_chatbotcontext
-                        (session_id, conversation_history, status)
-                    VALUES ($1, '[]'::jsonb, 'active')
-                    ON CONFLICT (session_id) DO NOTHING
+                    SELECT COALESCE(conversation_history, '[]'::jsonb)
+                           AS conversation_history
+                    FROM public.tbl_chatbotcontext
+                    WHERE session_id = $1 AND user_id = $2
+                    FOR UPDATE
                     """,
                     clean_session,
+                    clean_user,
                 )
-                await conn.execute(
+                if row is None:
+                    raise ContextOwnershipError(
+                        "Chatbot session is unavailable to this user"
+                    )
+
+                history = _decode_history(row["conversation_history"])
+                history.extend(
+                    [
+                        {"role": "user", "content": user_message},
+                        {"role": "assistant", "content": assistant_reply},
+                    ]
+                )
+                history = history[-MAX_HISTORY_MESSAGES:]
+                result = await conn.execute(
                     """
-                    UPDATE public.tbl_chatbotcontext AS context
-                    SET conversation_history = (
-                        SELECT COALESCE(
-                            jsonb_agg(history_item.value ORDER BY history_item.ordinal),
-                            '[]'::jsonb
-                        )
-                        FROM jsonb_array_elements(
-                            context.conversation_history || $2::jsonb
-                        ) WITH ORDINALITY AS history_item(value, ordinal)
-                        WHERE history_item.ordinal >
-                            jsonb_array_length(
-                                context.conversation_history || $2::jsonb
-                            ) - $3
-                    ),
-                    updated_at = NOW()
-                    WHERE context.session_id = $1
+                    UPDATE public.tbl_chatbotcontext
+                    SET conversation_history = $3::jsonb,
+                        updated_at = NOW()
+                    WHERE session_id = $1 AND user_id = $2
                     """,
                     clean_session,
-                    messages,
-                    limit,
+                    clean_user,
+                    json.dumps(history, ensure_ascii=False),
                 )
-    except Exception as exc:
+                if result != "UPDATE 1":
+                    raise ContextOwnershipError(
+                        "Chatbot session is unavailable to this user"
+                    )
+    except (ContextOwnershipError, InvalidConversationHistoryError):
+        raise
+    except _DATABASE_OPERATION_ERRORS as exc:
         logger.warning("Could not append chatbot context (%s)", type(exc).__name__)
+        raise DatabaseUnavailableError("Could not append chatbot context") from exc
 
 
 async def get_template_response(
     intent_key: str, language_code: str = "vi"
 ) -> Optional[str]:
-    pool = await get_db_pool()
-    if pool is None:
-        return None
     clean_intent = str(intent_key or "").strip().upper()
     clean_language = str(language_code or "vi").strip().lower()
     try:
+        pool = await get_db_pool()
         async with pool.acquire() as conn:
             row = await conn.fetchrow(
                 """
@@ -220,7 +279,7 @@ async def get_template_response(
                 clean_language,
             )
             return row["template_text"] if row and row["template_text"] else None
-    except Exception as exc:
+    except _DATABASE_OPERATION_ERRORS as exc:
         logger.warning("Could not load chatbot response template (%s)", type(exc).__name__)
         return None
 
@@ -233,11 +292,9 @@ async def log_analytics(
     user_feedback_rating: Optional[int] = None,
 ) -> Optional[str]:
     clean_session = str(session_id or "default_session").strip() or "default_session"
-    pool = await get_db_pool()
-    if pool is None:
-        return None
     event_id = uuid.uuid4()
     try:
+        pool = await get_db_pool()
         async with pool.acquire() as conn:
             await conn.execute(
                 """

@@ -24,8 +24,16 @@
       }
     },
     "PRODUCT.RECOMMEND": {
-      "keywords": ["gợi ý sản phẩm", "gợi ý", "nên mua", "nên dùng", "tư vấn sản phẩm", "đề xuất", "tốt nhất", "đáng mua", "có loại nào cho da", "recommend", "best for", "what should i use", "da dầu nên dùng gì", "da mụn nên dùng gì"],
-      "keyword_weights": {}
+      "keywords": ["gợi ý sản phẩm", "gợi ý", "nên mua", "nên dùng", "tư vấn sản phẩm", "tư vấn sữa rửa mặt", "tư vấn kem dưỡng", "tư vấn serum", "tư vấn kem chống nắng", "đề xuất", "tốt nhất", "đáng mua", "có loại nào cho da", "recommend", "best for", "what should i use", "da dầu nên dùng gì", "da mụn nên dùng gì"],
+      "keyword_weights": {
+        "gợi ý": 2.4,
+        "nên dùng": 2.4,
+        "tư vấn sữa rửa mặt": 2.6,
+        "tư vấn kem dưỡng": 2.6,
+        "tư vấn serum": 2.6,
+        "tư vấn kem chống nắng": 2.6,
+        "có loại nào cho da": 2.2
+      }
     },
     "SKINCARE.ADVICE": {
       "keywords": ["cách chăm sóc da", "tư vấn chăm sóc da", "làm sao chăm sóc da", "da thuộc loại gì", "thuộc loại da gì", "loại da gì", "da dầu nhưng hai má khô", "what skin type", "which skin type", "skin care advice", "skincare advice"],
@@ -119,6 +127,13 @@
       "panthenol": ["panthenol", "vitamin b5", "b5"],
       "ceramide": ["ceramide", "ceramides"],
       "hyaluronic acid": ["hyaluronic acid", "hyaluronate"]
+    },
+    "product_function": {
+      "cấp ẩm": ["cấp ẩm", "dưỡng ẩm", "giữ ẩm", "hydration"],
+      "làm sáng": ["làm sáng", "sáng da", "đều màu", "brightening"],
+      "phục hồi": ["phục hồi", "repair", "barrier repair"],
+      "kiềm dầu": ["kiềm dầu", "giảm dầu", "oil control"],
+      "chống lão hóa": ["chống lão hóa", "chống nhăn", "anti-aging"]
     },
     "brand": {
       "cerave": ["cerave", "cerave"],

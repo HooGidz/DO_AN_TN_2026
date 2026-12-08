@@ -21,8 +21,12 @@
       }
     },
     "PRODUCT.RECOMMEND": {
-      "keywords": ["recommend", "recommend a product", "suggest", "what should i use", "best for", "best product", "which product is good", "what do you recommend"],
-      "keyword_weights": {}
+      "keywords": ["recommend", "recommend a product", "recommend a cleanser", "recommend a serum", "suggest", "suggest a product", "what should i use", "best for", "best product", "which product is good", "what do you recommend"],
+      "keyword_weights": {
+        "recommend": 2.4,
+        "suggest": 2.4,
+        "what should i use": 2.4
+      }
     },
     "SKINCARE.ADVICE": {
       "keywords": ["skin care advice", "skincare advice", "how to care for my skin", "what skin type", "which skin type", "what type of skin", "my cheeks are dry but my t zone is oily"],
@@ -114,6 +118,13 @@
       "panthenol": ["panthenol", "vitamin b5", "b5"],
       "ceramide": ["ceramide", "ceramides"],
       "hyaluronic acid": ["hyaluronic acid", "hyaluronate"]
+    },
+    "product_function": {
+      "hydration": ["hydration", "moisturizing", "moisturising", "hydrating"],
+      "brightening": ["brightening", "even tone"],
+      "repair": ["repair", "barrier repair"],
+      "oil control": ["oil control", "reduce oil"],
+      "anti-aging": ["anti-aging", "anti aging", "anti-wrinkle"]
     },
     "brand": {
       "cerave": ["cerave"],

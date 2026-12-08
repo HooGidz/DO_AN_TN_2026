@@ -124,6 +124,30 @@ class InputProcessorTests(unittest.TestCase):
             ],
         )
 
+    def test_explicit_database_history_bypasses_ram_and_keeps_latest_ten(self):
+        database_history = [
+            {
+                "role": "user" if index % 2 == 0 else "assistant",
+                "content": f"database-{index}",
+            }
+            for index in range(12)
+        ]
+        with patch(
+            "agents.input_processor.chat_memory.get_history",
+            side_effect=AssertionError("RAM history must not be read"),
+        ):
+            processed = InputProcessor().process(
+                "database-backed-session",
+                "follow up",
+                history=database_history,
+            )
+
+        self.assertEqual(
+            [entry["content"] for entry in processed.history],
+            [f"database-{index}" for index in range(2, 12)],
+        )
+        self.assertTrue(processed.context["has_assistant_context"])
+
     def test_follow_up_context_is_flagged_without_resolving_product_names(self):
         session_id = "input-processor-follow-up"
         chat_memory.add_message(session_id, "user", "Tìm serum cho da dầu")

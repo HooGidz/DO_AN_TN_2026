@@ -1,7 +1,12 @@
   const express = require('express');
 const cors = require('cors');
 const path = require('path');
-require('dotenv').config();
+const { logExpressStartupDiagnostic } = require('./utils/startupDiagnostics');
+const dotenvResult = require('dotenv').config();
+
+logExpressStartupDiagnostic({
+  dotenvLoadSucceeded: !dotenvResult.error,
+});
 
 const app = express();
 
@@ -14,6 +19,9 @@ app.use('/media', express.static(path.join(__dirname, 'routes', 'public', 'media
 const userAuthRoutes = require('./routes/users/Auth_Route');
 app.use('/api/user-auth', userAuthRoutes);
 app.use('/api/user', userAuthRoutes);
+
+const chatbotRoutes = require('./routes/users/Chatbot_Route');
+app.use('/api/chatbot', chatbotRoutes);
 
 const userInformationRoutes = require('./routes/users/UserInformation_Route');
 app.use('/api/user', userInformationRoutes);

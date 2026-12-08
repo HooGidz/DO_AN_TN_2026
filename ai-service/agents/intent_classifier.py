@@ -44,6 +44,7 @@ ENTITY_FIELDS = (
     "skin_concern",
     "product_category",
     "ingredient",
+    "product_function",
     "brand",
 )
 
@@ -250,15 +251,45 @@ def _parse_amount(amount_text: str, unit: str = "") -> Optional[float]:
 def _extract_budget_entities(text: str) -> Dict[str, Any]:
     normalized = _strip_diacritics(str(text or "")).lower().replace("đ", "d")
     amount = r"\d+(?:[.,]\d+)?"
-    unit = r"(?:k|nghin|ngan|trieu|m|dong|d)?"
+    unit = r"(?:k|nghin|ngan|trieu|m|dong|d|vnd|usd|eur|dollars?)?"
+
+    def has_vnd_unit(unit_text: str, amount_text: str) -> bool:
+        return unit_text in {"k", "nghin", "ngan", "trieu", "m", "dong", "d", "vnd"} or bool(
+            re.fullmatch(r"\d{1,3}[.,]\d{3}", amount_text)
+        )
+
     range_match = re.search(
         rf"(?P<low>{amount})\s*(?P<low_unit>{unit})\s*(?:-|den|toi)\s*"
         rf"(?P<high>{amount})\s*(?P<high_unit>{unit})",
         normalized,
     )
     if range_match:
+        if not (
+            has_vnd_unit(
+                range_match.group("low_unit"),
+                range_match.group("low"),
+            )
+            or has_vnd_unit(
+                range_match.group("high_unit"),
+                range_match.group("high"),
+            )
+        ):
+            return {
+                "price_condition": "unit_unclear",
+                "budget_parse_error": "unit_unclear",
+            }
         low_unit = range_match.group("low_unit") or range_match.group("high_unit")
         high_unit = range_match.group("high_unit") or range_match.group("low_unit")
+        if low_unit in {"usd", "eur", "dollar", "dollars"} or high_unit in {
+            "usd",
+            "eur",
+            "dollar",
+            "dollars",
+        }:
+            return {
+                "price_condition": "unsupported_currency",
+                "budget_parse_error": "unsupported_currency",
+            }
         low = _parse_amount(range_match.group("low"), low_unit)
         high = _parse_amount(range_match.group("high"), high_unit)
         if low is not None and high is not None:
@@ -276,14 +307,48 @@ def _extract_budget_entities(text: str) -> Dict[str, Any]:
         return {}
 
     before_amount = normalized[: amount_match.start()]
-    if re.search(r"(?:duoi|toi da|nho hon|at most|under|below|<=|<)\s*$", before_amount):
-        return {"budget_max": value, "price_condition": "at_most"}
-    if re.search(r"(?:tren|tu|it nhat|at least|over|above|>=|>)\s*$", before_amount):
-        return {"budget_min": value, "price_condition": "at_least"}
-    if re.search(r"(?:khoang|tam|around|about)\s*$", before_amount):
-        return {"price_condition": "around"}
-    if re.search(r"(?:ngan sach|budget|max|toi da)\s*$", before_amount):
-        return {"budget_max": value, "price_condition": "at_most"}
+    after_amount = normalized[amount_match.end() :]
+    condition = None
+    if re.search(
+        r"(?:duoi|toi da|nho hon|max|at most|under|below|<=|<)\s*[$€£]?\s*$",
+        before_amount,
+    ):
+        condition = "at_most"
+    elif re.search(
+        r"(?:toi thieu|tren|tu|it nhat|min|minimum|at least|over|above|>=|>)\s*[$€£]?\s*$",
+        before_amount,
+    ):
+        condition = "at_least"
+    elif re.search(r"(?:khoang|tam|around|about)\s*$", before_amount):
+        condition = "around"
+    elif re.search(r"(?:ngan sach|budget|max)(?:\s+la)?\s*$", before_amount):
+        condition = "at_most"
+
+    if condition is None:
+        return {}
+    unit_text = amount_match.group("unit")
+    if unit_text in {"usd", "eur", "dollar", "dollars"} or re.search(
+        r"\b(?:usd|eur|dollars?)\b|[$€£]",
+        before_amount + after_amount,
+    ):
+        return {
+            "price_condition": "unsupported_currency",
+            "budget_parse_error": "unsupported_currency",
+        }
+    if not has_vnd_unit(unit_text, amount_match.group("amount")):
+        return {
+            "price_condition": "unit_unclear",
+            "budget_parse_error": "unit_unclear",
+        }
+    if condition == "around":
+        return {
+            "price_condition": "range_not_supported",
+            "budget_parse_error": "range_not_supported",
+        }
+    if condition == "at_most":
+        return {"budget_max": value, "price_condition": condition}
+    if condition == "at_least":
+        return {"budget_min": value, "price_condition": condition}
     return {}
 
 

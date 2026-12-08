@@ -1,12 +1,38 @@
 import os
 import re
 import time
+import unicodedata
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import quote
 import requests
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:5000")
+
+
+class InvalidBackendResponseError(ValueError):
+    pass
+
+
+class ProductSearchTooBroadError(ValueError):
+    pass
+
+
+class RecommendationSearchTooBroadError(ValueError):
+    pass
+
+
+class UnsupportedRecommendationFilterError(ValueError):
+    pass
+
+
+PRODUCT_DETAIL_SEARCH_PAGE_SIZE = 100
+PRODUCT_DETAIL_SEARCH_MAX_ITEMS = 5000
+RECOMMENDATION_PAGE_SIZE = 100
+RECOMMENDATION_MAX_PAGES = 3
+
 
 PRODUCT_TYPE_ALIASES = {
     "kem chống nắng": ("kem chống nắng", "sữa chống nắng", "sunscreen", "sun cream"),
@@ -227,6 +253,392 @@ def search_services(message: str) -> list:
 def search_products(query: str):
     return search_items_from_backend(query)
 
+
+def _recommendation_json_response(response, endpoint: str):
+    if response is None:
+        raise InvalidBackendResponseError(
+            f"Recommendation endpoint {endpoint} returned no response"
+        )
+    response.raise_for_status()
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise InvalidBackendResponseError(
+            f"Recommendation endpoint {endpoint} returned invalid JSON"
+        ) from exc
+
+
+def _recommendation_filter_options():
+    endpoint = f"{BACKEND_URL}/api/products/filters"
+    payload = _recommendation_json_response(
+        _request_with_retry(endpoint),
+        "/api/products/filters",
+    )
+    if (
+        not isinstance(payload, dict)
+        or payload.get("success") is not True
+        or not isinstance(payload.get("data"), dict)
+        or not isinstance(payload["data"].get("categories"), list)
+        or not isinstance(payload["data"].get("brands"), list)
+        or any(
+            not isinstance(item, dict)
+            for item in payload["data"]["categories"] + payload["data"]["brands"]
+        )
+    ):
+        raise InvalidBackendResponseError(
+            "Product filter options returned an invalid response"
+        )
+    return payload["data"]["categories"], payload["data"]["brands"]
+
+
+def _recommendation_skin_type_options():
+    endpoint = f"{BACKEND_URL}/api/products/skintypes"
+    payload = _recommendation_json_response(
+        _request_with_retry(endpoint),
+        "/api/products/skintypes",
+    )
+    if (
+        not isinstance(payload, dict)
+        or payload.get("success") is not True
+        or not isinstance(payload.get("data"), list)
+        or any(not isinstance(item, dict) for item in payload["data"])
+    ):
+        raise InvalidBackendResponseError(
+            "Product skin-type options returned an invalid response"
+        )
+    return payload["data"]
+
+
+def _normalize_recommendation_label(value) -> str:
+    if not isinstance(value, str):
+        return ""
+    normalized = _fold_search_text(value)
+    return re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+
+
+def _deduplicate_options(options: list[dict], id_field: str):
+    unique = {}
+    for option in options:
+        identifier = option.get(id_field)
+        key = str(identifier) if identifier is not None else repr(sorted(option.items()))
+        unique[key] = option
+    return list(unique.values())
+
+
+def _resolve_category_filter(requested: str, categories: list[dict]):
+    requested_label = _normalize_recommendation_label(requested)
+    if not requested_label:
+        return None
+
+    def labels(option):
+        return [
+            _normalize_recommendation_label(option.get(field))
+            for field in ("categoryname", "alias")
+            if isinstance(option.get(field), str) and option.get(field).strip()
+        ]
+
+    exact = [
+        option
+        for option in categories
+        if requested_label in labels(option)
+    ]
+    matches = _deduplicate_options(exact, "category_id")
+    if not matches:
+        matches = _deduplicate_options(
+            [
+                option
+                for option in categories
+                if any(
+                    f" {requested_label} " in f" {label} "
+                    for label in labels(option)
+                )
+            ],
+            "category_id",
+        )
+    if len(matches) != 1:
+        return None
+    option = matches[0]
+    for field in ("alias", "categoryname", "category_id"):
+        value = option.get(field)
+        if isinstance(value, (str, int)) and not isinstance(value, bool):
+            if str(value).strip():
+                return {
+                    "value": str(value).strip(),
+                    "name": str(option.get("categoryname") or value).strip(),
+                }
+    return None
+
+
+def _resolve_brand_preference(requested: str, brands: list[dict]):
+    requested_label = _normalize_recommendation_label(requested)
+    matches = _deduplicate_options(
+        [
+            option
+            for option in brands
+            if requested_label
+            in {
+                _normalize_recommendation_label(option.get("brandname")),
+                _normalize_recommendation_label(option.get("alias")),
+            }
+        ],
+        "brand_id",
+    )
+    if len(matches) != 1:
+        return None
+    brand_name = matches[0].get("brandname")
+    if not isinstance(brand_name, str) or not brand_name.strip():
+        return None
+    return brand_name.strip()
+
+
+def _skin_type_components(value: str):
+    return [
+        _normalize_recommendation_label(part)
+        for part in re.split(r"[/,;|]", value)
+        if part.strip()
+    ]
+
+
+def _resolve_skin_type_preference(requested: str, options: list[dict]):
+    requested_label = _normalize_recommendation_label(requested)
+    matches = [
+        item["skintype"].strip()
+        for item in options
+        if isinstance(item.get("skintype"), str)
+        and requested_label in _skin_type_components(item["skintype"])
+    ]
+    unique_matches = list(dict.fromkeys(matches))
+    return unique_matches[0] if len(unique_matches) == 1 else None
+
+
+def _recommendation_price(product: dict):
+    value = product.get("pricesale")
+    if value is None or value == "":
+        value = product.get("price")
+    if isinstance(value, bool) or value is None or value == "":
+        return None
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return amount if amount.is_finite() and amount >= 0 else None
+
+
+def _fetch_recommendation_page(params: dict, page: int):
+    request_params = dict(params)
+    request_params.update(
+        {
+            "page": page,
+            "limit": RECOMMENDATION_PAGE_SIZE,
+        }
+    )
+    endpoint = f"{BACKEND_URL}/api/products"
+    payload = _recommendation_json_response(
+        _request_with_retry(endpoint, params=request_params),
+        "/api/products",
+    )
+    if (
+        not isinstance(payload, dict)
+        or payload.get("success") is not True
+        or not isinstance(payload.get("data"), list)
+        or isinstance(payload.get("total"), bool)
+        or not isinstance(payload.get("total"), int)
+        or payload["total"] < 0
+        or any(not isinstance(item, dict) for item in payload["data"])
+    ):
+        raise InvalidBackendResponseError(
+            "Product recommendation search returned an invalid response"
+        )
+    return payload["data"], payload["total"]
+
+
+def _fetch_recommendation_products(params: dict):
+    products, total = _fetch_recommendation_page(params, 1)
+    if total > RECOMMENDATION_PAGE_SIZE * RECOMMENDATION_MAX_PAGES:
+        raise RecommendationSearchTooBroadError(
+            "Product recommendation exceeded its safe pagination limit"
+        )
+    if len(products) > total:
+        raise InvalidBackendResponseError(
+            "Product recommendation page contains more items than its total"
+        )
+    page_count = (total + RECOMMENDATION_PAGE_SIZE - 1) // RECOMMENDATION_PAGE_SIZE
+    for page in range(2, page_count + 1):
+        page_products, page_total = _fetch_recommendation_page(params, page)
+        if page_total != total:
+            raise InvalidBackendResponseError(
+                "Product recommendation total changed during pagination"
+            )
+        products.extend(page_products)
+    if len(products) != total:
+        raise InvalidBackendResponseError(
+            "Product recommendation returned incomplete pagination"
+        )
+
+    product_ids = []
+    for product in products:
+        product_id = product.get("product_id")
+        if isinstance(product_id, bool) or not isinstance(product_id, (str, int)):
+            raise InvalidBackendResponseError(
+                "Product recommendation item is missing its identifier"
+            )
+        product_ids.append(str(product_id))
+        if not isinstance(product.get("name"), str) or not product["name"].strip():
+            raise InvalidBackendResponseError(
+                "Product recommendation item is missing its name"
+            )
+    if len(set(product_ids)) != total:
+        raise InvalidBackendResponseError(
+            "Product recommendation pagination returned duplicate products"
+        )
+    return products, total
+
+
+def recommend_products(
+    query: str,
+    skin_type: str | None = None,
+    product_category: str | None = None,
+    brand: str | None = None,
+    min_price: int | float | None = None,
+    max_price: int | float | None = None,
+    other_constraints: list | None = None,
+) -> dict:
+    if not isinstance(query, str) or not query.strip() or len(query.strip()) > 1000:
+        raise ValueError("Invalid recommendation query")
+    for value, field in (
+        (skin_type, "skin_type"),
+        (product_category, "product_category"),
+        (brand, "brand"),
+    ):
+        if value is not None and (
+            not isinstance(value, str) or not value.strip() or len(value) > 100
+        ):
+            raise ValueError(f"Invalid recommendation {field}")
+    for value in (min_price, max_price):
+        if value is not None and (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not Decimal(str(value)).is_finite()
+            or value < 0
+        ):
+            raise ValueError("Invalid recommendation price")
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise ValueError("Invalid recommendation price range")
+    if other_constraints is None:
+        other_constraints = []
+    if not isinstance(other_constraints, list):
+        raise ValueError("Invalid recommendation constraints")
+
+    resolved_category = None
+    resolved_brand = None
+    resolved_skin_type = None
+    unresolved_preferences = []
+    if product_category is not None or brand is not None:
+        categories, brands = _recommendation_filter_options()
+        if product_category is not None:
+            resolved_category = _resolve_category_filter(
+                product_category,
+                categories,
+            )
+            if resolved_category is None:
+                raise UnsupportedRecommendationFilterError(
+                    "Requested product category is not an unambiguous backend option"
+                )
+        if brand is not None:
+            resolved_brand = _resolve_brand_preference(brand, brands)
+            if resolved_brand is None:
+                unresolved_preferences.append(
+                    {"field": "brand", "value": brand}
+                )
+    if skin_type is not None:
+        skin_options = _recommendation_skin_type_options()
+        resolved_skin_type = _resolve_skin_type_preference(
+            skin_type,
+            skin_options,
+        )
+        if resolved_skin_type is None:
+            unresolved_preferences.append(
+                {"field": "skin_type", "value": skin_type}
+            )
+
+    params = {}
+    if resolved_category is not None:
+        params["category"] = resolved_category["value"]
+    if min_price is not None:
+        params["minPrice"] = min_price
+    if max_price is not None:
+        params["maxPrice"] = max_price
+
+    products, total = _fetch_recommendation_products(params)
+    ranked = []
+    for product in products:
+        price = _recommendation_price(product)
+        if min_price is not None and (price is None or price < Decimal(str(min_price))):
+            continue
+        if max_price is not None and (price is None or price > Decimal(str(max_price))):
+            continue
+
+        product_brand = product.get("Brands") or product.get("brandname")
+        matched_preferences = []
+        if (
+            resolved_brand
+            and isinstance(product_brand, str)
+            and _normalize_recommendation_label(product_brand)
+            == _normalize_recommendation_label(resolved_brand)
+        ):
+            matched_preferences.append("brand")
+        product_skin_type = product.get("skintype")
+        if (
+            resolved_skin_type
+            and isinstance(product_skin_type, str)
+            and _normalize_recommendation_label(product_skin_type)
+            == _normalize_recommendation_label(resolved_skin_type)
+        ):
+            matched_preferences.append("skin_type")
+
+        safe_product = {
+            field: product[field]
+            for field in (
+                "name",
+                "Brands",
+                "brandname",
+                "price",
+                "pricesale",
+                "size",
+                "unit",
+                "skintype",
+                "ingredients",
+                "productfunction",
+            )
+            if field in product
+        }
+        ranked.append(
+            {
+                "product": safe_product,
+                "matched_preferences": matched_preferences,
+            }
+        )
+
+    ranked.sort(key=lambda item: -len(item["matched_preferences"]))
+    return {
+        "items": ranked[:10],
+        "total_candidates": total,
+        "applied_filters": {
+            "product_category": (
+                resolved_category["name"] if resolved_category else None
+            ),
+            "min_price": min_price,
+            "max_price": max_price,
+        },
+        "resolved_preferences": {
+            "brand": resolved_brand,
+            "skin_type": resolved_skin_type,
+        },
+        "unresolved_preferences": unresolved_preferences,
+        "other_constraints": other_constraints,
+    }
+
+
 def get_order(order_id: str, authorization: str | None = None):
     headers = {"Authorization": authorization} if authorization else None
     res = _request_with_retry(
@@ -239,3 +651,280 @@ def get_order(order_id: str, authorization: str | None = None):
         return res.json()
     res.raise_for_status()
     return None
+
+
+def get_product_detail(identifier: str):
+    clean_identifier = str(identifier).strip() if isinstance(identifier, str) else ""
+    if (
+        not clean_identifier
+        or len(clean_identifier) > 200
+        or any(
+            ord(char) < 32 or char in "/\\?#"
+            for char in clean_identifier
+        )
+    ):
+        raise ValueError("Invalid product identifier")
+
+    encoded_identifier = quote(clean_identifier, safe="")
+    response = _request_with_retry(
+        f"{BACKEND_URL}/api/product-detail/{encoded_identifier}",
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise InvalidBackendResponseError(
+            "Product detail endpoint returned invalid JSON"
+        ) from exc
+
+
+def _fold_search_text(value: str) -> str:
+    decomposed = unicodedata.normalize("NFD", value)
+    without_marks = "".join(
+        char for char in decomposed if unicodedata.category(char) != "Mn"
+    )
+    return without_marks.replace("đ", "d").replace("Đ", "d").casefold()
+
+
+def _fetch_product_page(query: str | None, page: int):
+    params = {
+        "page": page,
+        "limit": PRODUCT_DETAIL_SEARCH_PAGE_SIZE,
+    }
+    if query:
+        params["q"] = query
+    response = _request_with_retry(
+        f"{BACKEND_URL}/api/products",
+        params=params,
+    )
+    if response is None:
+        raise InvalidBackendResponseError(
+            "Product search endpoint returned no response"
+        )
+    response.raise_for_status()
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise InvalidBackendResponseError(
+            "Product search endpoint returned invalid JSON"
+        ) from exc
+
+    if (
+        not isinstance(payload, dict)
+        or payload.get("success") is not True
+        or not isinstance(payload.get("data"), list)
+        or isinstance(payload.get("total"), bool)
+        or not isinstance(payload.get("total"), int)
+        or payload["total"] < 0
+        or any(not isinstance(item, dict) for item in payload["data"])
+    ):
+        raise InvalidBackendResponseError(
+            "Product search endpoint returned an invalid response"
+        )
+    return payload["data"], payload["total"]
+
+
+def _fetch_all_product_pages(query: str | None):
+    first_page, total = _fetch_product_page(query, 1)
+    if total > PRODUCT_DETAIL_SEARCH_MAX_ITEMS:
+        raise ProductSearchTooBroadError(
+            "Product search exceeded the safe pagination limit"
+        )
+    if len(first_page) > total:
+        raise InvalidBackendResponseError(
+            "Product search page contains more items than its total"
+        )
+
+    products = list(first_page)
+    page_count = (total + PRODUCT_DETAIL_SEARCH_PAGE_SIZE - 1) // PRODUCT_DETAIL_SEARCH_PAGE_SIZE
+    for page in range(2, page_count + 1):
+        page_items, page_total = _fetch_product_page(query, page)
+        if page_total != total:
+            raise InvalidBackendResponseError(
+                "Product search total changed during pagination"
+            )
+        products.extend(page_items)
+    if len(products) != total:
+        raise InvalidBackendResponseError(
+            "Product search returned an incomplete paginated result"
+        )
+    product_keys = []
+    for product in products:
+        product_id = product.get("product_id")
+        alias = product.get("alias")
+        if isinstance(product_id, (str, int)) and not isinstance(product_id, bool):
+            product_keys.append(str(product_id))
+        elif isinstance(alias, str) and alias.strip():
+            product_keys.append(alias.strip())
+        else:
+            raise InvalidBackendResponseError(
+                "Product search result is missing its identifier"
+            )
+    if len(set(product_keys)) != total:
+        raise InvalidBackendResponseError(
+            "Product search pagination returned duplicate products"
+        )
+    return products
+
+
+def _product_search_candidate(product: dict) -> dict:
+    product_id = product.get("product_id")
+    alias = product.get("alias")
+    name = product.get("name")
+    if isinstance(product_id, bool) or not isinstance(product_id, (str, int)):
+        product_id = None
+    if isinstance(alias, str):
+        alias = alias.strip() or None
+    else:
+        alias = None
+    if isinstance(name, str):
+        name = name.strip()
+    else:
+        name = ""
+    if not name or (product_id is None and alias is None):
+        raise InvalidBackendResponseError(
+            "Product search result is missing its name or identifier"
+        )
+
+    brand = product.get("brandname") or product.get("Brands") or product.get("brand")
+    candidate = {
+        "name": name,
+        "brandname": brand.strip() if isinstance(brand, str) else "",
+        "alias": alias,
+        "product_id": str(product_id) if product_id is not None else None,
+    }
+    for field in ("size", "unit", "price", "pricesale"):
+        if field in product:
+            candidate[field] = product[field]
+    return candidate
+
+
+def _product_query_tokens(query: str, brand: str | None):
+    tokens = re.findall(r"[^\W_]+(?:[._-][^\W_]+)*", query, flags=re.UNICODE)
+    if brand:
+        brand_tokens = re.findall(
+            r"[^\W_]+(?:[._-][^\W_]+)*",
+            brand,
+            flags=re.UNICODE,
+        )
+        folded_tokens = [_fold_search_text(token) for token in tokens]
+        folded_brand = [_fold_search_text(token) for token in brand_tokens]
+        width = len(folded_brand)
+        removed = set()
+        if width:
+            for start in range(len(folded_tokens) - width + 1):
+                if folded_tokens[start : start + width] == folded_brand:
+                    removed.update(range(start, start + width))
+        tokens = [token for index, token in enumerate(tokens) if index not in removed]
+    return [_fold_search_text(token) for token in tokens]
+
+
+def _matches_product_detail_query(product: dict, query: str, brand: str | None):
+    if brand:
+        actual_brand = _fold_search_text(product.get("brandname", ""))
+        if actual_brand != _fold_search_text(brand):
+            return False
+
+    query_tokens = _product_query_tokens(query, brand)
+    product_text = _fold_search_text(
+        f"{product.get('name', '')} {product.get('brandname', '')}"
+    )
+    return all(token in product_text for token in query_tokens)
+
+
+def _deduplicate_products(products: list[dict]):
+    unique = {}
+    for product in products:
+        candidate = _product_search_candidate(product)
+        key = candidate["product_id"] or candidate["alias"]
+        unique[key] = candidate
+    return list(unique.values())
+
+
+def search_products_for_detail(
+    query: str,
+    lookup_type: str = "name",
+    brand: str | None = None,
+) -> list[dict]:
+    clean_query = query.strip() if isinstance(query, str) else ""
+    clean_brand = brand.strip() if isinstance(brand, str) else ""
+    if not clean_query or len(clean_query) > 200:
+        raise ValueError("Invalid product search query")
+    if not isinstance(lookup_type, str) or lookup_type not in {
+        "name",
+        "sku",
+        "barcode",
+        "code",
+    }:
+        raise ValueError("Invalid product lookup type")
+    if clean_brand and len(clean_brand) > 100:
+        raise ValueError("Invalid product brand")
+
+    catalog_cache = None
+    if lookup_type in {"sku", "barcode", "code"}:
+        all_products = _fetch_all_product_pages(None)
+        catalog_cache = all_products
+        code = _fold_search_text(clean_query)
+        fields = (
+            ("sku",)
+            if lookup_type == "sku"
+            else ("barcode",)
+            if lookup_type == "barcode"
+            else ("sku", "barcode")
+        )
+        matches = [
+            product
+            for product in all_products
+            if any(
+                isinstance(product.get(field), str)
+                and _fold_search_text(product[field].strip()) == code
+                for field in fields
+            )
+        ]
+        if matches or lookup_type in {"sku", "barcode"}:
+            return _deduplicate_products(matches)
+
+    products = _fetch_all_product_pages(clean_query)
+    candidates = _deduplicate_products(products)
+    matching = [
+        product
+        for product in candidates
+        if _matches_product_detail_query(product, clean_query, clean_brand or None)
+    ]
+
+    if not matching and clean_brand and clean_brand.casefold() != clean_query.casefold():
+        brand_products = _fetch_all_product_pages(clean_brand)
+        matching = [
+            product
+            for product in _deduplicate_products(brand_products)
+            if _matches_product_detail_query(product, clean_query, clean_brand)
+        ]
+
+    if not matching:
+        catalog = (
+            catalog_cache
+            if catalog_cache is not None
+            else _fetch_all_product_pages(None)
+        )
+        catalog_candidates = _deduplicate_products(catalog)
+        matching = [
+            product
+            for product in catalog_candidates
+            if _matches_product_detail_query(
+                product,
+                clean_query,
+                clean_brand or None,
+            )
+        ]
+
+    return sorted(
+        matching,
+        key=lambda product: (
+            product["name"].casefold(),
+            product["brandname"].casefold(),
+            str(product.get("size") or "").casefold(),
+            product["product_id"] or product["alias"],
+        ),
+    )

@@ -10,8 +10,13 @@ _ALLOWED_PUNCTUATION = frozenset(".,!?-#%/+():;&'\"@=_")
 _FOLLOW_UP_PATTERN = re.compile(
     r"\b(?:"
     r"loai nay|loai do|cai nay|cai do|san pham nay|san pham do|sp nay|"
-    r"loai thu hai|cai thu hai|thu hai|re hon|con loai nao|"
-    r"the second one|second one|the other one|that one|this one|cheaper"
+    r"loai thu (?:nhat|nhi|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi|[0-9]+)|"
+    r"cai thu (?:nhat|nhi|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi|[0-9]+)|"
+    r"thu (?:nhat|nhi|hai|ba|tu|bon|nam|sau|bay|tam|chin|muoi|[0-9]+)|"
+    r"re hon|con loai nao|"
+    r"the (?:first|second|third|fourth|fifth) one|"
+    r"(?:first|second|third|fourth|fifth) one|"
+    r"the other one|that one|this one|cheaper"
     r")\b"
 )
 
@@ -151,13 +156,19 @@ class InputProcessor:
         session_id: str,
         message: str,
         customer_id: Optional[str] = None,
+        history: Optional[List[Dict[str, Any]]] = None,
     ) -> ProcessedInput:
         clean_session_id = str(session_id or "default_session").strip() or "default_session"
         original_message = str(message or "")
         normalized_message = _normalize_message(original_message)
 
         valid_history = []
-        for entry in chat_memory.get_history(clean_session_id):
+        source_history = (
+            chat_memory.get_history(clean_session_id)
+            if history is None
+            else history
+        )
+        for entry in source_history:
             if not isinstance(entry, dict):
                 continue
             role = entry.get("role")

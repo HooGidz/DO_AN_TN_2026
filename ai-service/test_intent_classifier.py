@@ -249,8 +249,8 @@ class IntentClassifierTests(unittest.TestCase):
             },
             "da bị mụn",
         )
-        self.assertEqual(skincare["action"], "llm_fallback")
-        self.assertEqual(skincare["response_mode"], "conversation")
+        self.assertEqual(skincare["action"], "reply_template")
+        self.assertEqual(skincare["response_mode"], "unsupported_knowledge")
         self.assertEqual(skincare["secondary_intents"], ["PRODUCT.SEARCH"])
 
         detail = orchestrator.orchestrate(
@@ -258,7 +258,7 @@ class IntentClassifierTests(unittest.TestCase):
             "Sản phẩm này có hợp da nhạy cảm không?",
         )
         self.assertTrue(detail["requires_clarification"])
-        self.assertEqual(detail["response_mode"], "clarification")
+        self.assertEqual(detail["response_mode"], "product_detail")
 
         unknown = orchestrator.orchestrate(
             {"intent": "UNKNOWN", "entities": {}},
@@ -268,11 +268,12 @@ class IntentClassifierTests(unittest.TestCase):
         self.assertIn("chưa rõ nhu cầu", unknown["clarification_message"])
 
         faq = orchestrator.orchestrate(
-            {"intent": "FAQ.PAYMENT", "entities": {}},
+            {"intent": "FAQ.PAYMENT", "confidence": 0.9, "entities": {}},
             "Có hỗ trợ COD không?",
         )
-        self.assertTrue(faq["requires_clarification"])
-        self.assertIn("đã xác minh", faq["clarification_message"])
+        self.assertFalse(faq["requires_clarification"])
+        self.assertEqual(faq["action"], "reply_template")
+        self.assertEqual(faq["response_mode"], "faq_template")
 
     def test_order_authorization_behavior_is_preserved(self):
         orchestrator = Orchestrator()

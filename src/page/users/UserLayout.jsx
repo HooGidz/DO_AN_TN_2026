@@ -1472,6 +1472,10 @@ function UserLayout() {
   const [searchInput, setSearchInput] = useState("");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
+  const openLogin = () => {
+    setAuthMode("login");
+    setIsAuthOpen(true);
+  };
 
   return (
     <div className="home2-layout">
@@ -1480,10 +1484,7 @@ function UserLayout() {
         setSearchInput={setSearchInput}
         setSearchTerm={setSearchTerm}
         cartCount={cartCount}
-        onOpenAuth={() => {
-          setAuthMode("login");
-          setIsAuthOpen(true);
-        }}
+        onOpenAuth={openLogin}
         onOpenRegister={() => {
           setAuthMode("register");
           setIsAuthOpen(true);
@@ -1497,15 +1498,12 @@ function UserLayout() {
           setSearchInput,
           searchTerm,
           setSearchTerm,
-          onOpenAuth: () => {
-            setAuthMode("login");
-            setIsAuthOpen(true);
-          },
+          onOpenAuth: openLogin,
         }}
       />
       <UserFooter />
       <ScrollToTopButton />
-      <ChatbotWidget />
+      <ChatbotWidget onOpenAuth={openLogin} />
       <UserAuth
         key={authMode}
         isOpen={isAuthOpen}

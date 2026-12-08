@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import secrets
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -172,7 +173,22 @@ class AgentLogicTests(unittest.TestCase):
         self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2, 4])
 
     def test_executor_returns_json_error_after_backend_retries_fail(self):
-        plan = {"action": "search_products", "tool_args": {"query": "sunscreen"}}
+        plan = {
+            "primary_intent": "PRODUCT.SEARCH",
+            "confidence": 0.9,
+            "secondary_intents": [],
+            "actions": [
+                {
+                    "action_id": "action-1",
+                    "action_type": "search_products",
+                    "source_intent": "PRODUCT.SEARCH",
+                    "tool_name": "search_catalog",
+                    "arguments": {"query": "sunscreen", "entities": {}},
+                    "required": True,
+                    "status": "pending",
+                }
+            ],
+        }
         with patch.object(
             executor_module,
             "search_catalog",
@@ -192,7 +208,22 @@ class AgentLogicTests(unittest.TestCase):
         }
         with patch.object(executor_module, "search_catalog", return_value=backend_result):
             result = executor_module.Executor().execute(
-                {"action": "search_products", "tool_args": {"query": "sunscreen"}}
+                {
+                    "primary_intent": "PRODUCT.SEARCH",
+                    "confidence": 0.9,
+                    "secondary_intents": [],
+                    "actions": [
+                        {
+                            "action_id": "action-1",
+                            "action_type": "search_products",
+                            "source_intent": "PRODUCT.SEARCH",
+                            "tool_name": "search_catalog",
+                            "arguments": {"query": "sunscreen", "entities": {}},
+                            "required": True,
+                            "status": "pending",
+                        }
+                    ],
+                }
             )
 
         self.assertEqual(result["data"], backend_result["items"])
@@ -330,7 +361,22 @@ class AgentLogicTests(unittest.TestCase):
         )
         with patch.object(executor_module, "get_order", side_effect=error):
             result = executor_module.Executor().execute(
-                {"action": "get_order", "tool_args": {"order_id": "8"}},
+                {
+                    "primary_intent": "ORDER.TRACK",
+                    "confidence": 0.9,
+                    "secondary_intents": [],
+                    "actions": [
+                        {
+                            "action_id": "action-1",
+                            "action_type": "get_order",
+                            "source_intent": "ORDER.TRACK",
+                            "tool_name": "get_order",
+                            "arguments": {"order_id": "8"},
+                            "required": True,
+                            "status": "pending",
+                        }
+                    ],
+                },
                 authorization="Bearer expired-token",
             )
 
@@ -363,6 +409,7 @@ class AgentLogicTests(unittest.TestCase):
 
     def test_chat_endpoint_runs_the_pipeline_in_order(self):
         raw_message = "  Xin chào shop  "
+        internal_secret = secrets.token_urlsafe(32)
         processed_inputs = []
         original_process = main_module.input_processor.process
 
@@ -371,7 +418,19 @@ class AgentLogicTests(unittest.TestCase):
             processed_inputs.append(processed)
             return processed
 
-        with patch.object(
+        with patch.dict(
+            os.environ,
+            {"CHATBOT_INTERNAL_SECRET": internal_secret},
+        ), patch.object(
+            main_module,
+            "get_or_create_context",
+            new_callable=AsyncMock,
+            return_value={"conversation_history": []},
+        ) as get_context, patch.object(
+            main_module,
+            "append_conversation_history",
+            new_callable=AsyncMock,
+        ) as append_history, patch.object(
             main_module.input_processor,
             "process",
             side_effect=process_and_capture,
@@ -396,6 +455,8 @@ class AgentLogicTests(unittest.TestCase):
                         message=raw_message,
                     ),
                     authorization="Bearer test-token",
+                    internal_secret=internal_secret,
+                    verified_user_id="42",
                 )
             )
 
@@ -407,11 +468,26 @@ class AgentLogicTests(unittest.TestCase):
         self.assertEqual(processed_inputs[0].raw_message, raw_message)
         self.assertEqual(processed_inputs[0].message, "xin chào shop")
         self.assertEqual(
+            processed_inputs[0].session_id,
+            "account:42:session:agent-logic-main",
+        )
+        self.assertEqual(
             orchestrate.call_args.kwargs["context"],
             processed_inputs[0].context,
         )
         self.assertEqual(execute.call_args.args[1], "Bearer test-token")
         generate.assert_awaited_once()
+        get_context.assert_awaited_once_with(
+            "account:42:session:agent-logic-main",
+            "42",
+        )
+        self.assertEqual(processed_inputs[0].history, [])
+        append_history.assert_awaited_once_with(
+            "account:42:session:agent-logic-main",
+            "42",
+            "Xin chào shop",
+            "Xin chào!",
+        )
 
 
 if __name__ == "__main__":
