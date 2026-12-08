@@ -650,7 +650,7 @@ class G41ActionPlanTests(unittest.TestCase):
         self.assertIn("Serum X", reply)
         self.assertIn("Bạn muốn được gợi ý", reply)
 
-    def test_unavailable_skincare_knowledge_does_not_call_llm(self):
+    def test_skincare_action_failure_does_not_call_llm(self):
         plan = self.orchestrator.orchestrate(
             {
                 "intent": "SKINCARE.ADVICE",
@@ -660,9 +660,14 @@ class G41ActionPlanTests(unittest.TestCase):
             },
             "What should I use for acne?",
         )
-        self.assertEqual(plan["actions"], [])
-        self.assertEqual(plan["action"], "reply_template")
-        execution = Executor().execute(plan)
+        self.assertEqual(plan["actions"][0]["action_type"], "search_skincare_knowledge")
+        self.assertEqual(plan["response_mode"], "skincare_knowledge")
+        with patch.object(
+            executor_module,
+            "search_skincare",
+            side_effect=executor_module.QdrantConfigurationError("not configured"),
+        ):
+            execution = Executor().execute(plan)
         generator = ResponseGenerator()
 
         with patch.object(
@@ -687,7 +692,7 @@ class G41ActionPlanTests(unittest.TestCase):
 
         conversation.assert_not_awaited()
         llm.assert_not_awaited()
-        self.assertIn("verified skincare knowledge source", reply)
+        self.assertIn("chưa thể xác minh", reply)
 
     def test_unknown_local_reply_template_uses_safe_fallback(self):
         reply = response_generator_module._render_template("missing_template")

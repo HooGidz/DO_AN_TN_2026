@@ -30,6 +30,12 @@ ACTION_TYPES = {
         "tool_name": "get_product_detail",
         "source_intents": frozenset({"PRODUCT.DETAIL", "PRODUCT_DETAIL"}),
     },
+    "search_skincare_knowledge": {
+        "tool_name": "search_skincare_knowledge",
+        "source_intents": frozenset(
+            {"SKINCARE.ADVICE", "SKINCARE.ROUTINE", "SKINCARE.CONCERN"}
+        ),
+    },
 }
 
 INTENT_ACTIONS = {

@@ -24,6 +24,12 @@ from tools.backend_client import (
     search_products_for_detail,
     search_services,
 )
+from tools.qdrant_config import (
+    QdrantConfigurationError,
+    is_trusted_source_url,
+    is_valid_iso_date,
+)
+from tools.qdrant_search import QdrantSearchError, search_skincare
 
 logger = logging.getLogger("ai_service.executor")
 
@@ -34,6 +40,7 @@ _LEGACY_TYPES = {
     "recommend_products": "recommendation",
     "get_order": "order",
     "get_product_detail": "product_detail",
+    "search_skincare_knowledge": "skincare_knowledge",
 }
 _PRODUCT_DETAIL_FIELDS = (
     "name",
@@ -350,6 +357,17 @@ class Executor:
                 ):
                     return "INVALID_ARGUMENTS", "Các tiêu chí chưa hỗ trợ không hợp lệ."
             arguments["query"] = query.strip()
+        elif action_type == "search_skincare_knowledge":
+            if set(arguments) != {"query"}:
+                return "INVALID_ARGUMENTS", "Arguments tra cứu kiến thức không hợp lệ."
+            query = arguments.get("query")
+            if (
+                not isinstance(query, str)
+                or not query.strip()
+                or len(query.strip()) > 1000
+            ):
+                return "INVALID_ARGUMENTS", "Câu hỏi chăm sóc da không hợp lệ."
+            arguments["query"] = query.strip()
 
         try:
             json.dumps(arguments, sort_keys=True, ensure_ascii=False)
@@ -585,6 +603,35 @@ class Executor:
                     "product": safe_product,
                     "relatedProducts": safe_related_products,
                 }
+            elif action_type == "search_skincare_knowledge":
+                data = search_skincare(arguments["query"], limit=5)
+                if not isinstance(data, list) or any(
+                    not isinstance(item, dict)
+                    or not isinstance(item.get("content"), str)
+                    or not item["content"].strip()
+                    or not isinstance(item.get("title"), str)
+                    or not isinstance(item.get("document_id"), str)
+                    or isinstance(item.get("score"), bool)
+                    or not isinstance(item.get("score"), (int, float))
+                    or not math.isfinite(float(item.get("score")))
+                    or not isinstance(item.get("sources"), list)
+                    or not any(
+                        isinstance(source, dict)
+                        and isinstance(source.get("source_name"), str)
+                        and source["source_name"].strip()
+                        and is_trusted_source_url(source.get("source_url"))
+                        and is_valid_iso_date(source.get("accessed_at"))
+                        for source in item.get("sources", [])
+                    )
+                    for item in data
+                ):
+                    return self._action_result(
+                        action,
+                        False,
+                        error_code="INVALID_KNOWLEDGE_RESPONSE",
+                        error_message="Kho kiến thức trả về dữ liệu không hợp lệ.",
+                        duration_ms=self._elapsed_ms(started),
+                    )
             else:
                 data = get_order(
                     str(arguments["order_id"]).strip(),
@@ -643,6 +690,21 @@ class Executor:
                 False,
                 error_code="INVALID_BACKEND_RESPONSE",
                 error_message="Hệ thống sản phẩm trả về dữ liệu không hợp lệ.",
+                duration_ms=self._elapsed_ms(started),
+            )
+        except (QdrantSearchError, QdrantConfigurationError) as exc:
+            logger.warning(
+                "Skincare knowledge action failed (%s)",
+                type(exc).__name__,
+            )
+            return self._action_result(
+                action,
+                False,
+                error_code="KNOWLEDGE_UNAVAILABLE",
+                error_message=(
+                    "Kho kiến thức chăm sóc da hiện chưa truy cập được; "
+                    "mình chưa thể xác minh thông tin này."
+                ),
                 duration_ms=self._elapsed_ms(started),
             )
         except requests.HTTPError as exc:

@@ -239,18 +239,19 @@ class IntentClassifierTests(unittest.TestCase):
         self.assertEqual(result.intent, "UNKNOWN")
         self.assertEqual(result.confidence, 0.0)
 
-    def test_orchestrator_routes_new_intents_to_explicit_fallbacks(self):
+    def test_orchestrator_routes_new_intents_to_explicit_actions_or_fallbacks(self):
         orchestrator = Orchestrator()
         skincare = orchestrator.orchestrate(
             {
                 "intent": "SKINCARE.CONCERN",
+                "confidence": 0.9,
                 "entities": {"skin_concern": "mụn"},
                 "secondary_intents": ["PRODUCT.SEARCH"],
             },
             "da bị mụn",
         )
-        self.assertEqual(skincare["action"], "reply_template")
-        self.assertEqual(skincare["response_mode"], "unsupported_knowledge")
+        self.assertEqual(skincare["action"], "search_skincare_knowledge")
+        self.assertEqual(skincare["response_mode"], "skincare_knowledge")
         self.assertEqual(skincare["secondary_intents"], ["PRODUCT.SEARCH"])
 
         detail = orchestrator.orchestrate(

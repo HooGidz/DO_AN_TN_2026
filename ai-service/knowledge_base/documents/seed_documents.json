@@ -1,0 +1,338 @@
+[
+  {
+    "document_id": "skin-types-observation",
+    "title": "Quan sát các loại da thường gặp",
+    "category": "loại da",
+    "topic": "skin-types",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Hướng dẫn chăm sóc phổ thông; mô tả quan sát, không phải chẩn đoán.",
+    "safety_notes": "Loại da có thể thay đổi theo thời tiết, tuổi tác và sản phẩm đang dùng. Không tự chẩn đoán bệnh từ mô tả này.",
+    "version": "1.0",
+    "content_hash": "f1bc0cd64e1b4dcd1ce24083debfb115645f07a97a0b8d4bd6742f82c3bb9bb3",
+    "sources": [
+      {
+        "source_name": "American Academy of Dermatology - Oily skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Dry skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Da dầu thường có cảm giác bóng hoặc dễ bóng, nhất là vùng trán, mũi và cằm; lượng dầu có thể thay đổi trong ngày. Da khô thường căng, ráp hoặc bong tróc và có thể nhạy hơn với thời tiết hay sản phẩm làm sạch mạnh. Da hỗn hợp thường có vùng chữ T nhiều dầu hơn trong khi má có thể khô hoặc bình thường. Da thường là cách mô tả da không quá khô hay quá bóng trong sinh hoạt hằng ngày, không phải một chẩn đoán y khoa. Da nhạy cảm là mô tả phản ứng như châm chích, đỏ hoặc khó chịu với một số sản phẩm; các triệu chứng đó cũng có thể do kích ứng hoặc bệnh lý khác. Quan sát da sau khi rửa mặt nhẹ nhàng và trong vài giờ có thể giúp mô tả nhu cầu chăm sóc, nhưng không đủ để xác định bệnh. Chăm sóc cơ bản nên nhẹ nhàng; tránh chà xát và điều chỉnh sản phẩm nếu da khó chịu."
+  },
+  {
+    "document_id": "acne-lesion-types",
+    "title": "Mụn đầu đen, đầu trắng và mụn viêm",
+    "category": "vấn đề da",
+    "topic": "acne",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Thông tin giáo dục phổ thông từ nguồn da liễu; không dùng để chẩn đoán.",
+    "safety_notes": "Không nặn hoặc chà mạnh tổn thương. Mụn đau sâu, để sẹo hoặc kéo dài nên được bác sĩ da liễu đánh giá.",
+    "version": "1.0",
+    "content_hash": "2690929fad22ab2db1b73385deae90a6d1c86149910b6c9873c19a231a64adbf",
+    "sources": [
+      {
+        "source_name": "NHS - Acne",
+        "source_url": "https://www.nhs.uk/conditions/acne/",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Acne",
+        "source_url": "https://dermnetnz.org/topics/acne",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Acne skin care tips",
+        "source_url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Mụn đầu đen và mụn đầu trắng thuộc nhóm nhân mụn không viêm; đầu đen có bề mặt sẫm màu, còn đầu trắng thường có miệng nang lông bị bít kín. Sẩn đỏ và mụn mủ là các dạng tổn thương viêm; nốt lớn, sâu và đau cần được đánh giá chuyên môn. Cụm từ “mụn ẩn” thường được dùng trong giao tiếp nhưng không xác định chính xác loại tổn thương; không thể kết luận chỉ từ tin nhắn hoặc ảnh. Làm sạch dịu nhẹ, tránh chà xát và không nặn có thể giảm kích ứng thêm. Điều trị mụn có thể cần thời gian và lựa chọn phù hợp từng người; không cam kết sản phẩm mỹ phẩm sẽ chữa khỏi mụn. Nếu mụn gây đau, để sẹo, lan rộng hoặc ảnh hưởng đáng kể đến tâm trạng, nên trao đổi với bác sĩ da liễu."
+  },
+  {
+    "document_id": "post-acne-pigmentation",
+    "title": "Vết thâm sau mụn và tăng sắc tố",
+    "category": "vấn đề da",
+    "topic": "pigmentation",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Tóm tắt giáo dục từ nguồn da liễu; nguyên nhân của vết đổi màu cần được đánh giá.",
+    "safety_notes": "Không tự kết luận vết sẫm màu là thâm mụn hay nám. Vết mới xuất hiện, thay đổi nhanh hoặc không rõ nguyên nhân cần được bác sĩ đánh giá.",
+    "version": "1.0",
+    "content_hash": "0543bbaec52c415c2fb4153e1528b2118f5a392f8d74602c1df471ecbea5f086",
+    "sources": [
+      {
+        "source_name": "DermNet - Postinflammatory hyperpigmentation",
+        "source_url": "https://dermnetnz.org/topics/postinflammatory-hyperpigmentation",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Melasma",
+        "source_url": "https://dermnetnz.org/topics/melasma",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Sun protection",
+        "source_url": "https://dermnetnz.org/topics/sun-protection",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Vết sẫm màu sau viêm hoặc sau mụn có thể thuộc nhóm tăng sắc tố sau viêm, nhưng nhiều nguyên nhân khác cũng gây đổi màu da. Nám thường tạo các mảng sắc tố và có thể liên quan nhiều yếu tố; không thể phân biệt chắc chắn với tàn nhang hay dạng tăng sắc tố khác chỉ qua mô tả. Tránh cạy, nặn hoặc làm tổn thương vùng da đang viêm. Bảo vệ da khỏi nắng là phần chăm sóc hữu ích để hạn chế tác động của tia cực tím lên sắc tố; chọn cách chống nắng phù hợp và sử dụng theo hướng dẫn trên sản phẩm. Hoạt chất làm sáng có thể gây kích ứng và không phù hợp với mọi người. Không hứa hẹn xóa nám hoặc thâm; nên hỏi bác sĩ da liễu nếu vùng sắc tố thay đổi, lan nhanh hoặc gây lo lắng."
+  },
+  {
+    "document_id": "barrier-moisturizing-sun-care",
+    "title": "Dưỡng ẩm, làm sạch dịu nhẹ và chống nắng",
+    "category": "chăm sóc da",
+    "topic": "barrier-and-sun-care",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Hướng dẫn chăm sóc da phổ thông của tổ chức da liễu.",
+    "safety_notes": "Nếu sản phẩm gây bỏng rát, sưng hoặc đỏ kéo dài, ngừng sử dụng và tìm tư vấn y tế khi cần.",
+    "version": "1.0",
+    "content_hash": "02168a2657b57ceb281c3dc9fe311378a90141ff5c04d21f8742b2c3750795c8",
+    "sources": [
+      {
+        "source_name": "American Academy of Dermatology - Dry skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Oily skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Sun protection",
+        "source_url": "https://dermnetnz.org/topics/sun-protection",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Một quy trình cơ bản có thể gồm làm sạch nhẹ nhàng, dưỡng ẩm và chống nắng ban ngày. Nước quá nóng, chà xát và làm sạch quá mạnh có thể khiến da khô hoặc khó chịu hơn. Da dầu vẫn có thể cần dưỡng ẩm; có thể ưu tiên kết cấu nhẹ nếu sản phẩm đặc gây bí hoặc khó chịu. Với da khô, kem hoặc thuốc mỡ dưỡng ẩm thường giữ ẩm tốt hơn dạng lotion; một số hướng dẫn chăm sóc da khô đề cập thành phần như hyaluronic acid hoặc lactic acid trong sản phẩm dưỡng ẩm, nhưng hiệu quả còn phụ thuộc công thức và tình trạng da. Chống nắng nên dùng theo nhãn sản phẩm và kết hợp che chắn phù hợp; không coi kem chống nắng là cách điều trị nám. Nếu da đang kích ứng, đơn giản hóa quy trình và tránh thêm nhiều hoạt chất."
+  },
+  {
+    "document_id": "basic-morning-evening-routine",
+    "title": "Quy trình chăm sóc da sáng và tối ở mức cơ bản",
+    "category": "hướng dẫn sử dụng",
+    "topic": "routine",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Hướng dẫn chăm sóc phổ thông; không phải phác đồ điều trị cá nhân.",
+    "safety_notes": "Không cần thêm nhiều hoạt chất cùng lúc. Làm theo nhãn sản phẩm và hỏi bác sĩ/dược sĩ nếu đang điều trị hoặc có tình trạng da đặc biệt.",
+    "version": "1.0",
+    "content_hash": "28a0dce8e0313bb6c879b6094065de2556f8777c24eb0b83a2f80f5c46a47505",
+    "sources": [
+      {
+        "source_name": "American Academy of Dermatology - Acne skin care tips",
+        "source_url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Dry skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Sun protection",
+        "source_url": "https://dermnetnz.org/topics/sun-protection",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Buổi sáng có thể giữ đơn giản: làm sạch nhẹ nếu cần, dưỡng ẩm nếu da cần và dùng kem chống nắng theo hướng dẫn trên nhãn. Buổi tối, làm sạch nhẹ nhàng để loại bỏ bụi bẩn và sản phẩm chống nắng, sau đó dưỡng ẩm. Nếu đang dùng sản phẩm có hoạt chất, tuân thủ hướng dẫn riêng của sản phẩm hoặc chuyên gia điều trị; không tự tăng lượng hay tần suất để mong kết quả nhanh hơn. Khi mới thêm một sản phẩm, chỉ nên thay đổi từng yếu tố để dễ nhận biết phản ứng. Tẩy tế bào chết thường xuyên hoặc dùng nhiều sản phẩm gây khô cùng lúc có thể làm da khó chịu. Quy trình phù hợp là quy trình đơn giản mà da dung nạp được; không cần đủ nhiều bước."
+  },
+  {
+    "document_id": "common-active-ingredients-cautions",
+    "title": "Hoạt chất thường gặp và nguyên tắc thận trọng",
+    "category": "thành phần mỹ phẩm",
+    "topic": "active-ingredients",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Tóm tắt an toàn từ nguồn da liễu; không phải chỉ định điều trị hay khuyến nghị phối hợp cá nhân.",
+    "safety_notes": "Không hướng dẫn liều điều trị. Làm theo nhãn và chuyên gia y tế; ngừng sản phẩm nếu có phản ứng đáng kể.",
+    "version": "1.0",
+    "content_hash": "9d340cb152c5727ee204117a696af8adb0aa05762c3a60b6d6796e01c979e269",
+    "sources": [
+      {
+        "source_name": "DermNet - Salicylic acid",
+        "source_url": "https://dermnetnz.org/topics/salicylic-acid",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Benzoyl peroxide",
+        "source_url": "https://dermnetnz.org/topics/benzoyl-peroxide",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Azelaic acid",
+        "source_url": "https://dermnetnz.org/topics/azelaic-acid",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Topical retinoids",
+        "source_url": "https://dermnetnz.org/topics/topical-retinoids",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Dry skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Salicylic acid (BHA), benzoyl peroxide, azelaic acid và retinoid bôi ngoài da là những nhóm hoạt chất có tài liệu da liễu riêng; chúng khác nhau về mục đích, cách dùng và nguy cơ kích ứng. Retinol và adapalene không nên được xem là cùng một sản phẩm hoặc tự thay thế cho nhau. AHA như lactic acid có thể xuất hiện trong sản phẩm chăm sóc da khô; nồng độ và công thức quyết định mức độ phù hợp. Hướng dẫn về một hoạt chất không tự động áp dụng cho sản phẩm khác. Không có lịch phối hợp phổ quát an toàn cho mọi loại da: tránh bắt đầu nhiều hoạt chất dễ gây kích ứng cùng lúc, làm theo nhãn và lời khuyên của bác sĩ/dược sĩ. Với niacinamide, vitamin C, tranexamic acid, ceramide, panthenol và glycolic acid, kho kiến thức hiện chưa có đủ hồ sơ nguồn đã rà soát để đưa ra khẳng định công dụng, cách kết hợp hoặc tần suất cụ thể; cần bổ sung tài liệu riêng trước khi tư vấn."
+  },
+  {
+    "document_id": "irritation-and-medical-escalation",
+    "title": "Khi da bị kích ứng và khi cần gặp bác sĩ",
+    "category": "an toàn da liễu",
+    "topic": "irritation-and-escalation",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Khuyến nghị an toàn phổ thông; đánh giá chẩn đoán thuộc chuyên gia y tế.",
+    "safety_notes": "Sưng mặt/môi, khó thở, phồng rộp rộng hoặc đau dữ dội cần được trợ giúp y tế khẩn cấp.",
+    "version": "1.0",
+    "content_hash": "0e5dde62aa1d675f19fee89863312f5a684fc698dbeae7aca961f98ed354b3a0",
+    "sources": [
+      {
+        "source_name": "NHS - Acne",
+        "source_url": "https://www.nhs.uk/conditions/acne/",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Acne skin care tips",
+        "source_url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Benzoyl peroxide",
+        "source_url": "https://dermnetnz.org/topics/benzoyl-peroxide",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Khô, đỏ nhẹ hoặc châm chích có thể xuất hiện với một số sản phẩm, nhưng không thể xác định nguyên nhân chỉ qua tin nhắn. Nếu sản phẩm gây khó chịu rõ rệt, ngừng sử dụng sản phẩm mới và không thêm hoạt chất khác để “khắc phục”; tìm tư vấn y tế nếu triệu chứng không giảm hoặc nặng hơn. Phản ứng dị ứng có thể khác kích ứng thông thường và cần được đánh giá chuyên môn. Cần gặp bác sĩ da liễu khi tổn thương đau sâu, có sẹo, lan rộng, tái phát kéo dài hoặc ảnh hưởng đáng kể đến chất lượng sống. Sưng môi/mặt, khó thở, phồng rộp lan rộng hoặc đau dữ dội cần trợ giúp y tế khẩn cấp. Chatbot không thể chẩn đoán dị ứng, nhiễm trùng hay bệnh da."
+  },
+  {
+    "document_id": "pregnancy-and-active-ingredients",
+    "title": "Thận trọng với hoạt chất khi mang thai hoặc cho con bú",
+    "category": "an toàn da liễu",
+    "topic": "pregnancy-and-lactation",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Hướng dẫn an toàn cần cá thể hóa với bác sĩ/dược sĩ; không thay thế tư vấn thai sản.",
+    "safety_notes": "Không tự bắt đầu hoặc tiếp tục retinoid hay thuốc trị mụn khi mang thai/cho con bú nếu chưa hỏi chuyên gia y tế.",
+    "version": "1.0",
+    "content_hash": "6b830d458fb38291d3cf7429d08f6dd2be7334c087aed39539a5f3afd1147b9b",
+    "sources": [
+      {
+        "source_name": "DermNet - Skin changes in pregnancy",
+        "source_url": "https://dermnetnz.org/topics/skin-changes-in-pregnancy",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Topical retinoids",
+        "source_url": "https://dermnetnz.org/topics/topical-retinoids",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "NHS - Acne",
+        "source_url": "https://www.nhs.uk/conditions/acne/",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Trong thai kỳ hoặc khi cho con bú, việc lựa chọn thuốc và hoạt chất cần được kiểm tra theo từng thành phần, dạng dùng và tình trạng cá nhân. Retinoid bôi ngoài da là nhóm cần tránh hoặc hỏi bác sĩ trước khi dùng trong thai kỳ; không tự khởi động lại thuốc trị mụn đã dùng trước đây. Dữ liệu an toàn và mức hấp thu có thể khác nhau giữa các sản phẩm, vì vậy không thể suy ra một sản phẩm an toàn chỉ từ tên hoạt chất trên mạng. Hãy hỏi bác sĩ sản khoa, bác sĩ da liễu hoặc dược sĩ trước khi dùng thuốc trị mụn hay hoạt chất mạnh khi mang thai hoặc cho con bú. Chatbot không đưa ra quyết định điều trị hoặc bảo đảm an toàn cho thai nhi/trẻ bú mẹ."
+  },
+  {
+    "document_id": "skin-aging-and-photoaging",
+    "title": "Lão hóa da và tác động của ánh nắng",
+    "category": "vấn đề da",
+    "topic": "skin-aging",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Thông tin giáo dục phổ thông; thay đổi da cần được đánh giá nếu bất thường.",
+    "safety_notes": "Không chẩn đoán lão hóa hoặc tổn thương do nắng từ ảnh. Tổn thương mới, thay đổi nhanh hoặc chảy máu cần được bác sĩ kiểm tra.",
+    "version": "1.0",
+    "content_hash": "3f351ad86ef2f4479619cb314537ce9f702ed0593ad710ea2dd5d8e5b63c6fce",
+    "sources": [
+      {
+        "source_name": "DermNet - Skin ageing",
+        "source_url": "https://dermnetnz.org/topics/skin-ageing",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "DermNet - Sun protection",
+        "source_url": "https://dermnetnz.org/topics/sun-protection",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Da thay đổi theo tuổi tác và chịu ảnh hưởng của nhiều yếu tố; tiếp xúc tia cực tím góp phần gây tổn thương da do ánh nắng. Chống nắng và che chắn phù hợp giúp giảm phơi nhiễm tia cực tím nhưng không đảo ngược tuổi tác hay bảo đảm ngăn mọi thay đổi. Nếp nhăn, đốm sắc tố hoặc da kém đàn hồi không đủ để tự xác định nguyên nhân. Không cam kết mỹ phẩm chống lão hóa có thể xóa nếp nhăn hoặc điều trị bệnh. Nốt hoặc mảng da mới xuất hiện, thay đổi nhanh, chảy máu hay không lành cần được bác sĩ đánh giá."
+  },
+  {
+    "document_id": "skincare-faq-basics",
+    "title": "Giải đáp một số hiểu lầm chăm sóc da",
+    "category": "câu hỏi thường gặp",
+    "topic": "skincare-faq",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Khuyến nghị chăm sóc da phổ thông của tổ chức da liễu.",
+    "safety_notes": "Không khuyến khích tự điều trị triệu chứng nghiêm trọng bằng sản phẩm mỹ phẩm.",
+    "version": "1.0",
+    "content_hash": "5ccd7611fc2d35d5a0c59c80e8292bb6c78ef96a111ce9f7af03329d5490d614",
+    "sources": [
+      {
+        "source_name": "American Academy of Dermatology - Acne skin care tips",
+        "source_url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Oily skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Dry skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Da dầu không đồng nghĩa với việc không cần dưỡng ẩm; lựa chọn kết cấu nên dựa trên cảm giác và khả năng dung nạp. Rửa mặt hoặc tẩy tế bào chết nhiều hơn không bảo đảm cải thiện mụn và có thể làm da bị kích ứng. Không phải mọi sản phẩm có cùng tên hoạt chất đều giống nhau về công thức hoặc cách dùng. Da căng khô không chứng minh một tình trạng bệnh cụ thể; “da mất nước” là cách mô tả phổ thông và cần thêm bối cảnh. Nếu một sản phẩm mới gây phản ứng khó chịu, không nên thêm nhiều sản phẩm khác cùng lúc. Với dấu hiệu kéo dài, đau, sưng hoặc để sẹo, nên tìm bác sĩ da liễu thay vì dựa vào lời khuyên chung."
+  },
+  {
+    "document_id": "skincare-terms-and-evidence-limits",
+    "title": "Giới hạn của kho kiến thức về thành phần và thuật ngữ da",
+    "category": "câu hỏi thường gặp",
+    "topic": "evidence-limits",
+    "language": "vi",
+    "review_status": "source_verified",
+    "reviewed_at": "2026-12-08",
+    "evidence_level": "Chính sách biên soạn nội bộ nhằm ngăn tư vấn vượt quá tài liệu đã rà nguồn.",
+    "safety_notes": "Không biến nội dung quảng cáo hoặc lời truyền miệng thành bằng chứng y khoa. Giá, tồn kho, thành phần và công dụng của sản phẩm phải lấy từ backend.",
+    "version": "1.0",
+    "content_hash": "d63531d6bbdc784705c3598b32537d4ecdfff94cbe02412fbd49f1058982e5c6",
+    "sources": [
+      {
+        "source_name": "American Academy of Dermatology - Acne skin care tips",
+        "source_url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+        "accessed_at": "2026-12-08"
+      },
+      {
+        "source_name": "American Academy of Dermatology - Dry skin",
+        "source_url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+        "accessed_at": "2026-12-08"
+      }
+    ],
+    "content": "Tên thành phần không đủ để kết luận sản phẩm có công dụng, nồng độ phù hợp hay an toàn cho một người cụ thể; công thức và hướng dẫn chính thức của sản phẩm rất quan trọng. Kho kiến thức chỉ đưa ra tư vấn bên ngoài khi tài liệu được rà nguồn hỗ trợ nội dung. Hiện cần bổ sung tài liệu chuyên biệt trước khi khẳng định tác dụng hoặc hướng dẫn dùng niacinamide, vitamin C, tranexamic acid, ceramide, panthenol và glycolic acid; kết quả tìm kiếm thiếu tài liệu phù hợp phải được nói rõ thay vì suy đoán. Cụm “mụn ẩn”, “da mất nước” hay “da bị kích ứng” không tự xác định chẩn đoán. Qdrant chỉ chứa kiến thức chăm sóc da đã duyệt; thông tin tên hàng, SKU, giá, khuyến mãi, tồn kho, thành phần công bố của sản phẩm, đơn hàng và dịch vụ phải lấy từ backend nghiệp vụ."
+  }
+]

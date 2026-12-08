@@ -329,10 +329,34 @@ class Orchestrator:
             return finish()
 
         if normalized_intent in SKINCARE_INTENTS:
-            plan["response_mode"] = "unsupported_knowledge"
-            plan["fallback_reason"] = "skincare_knowledge_not_connected"
+            if not confidence_allows_actions(confidence):
+                plan["response_mode"] = "skincare_knowledge"
+                self._require_clarification(
+                    plan,
+                    "Bạn muốn hỏi về loại da, vấn đề da, thành phần hay quy trình "
+                    "chăm sóc nào? Mô tả thêm giúp mình nhé.",
+                )
+                return finish()
+            query = str(message or "").strip()
+            if not query:
+                plan["response_mode"] = "skincare_knowledge"
+                self._require_clarification(
+                    plan,
+                    "Bạn mô tả thêm câu hỏi chăm sóc da để mình tra cứu tài liệu nhé.",
+                )
+                return finish()
+            plan["actions"].append(
+                self._make_action(
+                    "search_skincare_knowledge",
+                    normalized_intent,
+                    {"query": query[:1000]},
+                    required=True,
+                    action_id="action-1",
+                )
+            )
+            plan["response_mode"] = "skincare_knowledge"
             plan["reasoning_summary"] = (
-                "Không có nguồn kiến thức skincare được xác minh; không gọi LLM."
+                "Tra cứu kho kiến thức skincare đã rà nguồn; không dùng catalog."
             )
             return finish()
 
@@ -509,6 +533,14 @@ class Orchestrator:
                     )
                     continue
                 arguments = {"order_id": str(order_id)}
+            elif action_type == "search_skincare_knowledge":
+                query = str(message or "").strip()
+                if not query:
+                    plan["deferred_clarifications"].append(
+                        "Bạn mô tả thêm câu hỏi chăm sóc da để mình tra cứu tài liệu nhé."
+                    )
+                    continue
+                arguments = {"query": query[:1000]}
             else:
                 continue
 
