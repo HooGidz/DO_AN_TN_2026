@@ -1,5 +1,15 @@
-import sys
 import os
+
+if (
+    __name__ == "__main__"
+    and os.environ.get("HOOGI_ALLOW_LIVE_PIPELINE_TEST") != "1"
+):
+    raise SystemExit(
+        "Live pipeline test not run. Set HOOGI_ALLOW_LIVE_PIPELINE_TEST=1 "
+        "only in an approved test environment."
+    )
+
+import sys
 import asyncio
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))

@@ -220,6 +220,38 @@ class G6ProductSearchIntentTests(unittest.TestCase):
         self.assertEqual(criteria["min_price"], 300000)
         self.assertEqual(criteria["max_price"], 500000)
 
+    def test_price_qualifiers_do_not_become_product_name_search_text(self):
+        for message in (
+            "Tìm serum dưới 300k",
+            "Tìm kem dưỡng từ 200k đến 400k",
+            "Tìm kem chống nắng La Roche-Posay từ 300k đến 500k",
+            "Tìm kem chống nắng cho da dầu dưới 500.000 đồng",
+        ):
+            with self.subTest(message=message):
+                plan = self._search_plan(message)
+                self.assertNotIn(
+                    "search_text",
+                    plan["actions"][0]["arguments"]["criteria"],
+                )
+
+    def test_delivery_fee_phrase_does_not_trigger_unknown_brand_clarification(self):
+        message = "Tìm serum và cho biết phí giao hàng."
+        plan = self.orchestrator.orchestrate(
+            {
+                "intent": "PRODUCT.SEARCH",
+                "confidence": 0.95,
+                "entities": extract_entities(message),
+                "secondary_intents": ["FAQ.SHIPPING"],
+            },
+            message,
+        )
+        self.assertEqual(
+            [action["action_type"] for action in plan["actions"]],
+            ["search_products"],
+        )
+        self.assertEqual(plan["template_intents"], ["FAQ.SHIPPING"])
+        self.assertFalse(plan["requires_clarification"])
+
     def test_11_unaccented_query_is_understood(self):
         entities = extract_entities(
             "tim kem chong nang cho da dau duoi 300k"
@@ -369,12 +401,87 @@ class G6ProductSearchBackendTests(unittest.TestCase):
         )
         self.assertEqual(result["items"][0]["name"], "Anthelios UVMune")
 
-    def test_18_skin_type_component_is_not_treated_as_exact_option(self):
+    def test_known_product_type_uses_search_when_backend_has_no_exact_category(self):
         calls = []
 
         def request(url, params=None, **kwargs):
-            calls.append(url)
-            return _skin_types(("Da dầu/Hỗn hợp dầu",))
+            calls.append((url, params or {}))
+            if url.endswith("/api/products/filters"):
+                return FakeResponse(
+                    {
+                        "success": True,
+                        "data": {
+                            "categories": [
+                                {
+                                    "Category_ID": 1,
+                                    "CategoryName": "Serum",
+                                    "alias": "serum",
+                                }
+                            ],
+                            "brands": [],
+                        },
+                    }
+                )
+            if params and params.get("search"):
+                return _page([])
+            return _page(
+                [
+                    _product(1, "Kem lót Maybelline Kiềm Dầu"),
+                    _product(2, "Kem chống nắng Anthelios"),
+                ]
+            )
+
+        with patch.object(backend_client, "_request_with_retry", side_effect=request):
+            result = backend_client.search_catalog(
+                "Tìm kem chống nắng",
+                {"product_category": "kem chống nắng"},
+            )
+
+        params = next(params for url, params in calls if url.endswith("/api/products"))
+        self.assertNotIn("category", params)
+        self.assertEqual(params["search"], "kem chống nắng")
+        self.assertNotIn("product_category", result["applied_filters"])
+        self.assertEqual(
+            [item["name"] for item in result["items"]],
+            ["Kem chống nắng Anthelios"],
+        )
+
+    def test_skin_type_component_uses_a_unique_combined_backend_option(self):
+        calls = []
+
+        def request(url, params=None, **kwargs):
+            calls.append((url, params or {}))
+            if url.endswith("/api/products/skintypes"):
+                return _skin_types(("Da dầu/Hỗn hợp dầu",))
+            return _page(
+                [
+                    _product(
+                        1,
+                        "Kem dưỡng da dầu",
+                        skintype="Da dầu/Hỗn hợp dầu",
+                    )
+                ]
+            )
+
+        with patch.object(backend_client, "_request_with_retry", side_effect=request):
+            result = backend_client.search_catalog(
+                "sản phẩm da dầu",
+                {"skin_type": "da dầu"},
+            )
+
+        product_params = next(
+            params for url, params in calls if url.endswith("/api/products")
+        )
+        self.assertEqual(product_params["skintype"], "Da dầu/Hỗn hợp dầu")
+        self.assertEqual(
+            result["applied_filters"]["skin_type"],
+            "Da dầu/Hỗn hợp dầu",
+        )
+        self.assertEqual(result["items"][0]["name"], "Kem dưỡng da dầu")
+
+    def test_ambiguous_skin_type_component_still_requires_clarification(self):
+        def request(url, params=None, **kwargs):
+            return _skin_types(("Da dầu/Hỗn hợp dầu", "Da dầu/Da thường"))
 
         with patch.object(backend_client, "_request_with_retry", side_effect=request):
             with self.assertRaises(UnsupportedCatalogFilterError):
@@ -382,8 +489,6 @@ class G6ProductSearchBackendTests(unittest.TestCase):
                     "sản phẩm da dầu",
                     {"skin_type": "da dầu"},
                 )
-        self.assertEqual(len(calls), 1)
-        self.assertTrue(calls[0].endswith("/api/products/skintypes"))
 
     def test_41_english_skin_type_maps_to_exact_backend_value(self):
         calls = []

@@ -199,7 +199,7 @@ class G41ActionPlanTests(unittest.TestCase):
         result = Executor().execute(self._plan([action]))
         self.assertEqual(result["actions"][0]["error_code"], "INVALID_ARGUMENTS")
 
-    def test_low_confidence_does_not_trigger_tool(self):
+    def test_low_confidence_allows_valid_read_action(self):
         low_confidence_plan = self.orchestrator.orchestrate(
             {
                 "intent": "PRODUCT.SEARCH",
@@ -209,14 +209,14 @@ class G41ActionPlanTests(unittest.TestCase):
             },
             "tìm serum",
         )
-        self.assertTrue(low_confidence_plan["requires_clarification"])
-        self.assertEqual(low_confidence_plan["actions"], [])
+        self.assertFalse(low_confidence_plan["requires_clarification"])
+        self.assertEqual(low_confidence_plan["actions"][0]["action_type"], "search_products")
 
         injected_plan = self._plan([self._action()], confidence=MIN_LLM_CONFIDENCE - 0.01)
-        with patch.object(executor_module, "search_catalog") as search:
+        with patch.object(executor_module, "search_catalog", return_value={"items": []}) as search:
             result = Executor().execute(injected_plan)
-        search.assert_not_called()
-        self.assertEqual(result["actions"][0]["error_code"], "LOW_CONFIDENCE")
+        search.assert_called_once()
+        self.assertTrue(result["actions"][0]["success"])
 
     def test_one_action_failure_preserves_successful_action_result(self):
         plan = self._plan(
@@ -378,8 +378,9 @@ class G41ActionPlanTests(unittest.TestCase):
         products.assert_not_called()
         orders.assert_not_called()
         self.assertEqual(plan["actions"], [])
-        self.assertTrue(plan["requires_clarification"])
-        self.assertEqual(result["status"], "idle")
+        self.assertFalse(plan["requires_clarification"])
+        self.assertEqual(plan["response_mode"], "conversation")
+        self.assertEqual(result["status"], "success")
 
     def test_response_generator_reports_partial_results_without_llm_facts(self):
         result = {
@@ -691,8 +692,9 @@ class G41ActionPlanTests(unittest.TestCase):
             )
 
         conversation.assert_not_awaited()
-        llm.assert_not_awaited()
-        self.assertIn("chưa thể xác minh", reply)
+        llm.assert_awaited_once()
+        self.assertIn("verified skincare material", reply)
+        self.assertIn("a gentle cleanser", reply)
 
     def test_unknown_local_reply_template_uses_safe_fallback(self):
         reply = response_generator_module._render_template("missing_template")

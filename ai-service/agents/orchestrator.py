@@ -29,7 +29,11 @@ _PRODUCT_QUERY_STOP_WORDS = {
     "other", "third", "fourth", "fifth", "please", "show", "me", "tell",
     "what", "is", "about",
     "sku", "barcode", "ma", "vach", "product", "id", "alias", "detail",
-    "information",
+    "information", "duoi", "tren", "den", "gia", "khoang", "nghin",
+    "ngan", "dong", "vnd", "k", "under", "below", "above", "from",
+    "to", "between", "less", "than", "chua", "bao", "nhieu", "dung",
+    "tich", "contains", "ingredient", "ingredients", "volume", "how",
+    "much", "does", "it", "have", "the", "this",
 }
 
 
@@ -248,12 +252,7 @@ class Orchestrator:
             return finish()
 
         if normalized_intent == "UNKNOWN":
-            plan["response_mode"] = "clarification"
-            self._require_clarification(
-                plan,
-                "Mình chưa rõ nhu cầu của bạn. Bạn muốn tìm sản phẩm, hỏi cách chăm sóc "
-                "da, thông tin đơn hàng hay chính sách của HOOGI ạ?",
-            )
+            plan["reasoning_summary"] = "Phản hồi hội thoại khi chưa xác định được intent."
             return finish()
 
         if normalized_intent in ORDER_INTENTS:
@@ -333,6 +332,33 @@ class Orchestrator:
                 return finish()
 
             query = _product_detail_query(message, entities)
+            folded_message = _fold_product_text(str(message or ""))
+            unresolved_product_reference = re.search(
+                r"\b(?:san pham nay|loai nay|cai nay|this product|this one)\b",
+                folded_message,
+            )
+            if unresolved_product_reference and query:
+                folded_query = _fold_product_text(query)
+                entity_values = {
+                    _fold_product_text(value)
+                    for field in ("brand", "product_category", "ingredient")
+                    for value in _entity_values(entities.get(field))
+                }
+                query_tokens = [
+                    _fold_product_text(token)
+                    for token in _PRODUCT_QUERY_TOKEN.findall(query)
+                ]
+                has_product_name_tokens = any(
+                    token not in _PRODUCT_QUERY_STOP_WORDS
+                    and token not in entity_values
+                    for token in query_tokens
+                )
+                if folded_query in entity_values or not has_product_name_tokens:
+                    self._require_clarification(
+                        plan,
+                        "Bạn cho mình biết tên sản phẩm muốn kiểm tra giúp mình nhé.",
+                    )
+                    return finish()
             lookup_type = _product_lookup_type(message, query)
             if (
                 isinstance(context, dict)
@@ -504,8 +530,7 @@ class Orchestrator:
         history: Optional[list],
     ) -> None:
         if (
-            plan["confidence"] < 0.5
-            or plan["response_mode"] == "require_auth"
+            plan["response_mode"] == "require_auth"
             or plan["primary_intent"] == "UNKNOWN"
             or (
                 isinstance(context, dict)
@@ -749,7 +774,9 @@ class Orchestrator:
                 {},
                 "Bạn cho mình biết cụ thể thành phần cần có hoặc cần tránh để mình kiểm tra dữ liệu sản phẩm nhé.",
             )
-        brand_cue = re.search(r"\b(?:thuong hieu|brand|hang|cua)\b", folded_query)
+        brand_cue = re.search(
+            r"\b(?:thuong hieu|brand|cua)\b", folded_query
+        ) or re.search(r"\bhãng\b", query, flags=re.IGNORECASE)
         if brand_cue and not values_by_field["brand"]:
             return (
                 {},
@@ -817,6 +844,9 @@ class Orchestrator:
             re.search(r"\b(?:sku|barcode|ma\s*vach)\b", folded_query)
         )
         remaining_tokens = _remove_entity_phrases(query_tokens, entity_phrases)
+        price_token_pattern = (
+            r"\d+(?:[.,]\d+)?(?:k|nghin|ngan|dong|vnd)?"
+        )
         name_terms = [
             token
             for token in remaining_tokens
@@ -824,19 +854,20 @@ class Orchestrator:
             and (
                 (
                     len(_fold_product_text(token)) >= 3
-                    and not re.fullmatch(
-                        r"\d+(?:[.,]\d+)?(?:k|nghin|ngan|dong|vnd)?",
-                        token,
-                        re.I,
-                    )
+                    and not re.fullmatch(price_token_pattern, token, re.I)
                 )
                 or bool(
                     re.fullmatch(r"[a-z0-9._-]{6,}", token, re.I)
                     and any(char.isdigit() for char in token)
                     and (
-                        not token.isdigit()
-                        or len(token) >= 8
-                        or identifier_context
+                        identifier_context
+                        or (
+                            not re.fullmatch(price_token_pattern, token, re.I)
+                            and (
+                                bool(re.search(r"[a-z]", token, re.I))
+                                or token.isdigit() and len(token) >= 8
+                            )
+                        )
                     )
                 )
             )

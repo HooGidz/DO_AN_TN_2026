@@ -187,6 +187,8 @@ class G7ResponseGeneratorTests(unittest.TestCase):
         self.assertNotIn("example.invalid", reply)
         self.assertNotIn("Dùng sản phẩm dịu nhẹ", reply)
         self.assertIn("chưa tìm thấy tài liệu", reply)
+        self.assertIn("dưỡng ẩm", reply)
+        self.assertNotIn("Nguồn tham khảo:", reply)
 
     def test_below_threshold_retrieval_is_not_used(self):
         generator = ResponseGenerator()
@@ -462,6 +464,47 @@ class G7ResponseGeneratorTests(unittest.TestCase):
         self.assertIn("Serum B", reply)
         self.assertIn("Kiến thức skincare có nguồn hợp lệ.", reply)
 
+    def test_empty_knowledge_uses_question_in_general_answer(self):
+        with patch.object(
+            response_generator_module,
+            "call_llm_with_fallback",
+            new_callable=AsyncMock,
+            return_value="Azelaic acid có thể hỗ trợ làm mờ thâm sau mụn.",
+        ) as llm:
+            reply = asyncio.run(
+                ResponseGenerator()._generate_skincare_response(
+                    [], {"tool_args": {"query": "hoạt chất trị thâm mụn"}}
+                )
+            )
+        self.assertIn("Azelaic acid", reply)
+        self.assertIn("Thông tin chung", reply)
+        self.assertIn("hoạt chất trị thâm mụn", llm.await_args.args[1])
+        self.assertNotIn("Nguồn tham khảo:", reply)
+
+    def test_unavailable_knowledge_still_offers_general_skincare(self):
+        reply, _ = asyncio.run(
+            ResponseGenerator().generate(
+                intent="SKINCARE.ADVICE",
+                plan={"response_mode": "skincare_knowledge"},
+                execution_result={
+                    "status": "error",
+                    "actions": [
+                        _action(
+                            "search_skincare_knowledge",
+                            None,
+                            success=False,
+                            error_code="KNOWLEDGE_UNAVAILABLE",
+                        ),
+                    ],
+                },
+                message="Chăm sóc da cơ bản thế nào?",
+                history=[],
+            )
+        )
+
+        self.assertIn("dưỡng ẩm", reply)
+        self.assertNotIn("Nguồn tham khảo:", reply)
+
     def test_all_action_failures_hide_internal_error_details(self):
         reply, quick_replies = asyncio.run(
             ResponseGenerator().generate(
@@ -497,6 +540,32 @@ class G7ResponseGeneratorTests(unittest.TestCase):
         self.assertNotIn("secret", reply)
         self.assertNotIn("internal qdrant", reply)
         self.assertTrue(quick_replies)
+
+    def test_unsupported_catalog_filter_asks_user_to_adjust_criteria(self):
+        reply, _ = asyncio.run(
+            ResponseGenerator().generate(
+                intent="PRODUCT.SEARCH",
+                plan={"response_mode": "catalog"},
+                execution_result={
+                    "status": "error",
+                    "actions": [
+                        _action(
+                            "search_products",
+                            None,
+                            success=False,
+                            error_code="UNSUPPORTED_FILTER",
+                            error_message="internal filter details",
+                        )
+                    ],
+                },
+                message="Tìm sản phẩm cho da dầu",
+                history=[],
+            )
+        )
+
+        self.assertIn("chưa thể lọc chính xác", reply)
+        self.assertIn("chọn một mục có sẵn", reply)
+        self.assertNotIn("internal filter details", reply)
 
     def test_detail_and_skincare_multi_action_preserves_both_sources(self):
         generator = ResponseGenerator()

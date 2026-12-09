@@ -161,6 +161,27 @@ class G42ProductDetailTests(unittest.TestCase):
         self.assertEqual(plan["actions"][0]["arguments"]["query"], "ABC-123")
         self.assertNotIn("identifier", plan["actions"][0]["arguments"])
 
+    def test_unresolved_product_pronoun_does_not_search_ingredient_as_product_name(self):
+        examples = (
+            (
+                "Sản phẩm này có chứa niacinamide không?",
+                {"ingredient": "niacinamide"},
+            ),
+            ("Sản phẩm này giá bao nhiêu?", {}),
+        )
+        for message, entities in examples:
+            with self.subTest(message=message):
+                plan = self.orchestrator.orchestrate(
+                    {
+                        "intent": "PRODUCT.DETAIL",
+                        "confidence": 0.9,
+                        "entities": entities,
+                    },
+                    message,
+                )
+                self.assertTrue(plan["requires_clarification"])
+                self.assertEqual(plan["actions"], [])
+
     def test_orchestrator_marks_explicit_sku_and_barcode_queries(self):
         for message, lookup_type, query in (
             ("SKU: SK-12345", "sku", "SK-12345"),

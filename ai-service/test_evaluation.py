@@ -1,8 +1,7 @@
+import os
 import time
 import json
 import requests
-import pandas as pd
-import matplotlib.pyplot as plt  # <--- [THÊM 1] Import thư viện vẽ biểu đồ
 
 # Đường dẫn API FastAPI local
 API_URL = "http://localhost:5000/api/v1/chat"
@@ -619,6 +618,16 @@ TEST_CASES = [
 
 
 def run_evaluation():
+    if os.environ.get("HOOGI_ALLOW_LEGACY_HTTP_EVALUATION") != "1":
+        raise RuntimeError(
+            "Legacy HTTP evaluation is disabled by default. It targets a local "
+            "FastAPI contract and labels that predate mandatory internal auth; "
+            "use evaluation/run_g9_evaluation.py for offline evaluation."
+        )
+
+    import pandas as pd
+    import matplotlib.pyplot as plt
+
     print("=" * 70)
     print("BẮT ĐẦU CHẠY KIỂM THỬ VÀ ĐO HIỆU NĂNG THỰC TẾ MÔ HÌNH MULTI-AGENT")
     print("=" * 70)

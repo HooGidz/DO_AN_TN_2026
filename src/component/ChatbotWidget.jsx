@@ -10,6 +10,7 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 const API = `${API_URL}/api/chatbot/chat`;
+const DEFAULT_QUICK_REPLIES = ["Tư vấn da", "Đặt lịch", "Dịch vụ trị mụn"];
 const LOGIN_REQUIRED_MESSAGE =
   "Chào bạn! 😊\n\n" +
   "Rất vui vì bạn quan tâm đến HoGi Cosmetic. Để sử dụng trợ lý AI và nhận tư vấn " +
@@ -23,6 +24,15 @@ function cleanMarkdownResponse(text) {
     .replace(/^[ \t]*[-*•][ \t]*$/gm, "")
     .replace(/\n\s*\n\s*\n/g, "\n\n")
     .trim();
+}
+
+function getChatSessionId() {
+  let sid = localStorage.getItem("HOOGI_chat_session_id");
+  if (!sid) {
+    sid = "session_" + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem("HOOGI_chat_session_id", sid);
+  }
+  return sid;
 }
 
 function formatLegacyProductList(text) {
@@ -57,17 +67,9 @@ export default function ChatbotWidget({ onOpenAuth }) {
   ]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState("");
+  const [sessionId, setSessionId] = useState(getChatSessionId);
+  const [quickReplies, setQuickReplies] = useState(DEFAULT_QUICK_REPLIES);
   const messagesEndRef = useRef(null);
-
-  useEffect(() => {
-    let sid = localStorage.getItem("HOOGI_chat_session_id");
-    if (!sid) {
-      sid = "session_" + Math.random().toString(36).substring(2, 15);
-      localStorage.setItem("HOOGI_chat_session_id", sid);
-    }
-    setSessionId(sid);
-  }, []);
 
   useEffect(() => {
     if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -78,6 +80,7 @@ export default function ChatbotWidget({ onOpenAuth }) {
     const sid = "session_" + Math.random().toString(36).substring(2, 15);
     localStorage.setItem("HOOGI_chat_session_id", sid);
     setSessionId(sid);
+    setQuickReplies(DEFAULT_QUICK_REPLIES);
     setMessages([
       {
         sender: "bot",
@@ -146,6 +149,15 @@ export default function ChatbotWidget({ onOpenAuth }) {
         return;
       }
       const data = await res.json();
+      if (Array.isArray(data?.quick_replies)) {
+        const replies = data.quick_replies
+          .filter((reply) => typeof reply === "string" && reply.trim())
+          .map((reply) => reply.trim())
+          .slice(0, 5);
+        setQuickReplies(
+          replies.length ? replies : DEFAULT_QUICK_REPLIES,
+        );
+      }
       if (!res.ok) {
         if (data?.success === false && typeof data.reply === "string") {
           setMessages((p) => [
@@ -190,8 +202,6 @@ export default function ChatbotWidget({ onOpenAuth }) {
       setIsLoading(false);
     }
   };
-
-  const quickChips = ["Tư vấn da", "Đặt lịch", "Dịch vụ trị mụn"];
 
   return (
     <>
@@ -256,12 +266,13 @@ export default function ChatbotWidget({ onOpenAuth }) {
           </div>
 
           <div className="HOOGI-chatbot-quick-replies">
-            {quickChips.map((c, i) => (
+            {quickReplies.map((c, i) => (
               <button
                 key={i}
                 className="HOOGI-quick-chip"
                 onClick={() => sendMessage(c)}
                 type="button"
+                disabled={isLoading}
               >
                 {c}
               </button>

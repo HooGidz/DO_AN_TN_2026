@@ -30,56 +30,62 @@
 #     print(f"Gemini API connection failed: {exc}")
 #     sys.exit(1)
 
-import os
-from dotenv import load_dotenv
-from groq import Groq
+def run_live_groq_diagnostic():
+    import os
 
-# Load file .env
-load_dotenv()
+    if os.environ.get("HOOGI_ALLOW_LIVE_GROQ_DIAGNOSTIC") != "1":
+        print(
+            "Live Groq diagnostic not run. Set "
+            "HOOGI_ALLOW_LIVE_GROQ_DIAGNOSTIC=1 only in an approved test environment."
+        )
+        return 2
 
-groq_api_key = os.getenv("GROQ_API_KEY")
+    from dotenv import load_dotenv
+    from groq import Groq
 
-if not groq_api_key:
-    print("❌ LỖI: Chưa tìm thấy GROQ_API_KEY trong file .env!")
-    print("👉 Hãy kiểm tra lại file .env và thêm: GROQ_API_KEY=gsk_...")
-else:
-    print(f"🔑 Đã tìm thấy GROQ_API_KEY (Độ dài: {len(groq_api_key)} ký tự)")
-    
-    # Danh sách model ưu tiên test trên Groq Cloud
-    MODELS_TO_TRY = [
-        "openai/gpt-oss-120b",     # Model bạn yêu cầu test
-        "llama3-70b-8192",
-        "llama-3.1-8b-instant"
-    ]
-    
+    load_dotenv()
+    groq_api_key = os.getenv("GROQ_API_KEY")
+    if not groq_api_key:
+        print("GROQ_API_KEY is not configured.")
+        return 1
+
     client = Groq(api_key=groq_api_key)
-    success = False
+    models = [
+        "openai/gpt-oss-120b",
+        "llama3-70b-8192",
+        "llama-3.1-8b-instant",
+    ]
+    try:
+        for model_name in models:
+            try:
+                completion = client.chat.completions.create(
+                    model=model_name,
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": "Bạn là Trợ lý AI của HOOGI Clinic. Hãy trả lời ngắn gọn.",
+                        },
+                        {
+                            "role": "user",
+                            "content": "Xin chào! Bạn có hoạt động ổn định trên Groq không?",
+                        },
+                    ],
+                    temperature=0.7,
+                    max_tokens=200,
+                )
+                response_text = completion.choices[0].message.content
+                print(f"Groq diagnostic succeeded with model {model_name}.")
+                print(response_text)
+                return 0
+            except Exception as exc:
+                print(
+                    f"Groq diagnostic attempt failed ({type(exc).__name__})."
+                )
+    finally:
+        client.close()
 
-    for model_name in MODELS_TO_TRY:
-        try:
-            print(f"\n⏳ Đang thử gửi request tới model: `{model_name}`...")
-            completion = client.chat.completions.create(
-                model=model_name,
-                messages=[
-                    {"role": "system", "content": "Bạn là Trợ lý AI của HOOGI Clinic. Hãy trả lời ngắn gọn."},
-                    {"role": "user", "content": "Xin chào! Bạn có hoạt động ổn định trên Groq không?"}
-                ],
-                temperature=0.7,
-                max_tokens=200
-            )
-            
-            response_text = completion.choices[0].message.content
-            print(f"✅ KẾT NỐI THÀNH CÔNG VỚI MODEL: `{model_name}`!")
-            print("🤖 AI Phản hồi:")
-            print("----------------------------------------")
-            print(response_text)
-            print("----------------------------------------")
-            print(f"\n👉 Hãy sử dụng model_name = '{model_name}' cho file response_generator.py!")
-            success = True
-            break
-            
-        except Exception as e:
-            print(f"⚠️ Model `{model_name}` không khả dụng ({e})")
+    return 1
 
-    if not success:
-        print("\n❌ Không kết nối được model nào. Vui lòng kiểm tra lại GROQ_API_KEY trên console.groq.com!")
+
+if __name__ == "__main__":
+    raise SystemExit(run_live_groq_diagnostic())

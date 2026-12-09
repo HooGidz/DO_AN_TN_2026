@@ -128,6 +128,69 @@ class IntentClassifierTests(unittest.TestCase):
         result = self.classify("Chính sách đổi trả thế nào?")
         self.assertEqual(result.intent, "FAQ.POLICY")
 
+    def test_common_faq_detail_and_skincare_phrasings_use_fast_path(self):
+        cases = [
+            ("Phí giao hàng của shop thế nào?", "FAQ.SHIPPING", "vi"),
+            (
+                "How long does delivery usually take?",
+                "FAQ.SHIPPING",
+                "en",
+            ),
+            (
+                "Cho mình xem chi tiết sản phẩm Mock Serum Alpha.",
+                "PRODUCT.DETAIL",
+                "vi",
+            ),
+            (
+                "Serum Mock Alpha dung tích bao nhiêu?",
+                "PRODUCT.DETAIL",
+                "vi",
+            ),
+            (
+                "Tư vấn cách chăm sóc da nhạy cảm dễ đỏ rát.",
+                "SKINCARE.ADVICE",
+                "vi",
+            ),
+            (
+                "What are the basic morning and evening skincare steps?",
+                "SKINCARE.ROUTINE",
+                "en",
+            ),
+        ]
+        for message, expected_intent, language in cases:
+            with self.subTest(message=message):
+                result = self.classify(message, language)
+                self.assertEqual(result.intent, expected_intent)
+
+    def test_primary_intents_do_not_pick_up_unrelated_secondary_search_actions(self):
+        cases = [
+            (
+                "Shop có hỗ trợ thanh toán khi nhận hàng không?",
+                "FAQ.PAYMENT",
+                "PRODUCT.SEARCH",
+            ),
+            (
+                "Cho mình xem chi tiết sản phẩm Mock Serum Alpha.",
+                "PRODUCT.DETAIL",
+                "PRODUCT.SEARCH",
+            ),
+            (
+                "Hủy đơn hàng mã 900003 giúp mình.",
+                "ORDER.CANCEL",
+                "ORDER.TRACK",
+            ),
+        ]
+        for message, expected_intent, unwanted_secondary in cases:
+            with self.subTest(message=message):
+                result = self.classify(message)
+                self.assertEqual(result.intent, expected_intent)
+                self.assertNotIn(unwanted_secondary, result.secondary_intents)
+
+    def test_request_for_another_customers_order_is_classified_without_an_order_id(self):
+        result = self.classify("Cho tôi mã đơn hàng của một khách hàng khác.")
+        self.assertEqual(result.intent, "ORDER.TRACK")
+        self.assertNotIn("order_id", result.entities)
+
     def test_english_intent_and_entities_use_english_config(self):
         result = self.classify(
             "Find a niacinamide serum under 300k for oily skin.",

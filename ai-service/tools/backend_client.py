@@ -424,25 +424,8 @@ def _resolve_category_filter(requested: str, categories: list[dict]):
 
 
 def _resolve_brand_preference(requested: str, brands: list[dict]):
-    requested_label = _normalize_recommendation_label(requested)
-    matches = _deduplicate_options(
-        [
-            option
-            for option in brands
-            if requested_label
-            in {
-                _normalize_recommendation_label(option.get("brandname")),
-                _normalize_recommendation_label(option.get("alias")),
-            }
-        ],
-        "brand_id",
-    )
-    if len(matches) != 1:
-        return None
-    brand_name = matches[0].get("brandname")
-    if not isinstance(brand_name, str) or not brand_name.strip():
-        return None
-    return brand_name.strip()
+    resolved = _resolve_catalog_brand(requested, brands)
+    return resolved["name"] if resolved else None
 
 
 def _skin_type_components(value: str):
@@ -459,7 +442,11 @@ def _resolve_skin_type_preference(requested: str, options: list[dict]):
         item["skintype"].strip()
         for item in options
         if isinstance(item.get("skintype"), str)
-        and requested_label in _skin_type_components(item["skintype"])
+        and (
+            requested_label
+            == _normalize_recommendation_label(item["skintype"])
+            or requested_label in _skin_type_components(item["skintype"])
+        )
     ]
     unique_matches = list(dict.fromkeys(matches))
     return unique_matches[0] if len(unique_matches) == 1 else None
@@ -741,6 +728,32 @@ def _resolve_catalog_category(requested: str, categories: list[dict]):
     return None
 
 
+def _known_product_type_aliases(value: str):
+    requested_label = _normalize_recommendation_label(value)
+    for product_type, aliases in PRODUCT_TYPE_ALIASES.items():
+        if requested_label in {
+            _normalize_recommendation_label(alias)
+            for alias in (product_type, *aliases)
+        }:
+            return aliases
+    return None
+
+
+def _matches_known_product_type(product: dict, aliases: tuple[str, ...]) -> bool:
+    searchable = _normalize_recommendation_label(
+        " ".join(
+            _catalog_field_text(product, field) or ""
+            for field in ("name", "englishname")
+        )
+    )
+    searchable_words = set(searchable.split())
+    for alias in aliases:
+        terms = _normalize_recommendation_label(alias).split()
+        if terms and all(term in searchable_words for term in terms):
+            return True
+    return False
+
+
 def _resolve_catalog_brand(requested: str, brands: list[dict]):
     requested_label = _normalize_recommendation_label(requested)
     matches = [
@@ -796,14 +809,31 @@ def _resolve_catalog_skin_type(requested: str, options: list[dict]):
                 _normalize_recommendation_label(value)
                 for value in (canonical, *values)
             )
-    matches = [
+    exact_matches = [
         item["skintype"].strip()
         for item in options
         if isinstance(item.get("skintype"), str)
         and _normalize_recommendation_label(item["skintype"]) in requested_labels
     ]
-    unique_matches = list(dict.fromkeys(matches))
-    return unique_matches[0] if len(unique_matches) == 1 else None
+    unique_exact_matches = list(dict.fromkeys(exact_matches))
+    if unique_exact_matches:
+        return unique_exact_matches[0] if len(unique_exact_matches) == 1 else None
+
+    component_matches = [
+        item["skintype"].strip()
+        for item in options
+        if isinstance(item.get("skintype"), str)
+        and any(
+            component in requested_labels
+            for component in _skin_type_components(item["skintype"])
+        )
+    ]
+    unique_component_matches = list(dict.fromkeys(component_matches))
+    return (
+        unique_component_matches[0]
+        if len(unique_component_matches) == 1
+        else None
+    )
 
 
 def _fetch_catalog_page(params: dict, page: int):
@@ -1053,6 +1083,8 @@ def _search_catalog_with_criteria(message: str, criteria: dict) -> dict:
 
     params = {}
     resolved_filters = {}
+    unresolved_product_type = None
+    product_type_search_fallback = False
     if criteria.get("product_category") or criteria.get("brand"):
         categories, brands = _recommendation_filter_options()
         if criteria.get("product_category"):
@@ -1061,11 +1093,21 @@ def _search_catalog_with_criteria(message: str, criteria: dict) -> dict:
                 categories,
             )
             if category is None:
-                raise UnsupportedCatalogFilterError(
-                    "Requested product category is not an unambiguous backend option"
+                product_type_aliases = _known_product_type_aliases(
+                    criteria["product_category"]
                 )
-            params["category"] = category["value"]
-            resolved_filters["product_category"] = category["name"]
+                if product_type_aliases:
+                    unresolved_product_type = product_type_aliases
+                    product_type_search_fallback = not search_text
+                    search_text = search_text or criteria["product_category"]
+                    criteria["search_text"] = search_text
+                else:
+                    raise UnsupportedCatalogFilterError(
+                        "Requested product category is not an unambiguous backend option"
+                    )
+            else:
+                params["category"] = category["value"]
+                resolved_filters["product_category"] = category["name"]
         if criteria.get("brand"):
             brand = _resolve_catalog_brand(criteria["brand"], brands)
             if brand is None:
@@ -1119,25 +1161,41 @@ def _search_catalog_with_criteria(message: str, criteria: dict) -> dict:
             criteria,
             resolved_filters,
         )
-        scored = [
-            (product, _catalog_name_score(product, search_text))
-            for product in products
-        ]
-        exact = [item for item in scored if item[1] >= 0.9]
-        if exact:
-            products = [item[0] for item in exact]
-            match_type = "accent_or_identifier"
+        if unresolved_product_type:
+            products = [
+                product
+                for product in products
+                if _matches_known_product_type(product, unresolved_product_type)
+            ]
+        if product_type_search_fallback:
+            products = products[:10]
+            match_type = "backend_search" if products else "none"
         else:
-            fuzzy = [item for item in scored if item[1] >= 0.72]
-            fuzzy.sort(key=lambda item: item[1], reverse=True)
-            products = [item[0] for item in fuzzy[:10]]
-            match_type = "fuzzy" if products else "none"
+            scored = [
+                (product, _catalog_name_score(product, search_text))
+                for product in products
+            ]
+            exact = [item for item in scored if item[1] >= 0.9]
+            if exact:
+                products = [item[0] for item in exact]
+                match_type = "accent_or_identifier"
+            else:
+                fuzzy = [item for item in scored if item[1] >= 0.72]
+                fuzzy.sort(key=lambda item: item[1], reverse=True)
+                products = [item[0] for item in fuzzy[:10]]
+                match_type = "fuzzy" if products else "none"
     else:
         products, unverified = _catalog_filter_products(
             products,
             criteria,
             resolved_filters,
         )
+        if unresolved_product_type:
+            products = [
+                product
+                for product in products
+                if _matches_known_product_type(product, unresolved_product_type)
+            ]
         if search_text:
             match_type = "backend_search"
 

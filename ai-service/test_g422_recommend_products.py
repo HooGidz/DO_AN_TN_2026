@@ -358,6 +358,64 @@ class RecommendProductsV1Tests(unittest.TestCase):
             ["brand", "skin_type"],
         )
 
+    def test_recommendation_resolves_backend_brand_fields_and_combined_skin_type(self):
+        skin_type = "Da dầu/Hỗn hợp dầu"
+        product = _product(
+            1,
+            "Serum A",
+            brand="La Roche-Posay",
+            skin_type=skin_type,
+        )
+
+        def fake_request(url, params=None, **kwargs):
+            if url.endswith("/filters"):
+                return FakeResponse(
+                    {
+                        "success": True,
+                        "data": {
+                            "categories": [
+                                {
+                                    "Category_ID": 1,
+                                    "CategoryName": "Serum",
+                                    "alias": "serum",
+                                }
+                            ],
+                            "brands": [
+                                {
+                                    "Brand_ID": 4,
+                                    "BrandName": "La Roche-Posay",
+                                    "alias": "la-roche-posay",
+                                }
+                            ],
+                        },
+                    }
+                )
+            if url.endswith("/skintypes"):
+                return _skin_types_response((skin_type,))
+            return _products_response([product])
+
+        with patch.object(
+            backend_client,
+            "_request_with_retry",
+            side_effect=fake_request,
+        ):
+            result = backend_client.recommend_products(
+                "Gợi ý serum La Roche-Posay cho da dầu.",
+                skin_type=skin_type,
+                brand="La Roche-Posay",
+                product_category="serum",
+            )
+
+        self.assertEqual(
+            result["resolved_preferences"],
+            {"brand": "La Roche-Posay", "skin_type": skin_type},
+        )
+        self.assertEqual(result["unresolved_preferences"], [])
+        self.assertEqual(
+            result["items"][0]["matched_preferences"],
+            ["brand", "skin_type"],
+        )
+
     def test_unmatched_skin_type_is_not_sent_or_counted_as_a_match(self):
         calls = []
 

@@ -141,3 +141,22 @@ by unit-test results.
 
 Intent keyword maps are maintained separately in
 `agents/vi_intents.json` and `agents/en_intents.json`.
+
+## G9 offline evaluation
+
+Run the deterministic chatbot evaluation from `ai-service` without enabling
+live integrations:
+
+```powershell
+$env:PYTHON_DOTENV_DISABLED = "1"
+$env:GROQ_API_KEY = ""
+python -m unittest discover -s . -p "test_*.py"
+python -m evaluation.run_g9_evaluation
+```
+
+The evaluator uses only the checked-in intent taxonomy, skincare corpus
+metadata, and explicitly synthetic product fixtures. It does not call Groq,
+PostgreSQL, Qdrant, or the business backend. Its search metrics do not
+represent the live HOOGI catalog, and it cannot measure Qdrant retrieval or
+Express/FastAPI end-to-end behavior. Keep the legacy live diagnostic and
+pipeline scripts disabled unless using an explicitly approved test environment.

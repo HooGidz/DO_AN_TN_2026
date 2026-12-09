@@ -584,8 +584,6 @@ async def _llm_fallback_intent(
         ):
             return {"intent": "UNKNOWN", "confidence": 0.0}
         confidence = min(float(confidence), 0.9)
-        if intent != "UNKNOWN" and confidence < MIN_LLM_CONFIDENCE:
-            return {"intent": "UNKNOWN", "confidence": confidence}
         return {"intent": intent, "confidence": confidence}
     except Exception as exc:
         LOGGER.warning("Groq intent fallback failed (%s)", type(exc).__name__)
@@ -640,6 +638,25 @@ class IntentClassifier:
         return scores
 
     @staticmethod
+    def _has_explicit_product_search_cue(
+        text: str,
+        config: Dict[str, Any],
+    ) -> bool:
+        normalized = _normalize_text(text)
+        text_tokens = normalized.split()
+        category_aliases = {
+            alias
+            for _, aliases in config["entities"].get("product_category", [])
+            for alias in aliases
+        }
+        search_config = config["intents"].get("PRODUCT.SEARCH", {})
+        return any(
+            phrase not in category_aliases
+            and _phrase_matches(normalized, text_tokens, phrase, phrase_tokens)
+            for phrase, phrase_tokens, _ in search_config.get("keywords", [])
+        )
+
+    @staticmethod
     def _heuristic_confidence(top_score: float, margin: float) -> float:
         """Return a normalized heuristic score, not a calibrated probability."""
         score_component = min(top_score, 3.0)
@@ -689,8 +706,9 @@ class IntentClassifier:
 
         if needs_llm:
             llm_result = await _llm_fallback_intent(text, history)
-            primary_intent = llm_result["intent"]
-            confidence = llm_result["confidence"]
+            if llm_result["intent"] != "UNKNOWN" or primary_intent == "UNKNOWN":
+                primary_intent = llm_result["intent"]
+                confidence = llm_result["confidence"]
         secondary_intents = []
         if primary_intent != "UNKNOWN":
             secondary_intents = [
@@ -704,6 +722,11 @@ class IntentClassifier:
                     and primary_intent
                     in {"SKINCARE.ADVICE", "SKINCARE.ROUTINE", "SKINCARE.CONCERN"}
                     and not entities.get("product_category")
+                )
+                and not (
+                    intent == "PRODUCT.SEARCH"
+                    and primary_intent == "PRODUCT.DETAIL"
+                    and not self._has_explicit_product_search_cue(text, config)
                 )
             ]
 

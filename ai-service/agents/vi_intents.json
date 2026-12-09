@@ -6,7 +6,7 @@
       "keyword_weights": {}
     },
     "PRODUCT.SEARCH": {
-      "keywords": ["tìm", "tìm kiếm", "tìm sản phẩm", "tìm sp", "có serum nào", "shop có", "có bán", "có hàng", "còn hàng", "mua", "giá", "sản phẩm nào", "còn loại nào", "loại nào rẻ hơn", "rẻ hơn", "giá thấp hơn", "thấp hơn", "tương tự", "giống sản phẩm", "srm", "sữa rửa mặt", "kem chống nắng", "sun screen", "sunscreen", "tẩy trang", "micellar", "serum", "toner", "mặt nạ", "kem dưỡng", "dầu gội"],
+      "keywords": ["tìm", "tìm kiếm", "tìm sản phẩm", "tìm sp", "có serum nào", "có bán", "có hàng", "còn hàng", "mua", "giá", "sản phẩm nào", "còn loại nào", "loại nào rẻ hơn", "rẻ hơn", "giá thấp hơn", "thấp hơn", "tương tự", "giống sản phẩm", "srm", "sữa rửa mặt", "kem chống nắng", "sun screen", "sunscreen", "tẩy trang", "micellar", "serum", "toner", "mặt nạ", "kem dưỡng", "dầu gội"],
       "keyword_weights": {
         "tìm": 2.0,
         "tìm sản phẩm": 2.4,
@@ -25,8 +25,11 @@
       }
     },
     "PRODUCT.DETAIL": {
-      "keywords": ["chi tiết sản phẩm", "thông tin sản phẩm", "thành phần", "có chứa", "dung tích", "hạn sử dụng", "xuất xứ", "công dụng", "chất kem", "dùng cho da gì", "có hợp", "phù hợp với da", "sản phẩm này", "loại này", "cái này", "cái đó", "ingredients", "product details", "is this suitable"],
+      "keywords": ["chi tiết sản phẩm", "xem chi tiết", "thông tin sản phẩm", "thành phần", "có chứa", "dung tích", "hạn sử dụng", "xuất xứ", "công dụng", "chất kem", "dùng cho da gì", "có hợp", "phù hợp với da", "sản phẩm này", "loại này", "cái này", "cái đó", "ingredients", "product details", "is this suitable"],
       "keyword_weights": {
+        "chi tiết sản phẩm": 2.4,
+        "xem chi tiết": 2.4,
+        "dung tích": 2.0,
         "có hợp": 2.0,
         "sản phẩm này": 1.8,
         "loại này": 1.8
@@ -45,8 +48,9 @@
       }
     },
     "SKINCARE.ADVICE": {
-      "keywords": ["cách chăm sóc da", "tư vấn chăm sóc da", "làm sao chăm sóc da", "da thuộc loại gì", "thuộc loại da gì", "loại da gì", "da dầu nhưng hai má khô", "what skin type", "which skin type", "skin care advice", "skincare advice"],
+      "keywords": ["cách chăm sóc da", "tư vấn chăm sóc da", "tư vấn cách chăm sóc da", "làm sao chăm sóc da", "da thuộc loại gì", "thuộc loại da gì", "loại da gì", "da dầu nhưng hai má khô", "what skin type", "which skin type", "skin care advice", "skincare advice"],
       "keyword_weights": {
+        "tư vấn cách chăm sóc da": 2.4,
         "thuộc loại da gì": 4.0,
         "loại da gì": 3.5,
         "da dầu nhưng hai má khô": 4.0
@@ -65,7 +69,7 @@
       "keyword_weights": {}
     },
     "ORDER.TRACK": {
-      "keywords": ["tra cứu đơn", "tra cứu đơn hàng", "kiểm tra đơn", "kiểm tra đơn hàng", "đơn hàng", "trạng thái đơn", "đơn của tôi", "đến đâu rồi", "mã vận đơn", "tracking", "track my order", "order status", "where is my order"],
+      "keywords": ["tra cứu đơn", "tra cứu đơn hàng", "kiểm tra đơn", "kiểm tra đơn hàng", "mã đơn", "trạng thái đơn", "đơn của tôi", "đến đâu rồi", "mã vận đơn", "tracking", "track my order", "order status", "where is my order"],
       "keyword_weights": {}
     },
     "ORDER.CANCEL": {
@@ -77,8 +81,10 @@
       "keyword_weights": {}
     },
     "FAQ.SHIPPING": {
-      "keywords": ["chính sách giao hàng", "chính sách vận chuyển", "phí ship", "phí vận chuyển", "miễn phí vận chuyển", "giao hàng mất bao lâu", "thời gian giao hàng", "ship bao lâu", "giao hàng toàn quốc", "shipping policy", "delivery time", "shipping fee"],
-      "keyword_weights": {}
+      "keywords": ["chính sách giao hàng", "chính sách vận chuyển", "phí giao hàng", "phí ship", "phí vận chuyển", "miễn phí vận chuyển", "giao hàng mất bao lâu", "thời gian giao hàng", "ship bao lâu", "giao hàng toàn quốc", "shipping policy", "delivery time", "shipping fee"],
+      "keyword_weights": {
+        "phí giao hàng": 2.4
+      }
     },
     "FAQ.POLICY": {
       "keywords": ["chính sách cửa hàng", "chính sách của shop", "chính sách đổi trả", "chính sách hoàn tiền", "chính sách bảo hành", "store policy", "return policy", "refund policy"],
@@ -102,7 +108,7 @@
   },
   "entities": {
     "skin_type": {
-      "da dầu": ["da dầu", "da nhờn", "da mình dầu", "da mih dầu", "oily skin"],
+      "da dầu": ["da dầu", "da nhờn", "da mình dầu", "da mih dầu", "da tôi hơi dầu", "da hơi dầu", "oily skin"],
       "da khô": ["da khô", "da mình khô", "da mih khô", "dry skin"],
       "da hỗn hợp": ["da hỗn hợp", "combination skin"],
       "da nhạy cảm": ["da nhạy cảm", "da dễ kích ứng", "sensitive skin"],

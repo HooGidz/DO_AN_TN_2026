@@ -48,7 +48,10 @@ INTENT_ACTIONS = {
 def normalize_confidence(value):
     if isinstance(value, bool) or not isinstance(value, Real):
         return None
-    confidence = float(value)
+    try:
+        confidence = float(value)
+    except OverflowError:
+        return None
     if not math.isfinite(confidence) or not 0 <= confidence <= 1:
         return None
     return confidence
@@ -56,7 +59,7 @@ def normalize_confidence(value):
 
 def confidence_allows_actions(value) -> bool:
     confidence = normalize_confidence(value)
-    return confidence is not None and confidence >= MIN_LLM_CONFIDENCE
+    return confidence is not None
 
 
 def normalize_product_identifier(value):

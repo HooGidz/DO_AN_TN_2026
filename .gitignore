@@ -26,3 +26,10 @@ dist-ssr
 *.sln
 *.sw?
 **/venv/
+
+# AI & Code Indexing tools
+.codegraph/
+graphify-out/
+markitdown-check/
+markitdown-graphify-check/
+codex-ecosystem-test/

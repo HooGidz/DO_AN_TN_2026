@@ -6,7 +6,7 @@
       "keyword_weights": {}
     },
     "PRODUCT.SEARCH": {
-      "keywords": ["find", "search", "find a product", "looking for", "do you have", "available", "buy", "price", "cheaper", "something cheaper", "lower price", "less expensive", "similar product", "serum", "sunscreen", "sun screen", "cleanser", "face wash", "moisturizer", "toner", "mask"],
+      "keywords": ["find", "search", "find a product", "looking for", "available", "buy", "price", "cheaper", "something cheaper", "lower price", "less expensive", "similar product", "serum", "sunscreen", "sun screen", "cleanser", "face wash", "moisturizer", "toner", "mask"],
       "keyword_weights": {
         "find a product": 2.4,
         "something cheaper": 2.0,
@@ -23,6 +23,8 @@
     "PRODUCT.DETAIL": {
       "keywords": ["product details", "product information", "ingredients", "contains", "volume", "expiry date", "origin", "how does it work", "is it suitable", "is this suitable", "this product", "this one", "product detail"],
       "keyword_weights": {
+        "product details": 2.4,
+        "volume": 2.0,
         "is it suitable": 2.0,
         "this product": 1.8,
         "this one": 1.8
@@ -46,8 +48,10 @@
       }
     },
     "SKINCARE.ROUTINE": {
-      "keywords": ["routine", "skincare routine", "skin care routine", "routine for acne", "daily skincare routine", "morning routine", "night routine"],
-      "keyword_weights": {}
+      "keywords": ["routine", "skincare routine", "skin care routine", "routine for acne", "daily skincare routine", "morning routine", "night routine", "morning and evening skincare steps"],
+      "keyword_weights": {
+        "morning and evening skincare steps": 2.4
+      }
     },
     "SKINCARE.CONCERN": {
       "keywords": ["acne", "breakout", "acne scars", "dark spots", "hyperpigmentation", "melasma", "large pores", "dehydrated skin", "redness", "irritated skin", "wrinkles", "aging skin"],
@@ -70,8 +74,10 @@
       "keyword_weights": {}
     },
     "FAQ.SHIPPING": {
-      "keywords": ["shipping policy", "delivery policy", "shipping fee", "free shipping", "delivery time", "how long does delivery take", "do you ship nationwide"],
-      "keyword_weights": {}
+      "keywords": ["shipping policy", "delivery policy", "shipping fee", "free shipping", "delivery time", "how long does delivery take", "how long does delivery usually take", "do you ship nationwide"],
+      "keyword_weights": {
+        "how long does delivery usually take": 2.4
+      }
     },
     "FAQ.POLICY": {
       "keywords": ["store policy", "shop policy", "return policy", "refund policy", "warranty policy"],

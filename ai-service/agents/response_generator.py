@@ -795,13 +795,15 @@ class ResponseGenerator:
             if language == "en":
                 return (
                     "I couldn't find sufficiently relevant, verified skincare "
-                    "material to answer reliably. For severe or persistent "
-                    "symptoms, consult a dermatologist."
+                    "material for your question. For a basic routine, start with "
+                    "a gentle cleanser, a moisturizer, and sunscreen during the day. "
+                    "For severe or persistent symptoms, consult a dermatologist."
                 )
             return (
-                "Mình chưa tìm thấy tài liệu chăm sóc da đủ phù hợp để trả lời "
-                "đáng tin cậy. Nếu câu hỏi liên quan triệu chứng nghiêm trọng, "
-                "bạn nên hỏi bác sĩ da liễu."
+                "Mình chưa tìm thấy tài liệu phù hợp với câu hỏi của bạn. "
+                "Nếu bạn muốn bắt đầu với routine cơ bản, có thể làm sạch nhẹ nhàng, "
+                "dưỡng ẩm và dùng kem chống nắng ban ngày. "
+                "Nếu triệu chứng nặng hoặc kéo dài, bạn nên hỏi bác sĩ da liễu."
             )
         excerpts = []
         seen_content = set()
@@ -860,6 +862,24 @@ class ResponseGenerator:
         language = self._normalize_language_code(language_code)
         valid_chunks = self._validated_skincare_chunks(data)
         if not valid_chunks:
+            tool_args = plan.get("tool_args")
+            query = tool_args.get("query", "") if isinstance(tool_args, dict) else ""
+            if isinstance(query, str) and query.strip():
+                answer = await call_llm_with_fallback(
+                    "Provide cautious general skincare information in "
+                    + ("English. " if language == "en" else "Vietnamese. ")
+                    + "Do not diagnose, prescribe, invent products, prices, sources or URLs. "
+                    "Do not claim the answer came from a retrieved document.",
+                    _redact_prompt_text(query)[:1000],
+                )
+                answer = _validated_llm_response(answer)
+                if answer:
+                    notice = (
+                        "General information, without a retrieved source."
+                        if language == "en"
+                        else "Thông tin chung, chưa có tài liệu tham khảo từ kho kiến thức."
+                    )
+                    return notice + "\n\n" + answer
             return self._format_skincare_data([], language_code)
 
         snippets = []
@@ -1155,6 +1175,14 @@ class ResponseGenerator:
                     "Kiểm tra lại thông tin",
                     "Liên hệ hỗ trợ",
                 ]
+            if failures and all(
+                result.get("action_type") == "search_skincare_knowledge"
+                and result.get("error_code") == "KNOWLEDGE_UNAVAILABLE"
+                for result in failures
+            ):
+                fallback_plan = dict(plan, tool_args={"query": message})
+                reply = await self._generate_skincare_response([], fallback_plan, language_code)
+                return reply, []
             return self._format_action_failures(failures), [
                 "Thử lại",
                 "Liên hệ hỗ trợ",
@@ -1445,6 +1473,12 @@ class ResponseGenerator:
                     message = "Chưa tìm thấy dịch vụ phù hợp."
                 else:
                     message = "Chưa tìm thấy dữ liệu phù hợp."
+            elif error_code == "UNSUPPORTED_FILTER":
+                message = (
+                    "Mình chưa thể lọc chính xác vì danh mục hoặc loại da bạn nêu "
+                    "không khớp lựa chọn trong dữ liệu HOOGI. Bạn thử bỏ tiêu chí "
+                    "đó hoặc chọn một mục có sẵn nhé."
+                )
             elif action_type == "search_skincare_knowledge":
                 message = (
                     "Kho kiến thức chăm sóc da hiện chưa truy cập được; mình chưa "
