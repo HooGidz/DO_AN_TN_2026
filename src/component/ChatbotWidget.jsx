@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   clearUserAuth,
   getUserAuthHeaders,
@@ -10,13 +11,26 @@ const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 const API = `${API_URL}/api/chatbot/chat`;
-const DEFAULT_QUICK_REPLIES = ["Tư vấn da", "Đặt lịch", "Dịch vụ trị mụn"];
+const DEFAULT_QUICK_REPLIES = ["Tư vấn da", "Đặt lịch", "Dịch vụ trị mụn", "Đơn hàng"];
 const LOGIN_REQUIRED_MESSAGE =
   "Chào bạn! 😊\n\n" +
   "Rất vui vì bạn quan tâm đến HoGi Cosmetic. Để sử dụng trợ lý AI và nhận tư vấn " +
   "về sản phẩm, chăm sóc da cũng như các dịch vụ của chúng mình, bạn vui lòng " +
   "đăng nhập hoặc đăng ký tài khoản nhé!\n\n" +
   "Sau khi đăng nhập, mình sẽ sẵn sàng hỗ trợ bạn. 💚";
+
+function formatMessageTime(timestamp) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
 
 function cleanMarkdownResponse(text) {
   if (typeof text !== "string") return "";
@@ -53,6 +67,17 @@ function formatLegacyProductList(text) {
   return `${match[1]} các sản phẩm/dịch vụ phù hợp:\n\n${names.map((name) => `- ${name}`).join("\n")}\n\n${match[3].replace(/^\.\s*/, "")}`;
 }
 
+function moisturizerSearch(messages, index) {
+  const answer = messages[index];
+  const question = messages[index - 1];
+  if (answer?.sender !== "bot" || question?.sender !== "user" ||
+      !/dưỡng ẩm/i.test(answer.text) || /gợi ý sản phẩm/i.test(question.text)) {
+    return "";
+  }
+  const skinType = question.text.match(/da\s*(?:dầu|nhờn|khô|nhạy cảm|hỗn hợp)/i);
+  return skinType ? `Gợi ý sản phẩm kem dưỡng ẩm cho ${skinType[0]}` : "";
+}
+
 export default function ChatbotWidget({ onOpenAuth }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
@@ -67,9 +92,134 @@ export default function ChatbotWidget({ onOpenAuth }) {
   ]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [sessionId, setSessionId] = useState(getChatSessionId);
   const [quickReplies, setQuickReplies] = useState(DEFAULT_QUICK_REPLIES);
   const messagesEndRef = useRef(null);
+  const panelRef = useRef(null);
+  const resizeRef = useRef(null);
+  const [panelBounds, setPanelBounds] = useState(null);
+
+  const handleResizeStart = (event) => {
+    const direction = event.target.dataset.resizeDirection;
+    const panel = panelRef.current;
+    if (!direction || !panel) return;
+
+    const rect = panel.getBoundingClientRect();
+    resizeRef.current = {
+      pointerId: event.pointerId,
+      direction,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+    };
+    event.preventDefault();
+    panel.setPointerCapture(event.pointerId);
+  };
+
+  const handleResizeMove = (event) => {
+    const start = resizeRef.current;
+    if (!start || event.pointerId !== start.pointerId) return;
+
+    const isSmallViewport = window.matchMedia("(max-width: 520px)").matches;
+    const margin = isSmallViewport ? 8 : 24;
+    const maxWidth = Math.min(1000, window.innerWidth - margin * 2);
+    const maxHeight = Math.min(1000, window.innerHeight - margin * 2);
+    const deltaX = event.clientX - start.pointerX;
+    const deltaY = event.clientY - start.pointerY;
+    const horizontalEdge = start.direction.includes("e")
+      ? "e"
+      : start.direction.includes("w")
+        ? "w"
+        : "";
+    const verticalEdge = start.direction.includes("n")
+      ? "n"
+      : start.direction.includes("s")
+        ? "s"
+        : "";
+
+    let width = start.width;
+    if (horizontalEdge) {
+      const max = Math.min(
+        maxWidth,
+        horizontalEdge === "e"
+          ? window.innerWidth - margin - start.left
+          : start.left + start.width - margin,
+      );
+      width = Math.max(
+        isSmallViewport ? 0 : 320,
+        Math.min(max, start.width + (horizontalEdge === "e" ? deltaX : -deltaX)),
+      );
+    }
+
+    let height = start.height;
+    if (verticalEdge) {
+      const max = Math.min(
+        maxHeight,
+        verticalEdge === "s"
+          ? window.innerHeight - margin - start.top
+          : start.top + start.height - margin,
+      );
+      height = Math.max(
+        isSmallViewport ? 0 : 400,
+        Math.min(max, start.height + (verticalEdge === "s" ? deltaY : -deltaY)),
+      );
+    }
+
+    setPanelBounds({
+      left: horizontalEdge === "w" ? start.left + start.width - width : start.left,
+      top: verticalEdge === "n" ? start.top + start.height - height : start.top,
+      width,
+      height,
+      right: "auto",
+      bottom: "auto",
+    });
+  };
+
+  const handleResizeEnd = (event) => {
+    if (event.pointerId === resizeRef.current?.pointerId) {
+      resizeRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen || isLoading || !getUserToken()) return;
+    const controller = new AbortController();
+    setHistoryLoading(true);
+    fetch(`${API_URL}/api/chatbot/history?session_id=${encodeURIComponent(sessionId)}`, {
+      headers: getUserAuthHeaders(),
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("History unavailable");
+        return response.json();
+      })
+      .then((data) => {
+        if (Array.isArray(data.history) && data.history.length) {
+          setMessages(data.history.map((item) => ({
+            sender: item.role === "user" ? "user" : "bot",
+            text: item.content,
+            time: formatMessageTime(item.timestamp),
+          })));
+        }
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setMessages((previous) => [...previous, {
+            sender: "bot",
+            text: "Không thể tải lịch sử trò chuyện. Bạn thử mở lại khung chat nhé.",
+            time: "",
+          }]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setHistoryLoading(false);
+      });
+    return () => controller.abort();
+  }, [isOpen, sessionId, isLoading]);
 
   useEffect(() => {
     if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -94,13 +244,11 @@ export default function ChatbotWidget({ onOpenAuth }) {
   };
 
   const sendMessage = async (textToSend) => {
+    if (historyLoading) return;
     const text = textToSend || inputValue;
     if (!text.trim()) return;
 
-    const time = new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const time = formatMessageTime(new Date());
     if (!getUserToken()) {
       if (!textToSend) setInputValue("");
       setMessages((p) => [
@@ -180,10 +328,7 @@ export default function ChatbotWidget({ onOpenAuth }) {
           data.reply || data.response || "Xin lỗi, hiện tại chưa thể phản hồi.",
         ),
       );
-      const replyTime = new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const replyTime = formatMessageTime(new Date());
       setMessages((p) => [
         ...p,
         { sender: "bot", text: reply, time: replyTime },
@@ -223,7 +368,28 @@ export default function ChatbotWidget({ onOpenAuth }) {
       )}
 
       {isOpen && (
-        <div className="HOOGI-chatbot-window">
+        <div
+          ref={panelRef}
+          className="HOOGI-chatbot-window"
+          style={panelBounds || undefined}
+          onPointerMove={handleResizeMove}
+          onPointerUp={handleResizeEnd}
+          onPointerCancel={handleResizeEnd}
+          onLostPointerCapture={handleResizeEnd}
+        >
+          <div
+            className="HOOGI-chatbot-resize-handles"
+            aria-hidden="true"
+            onPointerDown={handleResizeStart}
+          >
+            {["n", "ne", "e", "se", "s", "sw", "w", "nw"].map((direction) => (
+              <span
+                key={direction}
+                className={`HOOGI-chatbot-resize-handle HOOGI-resize-${direction}`}
+                data-resize-direction={direction}
+              />
+            ))}
+          </div>
           <div className="HOOGI-chatbot-header">
             <div className="HOOGI-chatbot-title-area">
               <div className="HOOGI-chatbot-avatar">
@@ -246,7 +412,9 @@ export default function ChatbotWidget({ onOpenAuth }) {
               <button
                 className="HOOGI-chatbot-action-btn"
                 onClick={handleClearChat}
+                disabled={isLoading}
                 title="Làm mới"
+                aria-label="Làm mới cuộc trò chuyện"
               >
                 <img
                   width="20"
@@ -259,24 +427,11 @@ export default function ChatbotWidget({ onOpenAuth }) {
                 className="HOOGI-chatbot-action-btn"
                 onClick={toggleChat}
                 title="Đóng"
+                aria-label="Đóng chatbot"
               >
                 ✕
               </button>
             </div>
-          </div>
-
-          <div className="HOOGI-chatbot-quick-replies">
-            {quickReplies.map((c, i) => (
-              <button
-                key={i}
-                className="HOOGI-quick-chip"
-                onClick={() => sendMessage(c)}
-                type="button"
-                disabled={isLoading}
-              >
-                {c}
-              </button>
-            ))}
           </div>
 
           <div className="HOOGI-chatbot-body">
@@ -298,11 +453,32 @@ export default function ChatbotWidget({ onOpenAuth }) {
                 <div>
                   <div className="HOOGI-msg-bubble">
                     {m.sender === "bot" ? (
-                      <ReactMarkdown>{m.text}</ReactMarkdown>
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          table: ({ node: _node, ...props }) => (
+                            <div className="HOOGI-table-scroll" role="region" aria-label="Bảng nội dung" tabIndex={0}>
+                              <table {...props} />
+                            </div>
+                          ),
+                        }}
+                      >
+                        {m.text}
+                      </ReactMarkdown>
                     ) : (
                       m.text
                     )}
                   </div>
+                  {moisturizerSearch(messages, i) && (
+                    <button
+                      className="HOOGI-quick-chip"
+                      type="button"
+                      disabled={isLoading || historyLoading}
+                      onClick={() => sendMessage(moisturizerSearch(messages, i))}
+                    >
+                      Tìm sản phẩm phù hợp
+                    </button>
+                  )}
                   <span className="HOOGI-msg-time">{m.time}</span>
                 </div>
               </div>
@@ -323,6 +499,20 @@ export default function ChatbotWidget({ onOpenAuth }) {
             <div ref={messagesEndRef} />
           </div>
 
+          <div className="HOOGI-chatbot-quick-replies">
+            {quickReplies.map((c, i) => (
+              <button
+                key={i}
+                className="HOOGI-quick-chip"
+                onClick={() => sendMessage(c === "Đơn hàng" ? "Tra cứu đơn hàng" : c)}
+                type="button"
+                disabled={isLoading || historyLoading}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+
           <div className="HOOGI-chatbot-footer">
             <input
               type="text"
@@ -335,12 +525,12 @@ export default function ChatbotWidget({ onOpenAuth }) {
                 !e.shiftKey &&
                 (e.preventDefault(), sendMessage())
               }
-              disabled={isLoading}
+              disabled={isLoading || historyLoading}
             />
             <button
               className="HOOGI-chatbot-send-btn"
               onClick={() => sendMessage()}
-              disabled={isLoading || !inputValue.trim()}
+              disabled={isLoading || historyLoading || !inputValue.trim()}
               aria-label="Gửi"
             >
               <svg viewBox="0 0 24 24">

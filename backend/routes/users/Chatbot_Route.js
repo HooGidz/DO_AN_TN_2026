@@ -1,6 +1,6 @@
 const express = require('express');
 const { randomUUID } = require('node:crypto');
-const { forwardChat } = require('../../controllers/users/Chatbot_Controller');
+const { forwardChat, forwardHistory } = require('../../controllers/users/Chatbot_Controller');
 const { requireChatUser } = require('../../middleware/requireUser');
 
 const router = express.Router();
@@ -28,6 +28,8 @@ const assignCorrelationId = (req, res, next) => {
   }));
   next();
 };
+
+router.get('/history', assignCorrelationId, requireChatUser, forwardHistory);
 
 router.post(
   '/chat',

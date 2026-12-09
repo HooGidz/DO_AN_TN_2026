@@ -207,8 +207,10 @@ class PostgreSQLMemoryTests(unittest.TestCase):
         asyncio.run(
             db.append_conversation_history(session_id, "25", "hello", "hi")
         )
+        saved = json.loads(self.pool.rows[session_id]["conversation_history"])
+        self.assertTrue(all(message.get("timestamp") for message in saved))
         self.assertEqual(
-            json.loads(self.pool.rows[session_id]["conversation_history"]),
+            [{key: value for key, value in message.items() if key != "timestamp"} for message in saved],
             [
                 {"role": "user", "content": "hello"},
                 {"role": "assistant", "content": "hi"},
@@ -217,10 +219,7 @@ class PostgreSQLMemoryTests(unittest.TestCase):
         reloaded_context = asyncio.run(db.get_or_create_context(session_id, "25"))
         self.assertEqual(
             reloaded_context["conversation_history"],
-            [
-                {"role": "user", "content": "hello"},
-                {"role": "assistant", "content": "hi"},
-            ],
+            saved,
         )
         self.assertEqual(self.pool.rows[session_id]["updated_at"], "updated")
 
@@ -248,12 +247,24 @@ class PostgreSQLMemoryTests(unittest.TestCase):
         self.assertEqual(len(saved), 20)
         self.assertEqual(saved[0]["content"], "old-2")
         self.assertEqual(
-            saved[-2:],
+            [{key: value for key, value in message.items() if key != "timestamp"} for message in saved[-2:]],
             [
                 {"role": "user", "content": "new user"},
                 {"role": "assistant", "content": "new reply"},
             ],
         )
+
+    def test_timestamps_survive_reload_and_subsequent_append(self):
+        session_id = "account:25:session:timestamps"
+        asyncio.run(db.get_or_create_context(session_id, "25"))
+        first_time = "2026-12-10T02:00:00+00:00"
+        asyncio.run(db.append_conversation_history(session_id, "25", "hello", "hi", first_time))
+        first = asyncio.run(db.get_or_create_context(session_id, "25"))["conversation_history"]
+        self.assertEqual(first[0]["timestamp"], first_time)
+        self.assertIn("timestamp", first[1])
+        asyncio.run(db.append_conversation_history(session_id, "25", "next", "reply"))
+        history = asyncio.run(db.get_or_create_context(session_id, "25"))["conversation_history"]
+        self.assertEqual(history[:2], first)
 
     def test_concurrent_appends_do_not_lose_either_message_pair(self):
         session_id = "account:25:session:concurrent"
@@ -280,7 +291,7 @@ class PostgreSQLMemoryTests(unittest.TestCase):
             4,
         )
         self.assertIn(
-            saved,
+            [{key: value for key, value in message.items() if key != "timestamp"} for message in saved],
             [
                 [
                     {"role": "user", "content": "user-a"},

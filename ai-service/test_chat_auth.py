@@ -4,7 +4,7 @@ import os
 import secrets
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import ANY, AsyncMock, Mock, patch
 
 os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 
@@ -239,6 +239,7 @@ class ChatAuthenticationTests(unittest.TestCase):
             "42",
             "Xin chào",
             "Xin chào!",
+            ANY,
         )
         self.assertEqual(orchestrate.call_args.kwargs["customer_id"], "42")
 

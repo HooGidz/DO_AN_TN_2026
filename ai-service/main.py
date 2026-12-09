@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import time
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional, Any
@@ -29,6 +30,7 @@ from db import (
     append_conversation_history,
     close_db_pool,
     get_or_create_context,
+    get_chat_history,
 )
 from tools.qdrant_search import close_qdrant_client
 
@@ -488,6 +490,29 @@ def _is_trusted_chat_request(
 def read_root():
     return {"status": "running", "service": "AI Multi-Agent Chatbot Service", "port": 8000}
 
+@app.get("/api/v1/chat/history")
+async def chat_history(
+    session_id: str,
+    internal_secret: Optional[str] = Header(default=None, alias="X-Chatbot-Internal-Secret"),
+    verified_user_id: Optional[str] = Header(default=None, alias="X-Chatbot-User-Id"),
+):
+    if not _is_trusted_chat_request(internal_secret, verified_user_id):
+        raise HTTPException(status_code=401, detail="Authentication required")
+    session_id = session_id.strip()
+    if (not session_id or session_id.casefold() == "default_session"
+        or len(session_id) > MAX_CLIENT_SESSION_ID_LENGTH
+        or any(ord(c) < 32 or ord(c) == 127 for c in session_id)):
+        raise HTTPException(status_code=400, detail="Invalid session")
+    user_id = str(int(verified_user_id))
+    try:
+        history = await get_chat_history(_canonical_session_id(user_id, session_id), user_id)
+        return {"success": True, "history": history}
+    except DatabaseUnavailableError:
+        raise HTTPException(status_code=503, detail="History unavailable")
+    except InvalidConversationHistoryError:
+        raise HTTPException(status_code=500, detail="History unavailable")
+
+
 @app.post("/api/v1/chat", response_model=ChatResponse)
 async def chat_endpoint(
     payload: ChatRequest,
@@ -553,6 +578,7 @@ async def chat_endpoint(
 
         raw_message = payload.get_raw_message()
         clean_message = raw_message.strip()
+        user_timestamp = datetime.now(timezone.utc).isoformat()
         if not clean_message:
             _set_request_diagnostic(
                 request,
@@ -620,6 +646,7 @@ async def chat_endpoint(
             authenticated_customer_id,
             clean_message,
             reply,
+            user_timestamp,
         )
 
         return {

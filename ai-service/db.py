@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -139,10 +140,24 @@ def _decode_history(raw: Any) -> List[Dict[str, Any]]:
             raise InvalidConversationHistoryError(
                 "Stored conversation history contains an invalid message"
             )
-        history.append(
-            {"role": entry["role"], "content": entry["content"]}
-        )
+        message = {"role": entry["role"], "content": entry["content"]}
+        if isinstance(entry.get("timestamp"), str):
+            message["timestamp"] = entry["timestamp"]
+        history.append(message)
     return history
+
+
+async def get_chat_history(session_id: str, user_id: str) -> List[Dict[str, Any]]:
+    pool = await get_db_pool()
+    try:
+        async with pool.acquire(timeout=DB_ACQUIRE_TIMEOUT_SECONDS) as conn:
+            row = await conn.fetchrow(
+                "SELECT conversation_history FROM public.tbl_chatbotcontext WHERE session_id = $1 AND user_id = $2",
+                session_id, user_id,
+            )
+            return _decode_history(row["conversation_history"]) if row else []
+    except _DATABASE_OPERATION_ERRORS as exc:
+        raise DatabaseUnavailableError("Could not load chatbot history") from exc
 
 
 async def get_or_create_context(
@@ -206,6 +221,7 @@ async def append_conversation_history(
     user_id: str,
     user_message: str,
     assistant_reply: str,
+    user_timestamp: Optional[str] = None,
 ) -> None:
     clean_session = str(session_id).strip() if isinstance(session_id, str) else ""
     clean_user = str(user_id).strip() if isinstance(user_id, str) else ""
@@ -241,10 +257,11 @@ async def append_conversation_history(
                     )
 
                 history = _decode_history(row["conversation_history"])
+                reply_timestamp = datetime.now(timezone.utc).isoformat()
                 history.extend(
                     [
-                        {"role": "user", "content": user_message},
-                        {"role": "assistant", "content": assistant_reply},
+                        {"role": "user", "content": user_message, "timestamp": user_timestamp or reply_timestamp},
+                        {"role": "assistant", "content": assistant_reply, "timestamp": reply_timestamp},
                     ]
                 )
                 history = history[-MAX_HISTORY_MESSAGES:]

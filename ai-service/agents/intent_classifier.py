@@ -709,6 +709,23 @@ class IntentClassifier:
             if llm_result["intent"] != "UNKNOWN" or primary_intent == "UNKNOWN":
                 primary_intent = llm_result["intent"]
                 confidence = llm_result["confidence"]
+        service_request = (
+            language == "vi"
+            and bool(re.search(r"\bdich vu\b", _normalize_text(text)))
+            and not entities.get("product_category")
+            and not re.search(r"\b(?:san pham|mua hang)\b", _normalize_text(text))
+        )
+        if service_request and primary_intent in {"PRODUCT.SEARCH", "CLINIC.SERVICE", "UNKNOWN"}:
+            primary_intent = "CLINIC.SERVICE"
+        usage_question = (
+            language == "vi"
+            and bool(entities.get("skin_concern") or entities.get("skin_type"))
+            and bool(re.search(r"\b(?:co dung|dung duoc)\b", _normalize_text(text)))
+            and bool(re.search(r"\b(?:duoc khong|khong|duoc ko)\b", _normalize_text(text)))
+            and not self._has_explicit_product_search_cue(text, config)
+        )
+        if usage_question and primary_intent in {"PRODUCT.SEARCH", "SKINCARE.CONCERN", "SKINCARE.ADVICE", "UNKNOWN"}:
+            primary_intent = "SKINCARE.ADVICE"
         secondary_intents = []
         if primary_intent != "UNKNOWN":
             secondary_intents = [
@@ -718,10 +735,19 @@ class IntentClassifier:
                 and score >= 0.9
                 and score >= top_score * 0.2
                 and not (
+                    service_request
+                    and intent in {"SKINCARE.CONCERN", "SKINCARE.ADVICE", "SKINCARE.ROUTINE"}
+                    and not re.search(r"\b(?:tu van|cham soc the nao|routine)\b", _normalize_text(text))
+                )
+                and not (
+                    intent == "PRODUCT.SEARCH"
+                    and service_request
+                )
+                and not (
                     intent == "PRODUCT.SEARCH"
                     and primary_intent
                     in {"SKINCARE.ADVICE", "SKINCARE.ROUTINE", "SKINCARE.CONCERN"}
-                    and not entities.get("product_category")
+                    and (not entities.get("product_category") or usage_question)
                 )
                 and not (
                     intent == "PRODUCT.SEARCH"

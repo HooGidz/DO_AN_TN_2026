@@ -4,7 +4,7 @@ import os
 import secrets
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import ANY, AsyncMock, Mock, patch
 
 import requests
 
@@ -490,6 +490,7 @@ class AgentLogicTests(unittest.TestCase):
             "42",
             "Xin chào shop",
             "Xin chào!",
+            ANY,
         )
 
 

@@ -295,11 +295,23 @@ def search_items_from_backend(message: str):
 
 
 def search_services(message: str) -> list:
-    keywords = extract_search_keywords(message)
+    service_stop_words = {
+        "shop", "cửa", "hàng", "bán", "cung", "cấp", "dịch", "vụ", "tìm",
+        "kiếm", "có", "không", "nào", "gì", "cho", "mình", "tôi", "bạn",
+        "chăm", "sóc", "da", "điều", "trị", "liệu", "trình", "giá", "bao",
+        "nhiêu", "muốn", "xem", "khám", "đặt", "lịch", "clinic", "spa",
+    }
+    keywords = [
+        word for word in re.findall(r"[^\W\d_]+", (message or "").lower())
+        if word not in service_stop_words and len(word) > 1
+    ]
+    if not keywords:
+        return _search_resource("services", "")[:10]
     results = []
-    for keyword in keywords:
+    for keyword in dict.fromkeys(keywords[:6]):
         for item in _search_resource("services", keyword):
-            if item not in results:
+            searchable = _fold_search_text(" ".join(str(item.get(field) or "") for field in ("servicename", "subtitle")))
+            if all(_fold_search_text(word) in searchable for word in keywords) and item not in results:
                 results.append(item)
     return results[:10]
 
@@ -383,11 +395,13 @@ def _resolve_category_filter(requested: str, categories: list[dict]):
     requested_label = _normalize_recommendation_label(requested)
     if not requested_label:
         return None
+    if requested_label in {"kem duong", "kem duong am", "moisturizer"}:
+        requested_label = "kem gel dau duong"
 
     def labels(option):
         return [
             _normalize_recommendation_label(option.get(field))
-            for field in ("categoryname", "alias")
+            for field in ("categoryname", "CategoryName", "alias")
             if isinstance(option.get(field), str) and option.get(field).strip()
         ]
 
@@ -396,7 +410,7 @@ def _resolve_category_filter(requested: str, categories: list[dict]):
         for option in categories
         if requested_label in labels(option)
     ]
-    matches = _deduplicate_options(exact, "category_id")
+    matches = _deduplicate_options(exact, "Category_ID")
     if not matches:
         matches = _deduplicate_options(
             [
@@ -407,18 +421,18 @@ def _resolve_category_filter(requested: str, categories: list[dict]):
                     for label in labels(option)
                 )
             ],
-            "category_id",
+            "Category_ID",
         )
     if len(matches) != 1:
         return None
     option = matches[0]
-    for field in ("alias", "categoryname", "category_id"):
+    for field in ("alias", "categoryname", "CategoryName", "category_id", "Category_ID"):
         value = option.get(field)
         if isinstance(value, (str, int)) and not isinstance(value, bool):
             if str(value).strip():
                 return {
                     "value": str(value).strip(),
-                    "name": str(option.get("categoryname") or value).strip(),
+                    "name": str(option.get("categoryname") or option.get("CategoryName") or value).strip(),
                 }
     return None
 
@@ -1050,6 +1064,7 @@ def _catalog_name_score(product: dict, search_text: str) -> float:
 def _safe_catalog_product(product: dict) -> dict:
     fields = (
         "product_id",
+        "alias",
         "name",
         "Brands",
         "brandname",
@@ -1212,7 +1227,7 @@ def _search_catalog_with_criteria(message: str, criteria: dict) -> dict:
         ),
         "search_text": search_text,
         "match_type": match_type,
-        "clarification_required": bool(search_text and len(products) > 1)
+        "clarification_required": bool(search_text and not product_type_search_fallback and len(products) > 1)
         or match_type == "fuzzy",
         "total_candidates": total,
         "matched_count": len(products),
@@ -1332,6 +1347,7 @@ def recommend_products(
             field: product[field]
             for field in (
                 "name",
+                "alias",
                 "Brands",
                 "brandname",
                 "price",

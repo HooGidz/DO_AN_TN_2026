@@ -188,6 +188,21 @@ class Orchestrator:
         if not isinstance(secondary_intents, list):
             secondary_intents = []
 
+        if (
+            normalized_intent in {"PRODUCT.SEARCH", "UNKNOWN"}
+            and isinstance(history, list)
+            and history
+            and isinstance(history[-1], dict)
+            and history[-1].get("role") == "assistant"
+            and re.search(
+                r"ten san pham (?:muon xem chi tiet|muon kiem tra)",
+                _fold_product_text(str(history[-1].get("content") or "")),
+            )
+            and len(str(message or "").strip()) >= 3
+        ):
+            normalized_intent = "PRODUCT.DETAIL"
+            secondary_intents = []
+
         confidence = normalize_confidence(raw_confidence)
         normalized_secondary = list(
             dict.fromkeys(
@@ -731,7 +746,7 @@ class Orchestrator:
         budget_mentioned = bool(
             re.search(
                 r"\b(?:gia|price|budget|ngan sach|under|below|above|at most|at least|"
-                r"duoi|toi da|nho hon|tren|it nhat|tu|min|minimum|max)\b|[$€£]",
+                r"duoi|toi da|nho hon|tren|it nhat|tu|minimum)\b|\b(?:min|max)\s*\d|[$€£]",
                 _fold_product_text(query),
             )
             and re.search(r"\d", query)
@@ -843,7 +858,7 @@ class Orchestrator:
         identifier_context = bool(
             re.search(r"\b(?:sku|barcode|ma\s*vach)\b", folded_query)
         )
-        remaining_tokens = _remove_entity_phrases(query_tokens, entity_phrases)
+        remaining_tokens = _remove_entity_phrases(query_tokens, entity_phrases + ["có bán"])
         price_token_pattern = (
             r"\d+(?:[.,]\d+)?(?:k|nghin|ngan|dong|vnd)?"
         )
@@ -968,7 +983,7 @@ class Orchestrator:
         budget_mentioned = bool(
             re.search(
                 r"\b(?:gia|price|budget|ngan sach|under|below|above|at most|at least|"
-                r"duoi|toi da|nho hon|tren|it nhat|tu|min|minimum|max|usd|eur|dollar)\b|[$€£]",
+                r"duoi|toi da|nho hon|tren|it nhat|tu|minimum|usd|eur|dollar)\b|\b(?:min|max)\s*\d|[$€£]",
                 _fold_product_text(query),
             )
             and re.search(r"\d", query)

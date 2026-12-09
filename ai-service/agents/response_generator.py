@@ -259,6 +259,15 @@ async def call_llm_with_fallback(system_prompt: str, user_message: str) -> str:
 
 
 class ResponseGenerator:
+    @staticmethod
+    def _detail_link(name, item, service=False):
+        alias = item.get("alias") if isinstance(item, dict) else None
+        if not isinstance(alias, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", alias):
+            return f"**{name}**"
+        label = name.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+        path = "/user/clinic-services/" if service else "/products/"
+        return f"[**{label}**]({path}{alias})"
+
     async def _generate_conversation(
         self,
         message: str,
@@ -1331,7 +1340,7 @@ class ResponseGenerator:
                         continue
                     price = _format_backend_price(item)
                     extra_lines.append(
-                        f"- **{name}**"
+                        f"- {self._detail_link(name, item, bool(item.get('servicename')))}"
                         + (f" — {price} VNĐ" if price is not None else "")
                     )
                 if extra_lines:
@@ -1400,7 +1409,7 @@ class ResponseGenerator:
                     item.get("servicename") or item.get("name")
                 )
                 if name:
-                    service_lines.append(f"- **{name}**")
+                    service_lines.append(f"- {self._detail_link(name, item, True)}")
             if service_lines:
                 reply += "\n\nDịch vụ liên quan trong hệ thống:\n" + "\n".join(
                     service_lines
@@ -1433,14 +1442,14 @@ class ResponseGenerator:
             for item in items[:10]:
                 name = item.get("name") or item.get("title") or item.get("servicename")
                 price = _format_backend_price(item)
-                lines.append(f"- {name}" + (f" — {price} VNĐ" if price is not None else ""))
-            reply = "Kết quả hiện có trong hệ thống HOOGI:\n" + "\n".join(lines)
+                lines.append(f"- {self._detail_link(name, item, bool(item.get('servicename')))}" + (f" — {price} VNĐ" if price is not None else ""))
+            reply = "Dạ, mình tìm thấy các dịch vụ sau:\n" + "\n".join(lines)
             return self._append_partial_notice(reply, failures), [
                 "Xem chi tiết",
                 "Tư vấn thêm",
             ]
 
-        reply = "Hiện hệ thống chưa trả về sản phẩm hoặc dịch vụ phù hợp."
+        reply = "Mình chưa tìm thấy dịch vụ phù hợp. Bạn thử mô tả loại dịch vụ muốn tìm nhé."
         return self._append_partial_notice(reply, failures), [
             "Tìm sản phẩm",
             "Liên hệ hỗ trợ",
@@ -1758,7 +1767,11 @@ class ResponseGenerator:
             else:
                 lines = ["Mình tìm thấy nhiều kết quả gần với tên bạn nhập; bạn chọn sản phẩm cần tìm nhé:"]
         else:
-            lines = ["Kết quả tìm kiếm sản phẩm trong hệ thống HOOGI:"]
+            category = data.get("product_type")
+            if isinstance(category, str) and category.strip():
+                lines = [f"Dạ, shop có {category}. Mình tìm thấy những sản phẩm sau:"]
+            else:
+                lines = ["Dạ, mình tìm thấy những sản phẩm sau:"]
 
         criteria = data.get("criteria")
         criteria = criteria if isinstance(criteria, dict) else {}
@@ -1784,13 +1797,13 @@ class ResponseGenerator:
                     + " ".join(value for value in (size, unit) if value)
                 )
             lines.append(
-                f"- **{name}**"
+                f"- {ResponseGenerator._detail_link(name, item)}"
                 + (f" — {'; '.join(details)}" if details else "")
             )
 
             reasons = []
             category = applied_filters.get("product_category")
-            if isinstance(category, str) and category.strip():
+            if isinstance(category, str) and category.strip() and len(criteria) > 1:
                 reasons.append(f"đã lọc theo danh mục backend ghi nhận là {category}")
             resolved_brand = applied_filters.get("brand")
             if isinstance(resolved_brand, str) and resolved_brand.strip():
@@ -1893,7 +1906,7 @@ class ResponseGenerator:
                 if price is not None:
                     details.append(f"Giá: {price} VNĐ")
                 lines.append(
-                    f"{index}. **{name}**"
+                    f"{index}. {ResponseGenerator._detail_link(name, product)}"
                     + (f" — {'; '.join(details)}" if details else "")
                 )
 

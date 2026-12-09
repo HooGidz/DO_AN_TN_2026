@@ -280,4 +280,32 @@ const forwardChat = async (req, res) => {
   }
 };
 
-module.exports = { forwardChat };
+const forwardHistory = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const userId = Number(req.user && req.user.account_id);
+  const secret = (process.env.CHATBOT_INTERNAL_SECRET || '').trim();
+  const sessionId = typeof req.query.session_id === 'string' ? req.query.session_id.trim() : '';
+  if (!Number.isSafeInteger(userId) || userId <= 0) return res.status(401).json(CHAT_SERVICE_ERROR_RESPONSE);
+  if (!secret) return res.status(503).json(CHAT_SERVICE_ERROR_RESPONSE);
+  if (!sessionId || Array.from(sessionId).length > MAX_CHAT_SESSION_ID_LENGTH || /[\u0000-\u001f\u007f]/.test(sessionId)) {
+    return res.status(400).json(INVALID_CHAT_REQUEST_RESPONSE);
+  }
+  try {
+    const base = (process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+    const response = await fetch(`${base}/api/v1/chat/history?session_id=${encodeURIComponent(sessionId)}`, {
+      headers: { 'X-Chatbot-Internal-Secret': secret, 'X-Chatbot-User-Id': String(userId) },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return res.status(502).json(CHAT_SERVICE_ERROR_RESPONSE);
+    const data = await response.json();
+    if (!data || data.success !== true || !Array.isArray(data.history) ||
+        !data.history.every(item => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')) {
+      return res.status(502).json(CHAT_SERVICE_ERROR_RESPONSE);
+    }
+    return res.json(data);
+  } catch (error) {
+    return res.status(502).json(CHAT_SERVICE_ERROR_RESPONSE);
+  }
+};
+
+module.exports = { forwardChat, forwardHistory };
